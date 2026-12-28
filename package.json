@@ -1,0 +1,45 @@
+{
+  "name": "cuerdas-novatas",
+  "productName": "Cuerdas Novatas",
+  "version": "1.0.0",
+  "description": "Aprende violín, guitarra y piano: afinador, partituras desde foto, afinación en tiempo real y entrenamiento auditivo. Funciona sin internet.",
+  "author": "Cifras-Analisis",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/Cifras-Analisis/Cuerdas-Novatas",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Cifras-Analisis/Cuerdas-Novatas.git"
+  },
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "modelos": "node tools/fetch-models.mjs",
+    "sonidos": "node tools/fetch-samples.mjs",
+    "omr": "node tools/build-omr.mjs",
+    "apk": "node tools/build-apk.mjs",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64"
+  },
+  "dependencies": {
+    "@fontsource-variable/albert-sans": "^6.0.0",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@preact/signals": "^2.12.0",
+    "fflate": "^0.8.4",
+    "preact": "^11.3.0",
+    "verovio": "^6.5.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+.claude/
+firma/
+public/omr/*.onnx
+omr/target/
+*.log
+.vite/

@@ -1,0 +1,20 @@
+[package]
+name = "omr"
+version = "1.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Lector de partituras de Cuerdas Novatas: une homr-rs en una API para el navegador"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+homr-rs = { path = "homr-rs" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true

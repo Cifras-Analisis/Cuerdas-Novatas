@@ -1,0 +1,35 @@
+[package]
+name = "homr-rs"
+version = "0.2.1"
+edition = "2021"
+# the NEON dot-product intrinsics (vdotq_s32) are stable since 1.98
+rust-version = "1.98"
+description = "Experimental Rust port of homr, including its quantized transformer decoder"
+license = "AGPL-3.0-only"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+libm = "0.2"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[features]
+# Benchmark-only synchronous retired-instruction phase counters (macOS / Node host).
+decoder-profile = []
+encoder-profile = []
+encoder-probes = []
+encoder-trace = []
+# Shared-memory host pool. Build std with atomics; workers do not allocate.
+encoder-threads = []
+# Diagnostic-only static/dynamic comparison, chunk tuning and sleeping ranks.
+encoder-chunk-bench = ["encoder-threads"]
+# Follow OpenCV 5.0 where it differs from 4.11 (minAreaRect conventions).
+opencv5 = []
+# np.tan as the system's tan instead of the libm crate's (to check against native homr: the
+# two differ in the last bit; off, every platform gives the same result).
+system-tan = []

@@ -1,0 +1,83 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ScoreView } from '../components/ScoreView';
+import { Field, Icon, Modal, toast, useAsync } from '../components/ui';
+import { playNote } from '../core/audio';
+import { instrument } from '../core/instruments';
+import { keyName, nameOf } from '../core/music';
+import { timeline } from '../core/player';
+import { insertAfter, movePitch, readScore, removeNote, setDuration, setKey, setTempo, setTime, setTitle, toRest, transpose, xmlOf, type NoteEv, type Score } from '../core/score';
+import { getPiece, savePiece, settings, type Piece } from '../core/store';
+
+const FIG: [string, string][] = [['whole', 'Redonda'], ['half', 'Blanca'], ['quarter', 'Negra'], ['eighth', 'Corchea'], ['16th', 'Semicorchea'], ['32nd', 'Fusa']];
+const Q: Record<string, number> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };
+
+export function Editor({ id }: { id: string }) {
+  const piece = useAsync(async () => { const p = await getPiece(id); if (!p) throw new Error('Esa partitura ya no está en la biblioteca.'); return p; }, [id]);
+  return piece ? <Desk piece={piece} /> : <div class="view"><p class="dim">Abriendo…</p></div>;
+}
+
+function Desk({ piece }: { piece: Piece }) {
+  const [score, setScore] = useState<Score>(() => readScore(piece.xml));
+  const [sel, setSel] = useState<string | null>(null), [more, setMore] = useState(false);
+  const undo = useRef<string[]>([]), scroller = useRef<HTMLDivElement>(null), photoBox = useRef<HTMLDivElement>(null);
+  const s = settings.value, ins = instrument(s.instrument);
+  const line = useMemo(() => timeline(score), [score]);
+  const url = useMemo(() => (piece.photo ? URL.createObjectURL(piece.photo) : null), [piece.photo]);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const note = sel ? score.notes.find((n) => n.ids.includes(sel)) : undefined;
+  const odd = score.measures.filter((m) => m.odd);
+  const save = (x: Score, review = piece.review) => { Object.assign(piece, { xml: xmlOf(x), title: x.title, composer: x.composer, review }); return savePiece(piece); };
+
+  function change(fn: (x: Score) => string | void) {
+    undo.current.push(xmlOf(score)); if (undo.current.length > 60) undo.current.shift();
+    const next = fn(score);
+    const x = readScore(xmlOf(score));
+    setScore(x); void save(x);
+    if (typeof next === 'string') setSel(next);
+  }
+  const back = () => { const x = undo.current.pop(); if (x) { const r = readScore(x); setScore(r); void save(r); } };
+  const step = (d: number) => { const i = score.notes.findIndex((n) => n.id === note?.id); const n = score.notes[Math.max(0, Math.min(score.notes.length - 1, i + d))]; if (n) pick(n); };
+  function pick(n: NoteEv) {
+    setSel(n.id); void playNote(ins.sound, n.midi, { dur: 0.7, a4: s.a4, gain: 0.6 });
+    // lleva la foto al mismo punto
+    const b = photoBox.current;
+    if (b && n.photo && size) { const k = b.scrollWidth / size[0]; b.scrollTo({ left: n.photo[0] * k - b.clientWidth / 2, top: n.photo[1] * k - b.clientHeight / 2, behavior: 'smooth' }); }
+  }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input,select,textarea,.modal')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); back(); return; }
+      if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+      else if (note && e.key === 'ArrowUp') { e.preventDefault(); change((x) => movePitch(x, note.id, 1, 'paso')); }
+      else if (note && e.key === 'ArrowDown') { e.preventDefault(); change((x) => movePitch(x, note.id, -1, 'paso')); }
+      else if (note && e.key === 'Delete') change((x) => toRest(x, note.id));
+    };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  });
+  const type = note && (FIG.map(([t]) => t).find((t) => Math.abs(Q[t] - note.dur) < 0.01 || Math.abs(Q[t] * 1.5 - note.dur) < 0.01) ?? ''), dotted = !!(type && note && Math.abs(Q[type] * 1.5 - note.dur) < 0.01);
+  return <div class="practice" style="grid-template-rows:auto minmax(0,1fr) auto">
+    <header class="ptop"><a class="btn icon ghost" href="#/tocar" aria-label="Volver"><Icon n="atras" /></a><div class="grow" style="min-width:0"><h2>{score.title}</h2><p class="sm dim">{odd.length ? <span class="high">Revisa {odd.length === 1 ? 'el compás' : 'los compases'} {odd.slice(0, 8).map((m) => m.label).join(', ')}{odd.length > 8 ? '…' : ''}: no {odd.length === 1 ? 'suma' : 'suman'} lo que marca el compás.</span> : 'Todos los compases suman bien.'}</p></div>
+      <button class="btn icon" onClick={back} disabled={!undo.current.length} aria-label="Deshacer" title="Deshacer"><Icon n="bucle" /></button><button class="btn small" onClick={() => setMore(true)}><Icon n="ajustes" /><span class="hide-sm">Partitura</span></button>
+      <button class="btn main small" onClick={() => { void save(score, false).then(() => { location.hash = `#/practicar/pieza:${piece.id}`; }); }}><Icon n="play" />Tocar</button></header>
+    <div style={`display:grid;min-height:0;${url ? (innerWidth > 900 ? 'grid-template-columns:1fr 1.25fr' : 'grid-template-rows:minmax(120px,.7fr) 1fr') : ''}`}>
+      {url && <div ref={photoBox} style="overflow:auto;background:#22302d;position:relative"><div style="position:relative;width:max(100%,900px)"><img src={url} alt="Foto original" style="width:100%;display:block" onLoad={(e) => setSize([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} />{note?.photo && size && <span style={`position:absolute;left:${(note.photo[0] / size[0]) * 100}%;top:${(note.photo[1] / size[1]) * 100}%;width:34px;height:34px;margin:-17px;border:3px solid #d8741a;border-radius:50%;pointer-events:none`} />}</div></div>}
+      <div class="pscore" ref={scroller}><ScoreView score={score} line={line} ins={ins} fingers={new Map()} names={s.labels} scale={s.scoreScale} selected={sel} onNote={pick} scroller={scroller} /></div>
+    </div>
+    <footer class="ptransport">{note ? <>
+      <b class="big" style="min-width:3.2em">{nameOf(note.written, { system: s.names, octave: true })}</b>
+      <div class="row tight"><button class="btn small" onClick={() => change((x) => movePitch(x, note.id, 1, 'paso'))} aria-label="Subir una línea o espacio">↑</button><button class="btn small" onClick={() => change((x) => movePitch(x, note.id, -1, 'paso'))} aria-label="Bajar una línea o espacio">↓</button><button class="btn small" onClick={() => change((x) => movePitch(x, note.id, -1, 'semitono'))} aria-label="Bajar un semitono">♭</button><button class="btn small" onClick={() => change((x) => movePitch(x, note.id, 1, 'semitono'))} aria-label="Subir un semitono">♯</button></div>
+      <select aria-label="Figura" style="width:auto" value={type} onChange={(e) => { const v = e.currentTarget.value; change((x) => setDuration(x, note.id, v, dotted ? 1 : 0)); }}>{!type && <option value="">Otra</option>}{FIG.map(([v, t]) => <option value={v}>{t}</option>)}</select>
+      <button class={`btn small ${dotted ? 'on' : ''}`} aria-pressed={dotted} disabled={!type} onClick={() => change((x) => setDuration(x, note.id, type!, dotted ? 0 : 1))}>Puntillo</button>
+      <button class="btn small" onClick={() => change((x) => insertAfter(x, note.ids[note.ids.length - 1]))}><Icon n="mas" />Nota</button><button class="btn small" onClick={() => change((x) => toRest(x, note.id))}>Silencio</button><button class="btn small danger" onClick={() => { change((x) => removeNote(x, note.id)); setSel(null); }}><Icon n="borrar" />Quitar</button>
+    </> : <p class="dim">{piece.review ? 'Compara con la foto. Toca una nota para ver dónde se leyó y corregirla.' : 'Toca una nota para corregirla.'}</p>}</footer>
+    {more && <Modal title="Datos de la partitura" onClose={() => setMore(false)}>
+      <Field label="Título"><input type="text" value={score.title} onChange={(e) => { const v = e.currentTarget.value.trim(); if (v) change((x) => setTitle(x, v)); }} /></Field>
+      <Field label="Armadura" hint="Cambia las notas que no llevan alteración escrita."><select value={score.measures[0]?.fifths ?? 0} onChange={(e) => { const v = Number(e.currentTarget.value); change((x) => setKey(x, v)); }}>{Array.from({ length: 15 }, (_, i) => i - 7).map((f) => <option value={f}>{f === 0 ? 'Sin alteraciones' : `${Math.abs(f)} ${f > 0 ? (f === 1 ? 'sostenido' : 'sostenidos') : f === -1 ? 'bemol' : 'bemoles'}`} ({keyName(f, s.names)} o {keyName(f, s.names, true)})</option>)}</select></Field>
+      <Field label="Compás"><select value={`${score.measures[0]?.beats}/${score.measures[0]?.beatType}`} onChange={(e) => { const [a, b] = e.currentTarget.value.split('/').map(Number); change((x) => setTime(x, a, b)); }}>{[...new Set([`${score.measures[0]?.beats}/${score.measures[0]?.beatType}`, '2/4', '3/4', '4/4', '2/2', '5/4', '3/8', '6/8', '9/8', '12/8'])].map((t) => <option>{t}</option>)}</select></Field>
+      <Field label="Velocidad (negras por minuto)"><input type="number" min="20" max="260" value={Math.round(score.tempo)} onChange={(e) => { const v = Number(e.currentTarget.value); if (v >= 20 && v <= 260) change((x) => setTempo(x, v)); }} /></Field>
+      <div class="field"><span>Transponer</span><div class="row">{[[-12, 'Octava abajo'], [-1, '− Semitono'], [1, '+ Semitono'], [12, 'Octava arriba']].map(([d, t]) => <button class="btn small" onClick={() => { change((x) => transpose(x, d as number)); toast('Partitura transpuesta.'); }}>{t}</button>)}</div></div>
+    </Modal>}
+  </div>;
+}

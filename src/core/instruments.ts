@@ -24,7 +24,7 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'tiple', name: 'Tiple colombiano', family: 'traste', strings: [50, 55, 59, 64], frets: 15, clef: 'G', transpose: -12, sound: 'acoustic_guitar_steel', range: [50, 79], detect: [130, 1200] },
   { id: 'cuatro', name: 'Cuatro llanero', family: 'traste', strings: [57, 62, 66, 59], frets: 14, clef: 'G', transpose: 0, sound: 'acoustic_guitar_nylon', range: [57, 80], detect: [200, 1100] },
   { id: 'mandolina', name: 'Mandolina', family: 'traste', strings: [55, 62, 69, 76], frets: 15, clef: 'G', transpose: 0, sound: 'acoustic_guitar_steel', range: [55, 91], detect: [180, 1700] },
-  { id: 'piano', name: 'Piano', family: 'teclado', strings: [], frets: 0, clef: 'G', transpose: 0, sound: 'acoustic_grand_piano', range: [21, 108], detect: [50, 2200] },
+  { id: 'piano', name: 'Piano', family: 'teclado', strings: [], frets: 0, clef: 'G', transpose: 0, sound: 'acoustic_grand_piano', range: [21, 108], detect: [50, 4300] },
   { id: 'voz', name: 'Voz', family: 'voz', strings: [], frets: 0, clef: 'G', transpose: 0, sound: 'acoustic_grand_piano', range: [40, 84], detect: [70, 1300] },
 ];
 export const instrument = (id: string) => INSTRUMENTS.find((i) => i.id === id) ?? INSTRUMENTS[0];

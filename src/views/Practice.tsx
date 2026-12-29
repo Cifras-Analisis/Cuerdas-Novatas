@@ -87,7 +87,7 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
   const player = useMemo(() => new Player(line, { tempo: score.tempo, speed: 1, sound: ins.sound, a4: s.a4, melody: 0.8, metronome: 0.5, countIn: true, loop: null }), [line, ins.sound]);
   const coach = useRef<Coach | null>(null), steady = useRef(new Steady());
   const trace = useRef<{ q: number; m: number }[]>([]), results = useRef(new Map<string, NoteResult>());
-  const started = useRef(0), quick = useRef(false), turn = useRef(0);
+  const started = useRef(0), quick = useRef(false), turn = useRef(0), heardAt = useRef(0);
 
   Object.assign(player.o, { speed, a4: s.a4, melody: LEVELS[guide] * (mic && s.ignore ? 0.7 : 1), metronome: metro ? 0.55 : 0, countIn: countIn && !quick.current, hears: mic && s.ignore, loop, repeat: again });
   useEffect(() => { player.onState = setState; player.onEnd = finish; player.onLoop = () => { const c = coach.current; c?.flush(); setLap({ n: player.pass, score: c?.all.length ? summary(c.all).score : null }); view.current?.clear(); c?.arm(...player.bounds); results.current.clear(); }; });
@@ -251,6 +251,9 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
   const say = tone ? { c: Math.abs(off!) > 100 ? 'miss' : tone === 'bien' ? 'ok' : tone === 'alto' ? 'high' : 'low', t: how + (tone !== 'bien' && Math.abs(off!) <= 100 ? ' cents' : '') } : null;
   const liveMark = off !== null && Math.abs(off) < 150 && mf && mf.string >= 0 && ins.family === 'arco' && main ? { string: mf.string, fret: mf.fret + off / 100, state: tone as 'bien' | 'alto' | 'bajo' } : null;
   const running = state !== 'quieto';
+  // tras ocho segundos de canción sin una sola nota, algo pasa con el micrófono
+  if (live || !running || !heardAt.current) heardAt.current = now();
+  const deaf = mic && state === 'sonando' && now() - heardAt.current > 8;
   const saveFinger = (n: NoteEv, f: Finger) => { const x = { ...fixed, [n.id]: f }; setFixed(x); if (piece) void savePiece({ ...piece, fingers: x }); };
 
   return <div class={`practice ${mic ? 'hears' : ''}`}>
@@ -269,7 +272,7 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
       <button class="btn small ghost" onClick={() => setDetail(true)}>Más</button><button class="btn icon ghost small hide-sm" aria-label="Cerrar" onClick={() => setNote(null)}><Icon n="cerrar" /></button></div>}
     <div class={`plower ${step ? 'touring' : ''}`}>
       {step ? <TourCard at={at} good={good} parts={parts} onNext={nextStep} onSkip={leaveTour} /> : <div class="lane"><PitchLane plays={mine} pos={() => player.pos()} trace={trace} results={results} fifths={fifths} quarterSeconds={() => 60 / (score.tempo * speed)} />
-        {mic ? <div class={`live ${say?.c ?? 'dim'}`} aria-live="off">{say?.t ?? (running ? 'Te escucho…' : 'Pulsa tocar y sigue la partitura')}</div> : <div class="live dim" style="font-weight:500">Activa el micrófono para ver tu afinación</div>}</div>}
+        {mic ? <div class={`live ${say?.c ?? 'dim'}`} aria-live="off">{say?.t ?? (running ? deaf ? 'No te oigo: revisa el micrófono en Herramientas' : 'Te escucho…' : 'Pulsa tocar y sigue la partitura')}</div> : <div class="live dim" style="font-weight:500">Activa el micrófono para ver tu afinación</div>}</div>}
       <div class={`board ${tone}`}>
         <div class="now">{main ? <><b class="big">{nameOf(main.note.written, { system: s.names, acc: s.acc, fifths })}</b>{mf && mf.string >= 0 && <><span class={`dot f${mf.finger}`}>{mf.finger}</span><span class="where">{mf.finger ? <>dedo {mf.finger}<span class="hide-sm"> ({FINGER_NAMES[mf.finger]}), {ins.family === 'arco' ? 'semitono' : 'traste'} {mf.fret}</span></> : 'al aire'}, cuerda {nameOf(spell(ins.strings[mf.string]), { system: s.names })}{ins.family === 'arco' && mf.pos > 1 ? `, ${mf.pos}.ª posición` : ''}</span></>}{mf?.hand && <span>dedo {mf.finger}, mano {mf.hand === 'der' ? 'derecha' : 'izquierda'}</span>}</> : <span class="dim">Silencio</span>}{tone && <b class="tone num" aria-live="off">{how}</b>}</div>
         {ins.strings.length ? <Fingerboard ins={ins} marks={marks} frets={Math.min(frets, ins.frets)} fifths={fifths} live={liveMark} /> : <Piano from={Math.min(lo, 60) - 1} to={Math.max(hi, 72) + 1} marks={keys} fifths={fifths} height={110} />}

@@ -3,6 +3,7 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { KeyFit } from '../components/KeyFit';
 import { Fingerboard, type Mark } from '../components/Fingerboard';
 import { useEar } from '../components/Listen';
+import { MicCheck } from '../components/MicCheck';
 import { MiniScore } from '../components/MiniScore';
 import { Piano, type KeyMark } from '../components/Piano';
 import { Field, Head, Icon, Med, Seg, Switch, toast, useFrame } from '../components/ui';
@@ -23,7 +24,7 @@ const LIST: [string, string, string, string][] = [
   ['afinador', 'Afinador', 'afinar', 'Reconoce la cuerda y te dice cuánto falta.'], ['metronomo', 'Metrónomo', 'metronomo', 'Acentos, subdivisiones y aceleración gradual.'], ['pedal', 'Nota pedal', 'pedal', 'Una nota de fondo para afinar escalas contra ella.'],
   ['tono', 'Tono para la voz', 'mic', 'Cambia los acordes de una canción al tono de quien canta, con capo.'],
   ['escalas', 'Escalas y arpegios', 'escala', 'Quince tipos en cualquier tono, con dedos y partitura.'], ['acordes', 'Diccionario de acordes', 'acorde', 'Posiciones para tu instrumento o el piano.'], ['circulo', 'Círculo de quintas', 'circulo', 'Armaduras, relativas y acordes de cada tonalidad.'],
-  ['lectura', 'Lectura de notas', 'leer', 'Lee en el pentagrama y responde tocando.'], ['diapason', 'Conoce el diapasón', 'diapason', 'Encuentra las notas en tu instrumento.'], ['grabadora', 'Grabadora', 'grabar', 'Grábate y escucha tu avance.'],
+  ['microfono', 'Revisar el micrófono', 'mic', 'Te dice en siete segundos si la app puede oírte bien.'], ['lectura', 'Lectura de notas', 'leer', 'Lee en el pentagrama y responde tocando.'], ['diapason', 'Conoce el diapasón', 'diapason', 'Encuentra las notas en tu instrumento.'], ['grabadora', 'Grabadora', 'grabar', 'Grábate y escucha tu avance.'],
 ];
 /** Qué herramientas tienen sentido con cada instrumento. */
 const fits = (id: string, ins: Instrument) => id === 'afinador' ? ins.family !== 'teclado' : id === 'acordes' ? strums(ins) || ins.family === 'teclado' : id === 'tono' ? ins.family !== 'arco' && ins.id !== 'bajo' : id === 'diapason' ? ins.family !== 'voz' : true;
@@ -36,9 +37,10 @@ export function Tool({ id }: { id: string }) {
   const it = LIST.find((x) => x[0] === id), t0 = useRef(performance.now());
   useEffect(() => () => addTime('herramientas', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   if (!it) return <Tools />;
-  const V = { metronomo: Metronome, pedal: Pedal, escalas: Scales, acordes: Chords, circulo: Circle, lectura: Reading, diapason: Finder, grabadora: Recorder, tono: VoiceKey }[id]!;
+  const V = { metronomo: Metronome, pedal: Pedal, escalas: Scales, acordes: Chords, circulo: Circle, lectura: Reading, diapason: Finder, grabadora: Recorder, tono: VoiceKey, microfono: Mic }[id]!;
   return <div class="view" style="max-width:960px"><Head title={named(id, it[1], ins0())} back="#/herramientas">{it[3]}</Head><V /></div>;
 }
+const Mic = () => <section class="card"><MicCheck /></section>;
 const VoiceKey = () => { const [song] = useState(fitting.value); useEffect(() => () => { fitting.value = null; }, []); return <>{song?.title && <p class="big" style="margin-bottom:14px">Para <b>{song.title}</b></p>}<KeyFit song={song ?? undefined} /></>; };
 const ins0 = () => instrument(settings.value.instrument);
 const Root = ({ value, onChange }: { value: number; onChange: (n: number) => void }) => <div class="answers" style="grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px" role="group" aria-label="Nota principal">{Array.from({ length: 12 }, (_, i) => <button class={`btn small ${value === i ? 'on' : ''}`} style="padding:4px;min-height:44px" aria-pressed={value === i} onClick={() => onChange(i)}>{nameOf(spell(60 + i, majorFifths(i)), { system: settings.value.names })}</button>)}</div>;

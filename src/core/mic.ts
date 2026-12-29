@@ -1,5 +1,7 @@
 // Micrófono compartido por toda la app. El audio se analiza en memoria y nunca sale del equipo.
+import { signal } from '@preact/signals';
 import { audio, played } from './audio';
+import type { MicInfo } from './miccheck';
 import type { Frame } from './pitch';
 import { presence, spectrum, WINDOW } from './poly';
 import { settings } from './store';
@@ -10,6 +12,8 @@ let mic: Mic | null = null, worker: Worker | null = null, raw = false;
 let opening: Promise<Mic> | null = null;
 let range: [number, number] = [60, 3200];
 const listeners = new Set<Listener>();
+/** Aviso para mostrar cuando el micrófono falla en mitad de algo. */
+export const micTrouble = signal('');
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 async function open(): Promise<Mic> {
@@ -36,7 +40,21 @@ async function open(): Promise<Mic> {
   node.port.postMessage(port1, [port1]);
   if (!worker) { worker = new Worker(new URL('./mic-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = (e: MessageEvent<Frame & { x: Float32Array }>) => { keep(e.data.x); app = Math.max(app * 0.94, e.data.app ?? 0); hear(e.data); }; }
   worker.postMessage({ port: port2, rate, range, ignore: settings.value.ignore && !raw }, [port2]);
+  const track = stream.getAudioTracks()[0];
+  // se desconectó o el sistema lo quitó: se intenta con el que quede, sin cortar la canción
+  track.onended = () => { if (mic?.stream === stream) void reopen(); };
+  track.onmute = () => { if (mic?.stream === stream) micTrouble.value = 'El sistema silenció el micrófono. Actívalo para que pueda oírte.'; };
   return { stream, src, node, rate };
+}
+async function reopen() {
+  drop();
+  if (!listeners.size) return;
+  try { opening ??= open().finally(() => { opening = null; }); mic = await opening; micTrouble.value = 'El micrófono cambió. Sigo escuchando con el que está conectado.'; if (!listeners.size) closeMic(); } catch (e) { micTrouble.value = `Se desconectó el micrófono. ${(e as Error).message}`; }
+}
+/** Qué micrófono se usa y qué le hace el sistema. */
+export function micInfo(): MicInfo {
+  const t = mic?.stream.getAudioTracks()[0], g = t?.getSettings() ?? {}, on = (v: unknown) => v !== undefined && v !== false && v !== 'false';
+  return { label: t?.label ?? '', rate: g.sampleRate ?? 0, muted: !!t?.muted, changes: [on(g.echoCancellation) && 'cancelación de eco', on(g.noiseSuppression) && 'reducción de ruido', on(g.autoGainControl) && 'volumen automático'].filter((x): x is string => !!x) };
 }
 
 /** Escucha el micrófono. Devuelve la función para dejar de hacerlo. */
@@ -51,8 +69,9 @@ export async function listen(fn: Listener, detect: [number, number]): Promise<()
     if (!listeners.size) { clearTimeout(idle); idle = setTimeout(closeMic, 1500); }
   };
 }
-export function closeMic() {
-  if (!mic || listeners.size) return;
+export function closeMic() { if (!listeners.size) drop(); }
+function drop() {
+  if (!mic) return;
   mic.stream.getTracks().forEach((t) => t.stop());
   mic.src.disconnect(); played().disconnect(mic.node); mic.node.disconnect();
   mic = null;

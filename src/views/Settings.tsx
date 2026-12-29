@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
+import { MicCheck } from '../components/MicCheck';
 import { Field, Head, Icon, Seg, Switch, toast } from '../components/ui';
 import { measureLatency } from '../core/latency';
-import { listen } from '../core/mic';
 import { openLink, pickFile, saveFile } from '../core/platform';
 import { backup, restore, set, settings, today, userName } from '../core/store';
 
@@ -22,18 +22,11 @@ const CREDITS: [string, string, string][] = [
 
 export function SettingsView() {
   const s = settings.value;
-  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [busy, setBusy] = useState(false), [level, setLevel] = useState<number | null>(null);
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [busy, setBusy] = useState(false);
   const [ver, setVer] = useState('');
   const devices = () => navigator.mediaDevices?.enumerateDevices().then((d) => setMics(d.filter((x) => x.kind === 'audioinput' && x.label))).catch(() => {});
-  useEffect(() => { void devices(); }, []);
-  const [testing, setTesting] = useState(false);
-  useEffect(() => {
-    if (!testing) { setLevel(null); return; }
-    let off: (() => void) | undefined, dead = false, v = 0;
-    listen((f) => { v = Math.max(f.rms, v * 0.9); setLevel(v); }, [60, 3000]).then((o) => { if (dead) o(); else { off = o; void devices(); } }).catch((e: Error) => { toast(e.message); setTesting(false); });
-    return () => { dead = true; off?.(); };
-  }, [testing, s.micId]);
-  async function calibrate() { setBusy(true); setTesting(false); try { const ms = await measureLatency(); set({ latency: ms }); toast(`Listo: ${ms} milisegundos de retardo.`); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } }
+  useEffect(() => { void devices(); navigator.mediaDevices?.addEventListener('devicechange', devices); return () => navigator.mediaDevices?.removeEventListener('devicechange', devices); }, []);
+  async function calibrate() { setBusy(true); try { const ms = await measureLatency(); set({ latency: ms }); toast(`Listo: ${ms} milisegundos de retardo.`); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } }
   async function save() {
     await saveFile(`cuerdas-novatas-${userName().toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}-${today()}.json`, new Blob([await backup()], { type: 'application/json' }));
     toast('Copia guardada. Las fotos y grabaciones no se incluyen.');
@@ -71,7 +64,7 @@ export function SettingsView() {
       </>)}
       {section('Micrófono y afinación', <>
         {mics.length > 1 && <Field label="Micrófono"><select value={s.micId} onChange={(e) => set({ micId: e.currentTarget.value })}><option value="">El del sistema</option>{mics.map((m) => <option value={m.deviceId}>{m.label}</option>)}</select></Field>}
-        <div class="stack"><div class="row"><button class="btn" onClick={() => setTesting(!testing)}><Icon n={testing ? 'stop' : 'mic'} />{testing ? 'Dejar de probar' : 'Probar el micrófono'}</button>{level !== null && <span class={`sm ${level > s.gate ? 'ok' : 'dim'}`}>{level > s.gate ? 'Te oigo bien' : 'Silencio o muy bajo'}</span>}</div>{level !== null && <div class="bar"><i style={`width:${Math.min(100, Math.sqrt(level / 0.3) * 100)}%;background:${level > s.gate ? 'var(--ok)' : 'var(--miss)'}`} /></div>}</div>
+        <MicCheck />
         <Field label="Sensibilidad" hint="Súbela si no te oye. Bájala si reacciona al ruido del cuarto."><input type="range" min="0" max="100" value={100 - ((Math.log10(s.gate) + 3) / 1.6) * 100} onInput={(e) => set({ gate: 10 ** (((100 - Number(e.currentTarget.value)) / 100) * 1.6 - 3) })} /></Field>
         <Field label={`Margen para contar como afinado: ${s.tolerance} cents`} hint="100 cents son un semitono. Empieza con 20 y baja a 10 cuando te sientas seguro."><input type="range" min="5" max="40" value={s.tolerance} onInput={(e) => set({ tolerance: Number(e.currentTarget.value) })} /></Field>
         <Field label={`La de referencia: ${s.a4} Hz`}><input type="range" min="415" max="466" value={s.a4} onInput={(e) => set({ a4: Number(e.currentTarget.value) })} /></Field>

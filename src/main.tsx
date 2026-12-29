@@ -4,7 +4,8 @@ import './styles.css';
 import { effect } from '@preact/signals';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
-import { Med, Toast } from './components/ui';
+import { Med, Toast, toast } from './components/ui';
+import { micTrouble } from './core/mic';
 import { clean, moved, sectionOf, trail } from './core/nav';
 import { settings, userId } from './core/store';
 import { ChordSong } from './views/ChordSong';
@@ -31,6 +32,7 @@ const paint = () => {
   window.Android?.theme(true, '#080706'); // la portada y la barra de abajo son negras en los dos temas
 };
 effect(paint);
+effect(() => { if (micTrouble.value) { toast(micTrouble.value); micTrouble.value = ''; } });
 dark.addEventListener('change', paint);
 
 const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];

@@ -15,16 +15,16 @@ RepoType: git
 Repo: https://github.com/Cifras-Analisis/Cuerdas-Novatas.git
 
 Builds:
-  - versionName: 1.1.1
-    versionCode: 10101
-    # etiqueta v1.1.1
-    commit: d9d5c9b719118fbeb305fb4cde824c3c28ebe26b
+  - versionName: 1.2.0
+    versionCode: 10200
+    # etiqueta v1.2.0
+    commit: e8571ef2474a29b49e38d9ee9f69de125448a65b
     sudo:
       - apt-get update
       - apt-get install -y openjdk-21-jdk-headless clang nodejs npm
     srclibs:
       - rustup@1.27.1
-    output: release/Cuerdas-Novatas-1.1.1-sin-firma.apk
+    output: release/Cuerdas-Novatas-1.2.0-sin-firma.apk
     prebuild:
       - npm ci --ignore-scripts
       # pesos de homr (CC BY-SA 4.0), con su SHA-256 comprobado en tools/fetch-models.mjs
@@ -52,5 +52,5 @@ AntiFeatures:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[\d.]+$
 UpdateCheckData: android/version.properties|versionCode=(\d+)|.|versionName=(.+)
-CurrentVersion: 1.1.1
-CurrentVersionCode: 10101
+CurrentVersion: 1.2.0
+CurrentVersionCode: 10200

@@ -37,7 +37,8 @@ describe('lecciones', () => {
       if (s.t === 'transporta' || s.t === 'tono') expect(chordsIn(s.song).length).toBe(s.song.split(' ').length);
       const def = s.t === 'ejercicio' || s.t === 'partitura' ? s.def : null;
       if (def) {
-        const beats = def.beats ?? 4, full = beats * DIV;
+        const full = ((def.beats ?? 4) * 4 * DIV) / (def.beatType ?? 4);
+        if (def.left) { expect(parseTokens(def.left).length, lesson.id).toBe(parseTokens(def.notes).length); parseTokens(def.left).forEach((b, i) => expect(b.reduce((a, t) => a + t.dur, 0), `${lesson.id} izquierda ${i + 1}`).toBe(full)); }
         parseTokens(def.notes).forEach((b, i) => expect(b.reduce((a, t) => a + t.dur, 0), `${lesson.id} compás ${i + 1}`).toBe(full));
         const sc = readScore(songXml({ id: 'x', title: 'x', fifths: 0, beats: 4, beatType: 4, tempo: 80, ...def }));
         if (s.t === 'ejercicio') for (const n of sc.notes) expect(n.midi >= ins.range[0] && n.midi <= ins.range[1], `${lesson.id} ${n.midi}`).toBe(true);

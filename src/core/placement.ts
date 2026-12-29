@@ -78,7 +78,7 @@ export function stagesFor(ins: Instrument): Stage[] {
     { id: 'escala', title: `Escala de {${sc.name}} mayor`, text: 'Despacio y pareja.', t: 'notas', notes: sc.notes, fifths: sc.fifths, upto: id('escala') },
     lee(0, sc.notes.slice(0, 5), sc.fifths, 72, id('leer')),
     ...(strums(ins) ? [{ id: 'acordes', title: 'Acordes', text: 'Rasga cada acorde y deja que suene.', t: 'acordes', chords: ['C', 'Am', 'F', 'G7'], each: 9, upto: id('cambios') } as Stage, { id: 'cambios', title: 'Cambios rápidos', text: 'Ahora hay cuatro segundos por acorde.', t: 'acordes', chords: ['C', 'Am', 'F', 'G7', 'C', 'F', 'G7', 'C'], each: 4, upto: id('ritmo') } as Stage] : []),
-    lee(2, sc.notes, sc.fifths, 80, id('sigue'))];
+    lee(2, sc.notes, sc.fifths, 80, id(strums(ins) ? 'ritmo' : 'leer'))];
 }
 
 const free = (ins: Instrument) => ins.family === 'arco' || ins.family === 'voz';

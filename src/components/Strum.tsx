@@ -57,7 +57,7 @@ export function Strum({ ins, chords, pattern, bpm: b0, capo, small }: Backing & 
       : <div class="row" style="justify-content:center;gap:20px">{chords.map((c, k) => <div style={`opacity:${!b.on || k === b.at ? 1 : 0.4}`}><ChordDiagram ins={ins} shape={c.shape} title={c.name} size={chords.length > 3 ? 104 : 132} /></div>)}</div>}
     <PatternView pattern={pattern} stroke={b.stroke} />
     {/[Bb]/.test(pattern) && <p class="sm dim" style="text-align:center">● el bajo del acorde. ○ otra cuerda grave. Las flechas, solo las cuerdas delgadas.</p>}
-    <div class="row"><button class="btn main" onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? 'Parar' : 'Tocar conmigo'}</button><button class={`btn ${guide ? 'on' : ''}`} aria-pressed={guide} onClick={() => setGuide(!guide)}><Icon n="oir" />Guitarra guía</button>
+    <div class="row"><button class="btn main" onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? 'Parar' : 'Tocar conmigo'}</button><button class={`btn ${guide ? 'on' : ''}`} aria-pressed={guide} onClick={() => setGuide(!guide)}><Icon n="oir" />Acordes guía</button>
       <label class="speed grow"><input type="range" min="40" max="160" value={bpm} aria-label="Velocidad" onInput={(e) => setBpm(Number(e.currentTarget.value))} /><output>{bpm}</output></label></div>
   </div>;
 }

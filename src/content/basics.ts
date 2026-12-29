@@ -1,9 +1,12 @@
 // Curso corto para los instrumentos que no tienen uno propio. Las notas salen de su afinación.
 import { strums, type Instrument } from '../core/instruments';
-import { mod, spell } from '../core/music';
+import { mod } from '../core/music';
+import { moreFor } from './more';
+import { tok } from './tok';
+
+export { tok };
 import type { Course, LessonDef, Step } from './lessons';
 
-export const tok = (m: number, fifths = 0) => { const s = spell(m, fifths); return `${'CDEFGAB'[s.step]}${s.alter > 0 ? '#' : s.alter < 0 ? 'b' : ''}${s.octave}`; };
 const show = (l: number[]) => l.map((m) => `{${tok(m)}}`).join(', ');
 const line = (l: number[], fifths = 0) => l.map((m) => tok(m, fifths)).join(' ');
 const there = (l: number[]) => [...l, ...l.slice(0, -1).reverse()];
@@ -33,12 +36,12 @@ export function basicCourse(ins: Instrument): Course {
   const id = (k: string) => `${ins.id}-${k}`, n = ins.name.toLowerCase(), end: LessonDef = { id: id('sigue'), title: 'Qué sigue', goal: 'Armar una rutina diaria que funcione.', steps: [
     { t: 'texto', title: 'Quince minutos bien usados', text: `- Tres minutos de afinación y notas largas.\n- Cuatro minutos de escala, despacio.\n- Seis minutos de una canción: elige una parte A, B, C o D y repítela.\n- Dos minutos de oído.\n\nEn **Tocar** hay partituras que la app acomoda a tu ${n}.` },
     { t: 'cancion', title: 'Para seguir', song: 'gracia' } ] };
-  if (ins.family === 'voz') return { id: ins.id, title: 'Canto: primeros pasos', text: 'Respirar, afinar y conocer tu alcance.', units: [{ title: 'Tu voz', lessons: [
+  if (ins.family === 'voz') return { id: ins.id, title: 'Canto desde cero', text: 'Respirar, afinar, conocer tu alcance y cantar canciones.', units: [{ title: 'Tu voz', lessons: [
     { id: id('respira'), title: 'Respirar para cantar', goal: 'Sostener el aire sin tensar el cuello.', steps: [{ t: 'texto', title: 'El aire baja', text: 'Pon una mano en el abdomen y otra en el pecho. Al tomar aire se mueve la de abajo. Los hombros no suben.\n\nSuelta el aire con una **s** larga y pareja. Busca llegar a veinte segundos sin que tiemble.' }, { t: 'lista', items: ['Los hombros se quedan quietos.', 'La mandíbula está suelta.', 'Solté una s pareja de quince segundos.', 'No me falta aire al final.'] }] },
     { id: id('alcance'), title: 'Hasta dónde llega tu voz', goal: 'Conocer tu nota más grave y la más aguda.', steps: [{ t: 'voz' }, { t: 'pregunta', q: 'Una nota aguda sale solo si aprietas la garganta. ¿Qué haces?', options: ['Bajar el tono de la canción', 'Cantar más fuerte', 'Repetirla hasta que salga'], ok: 0, why: 'La voz crece con el tiempo y sin dolor. Mientras tanto, se baja el tono.' }] },
     { id: id('iguala'), title: 'Igualar una nota', goal: 'Escuchar una nota y cantarla afinada.', steps: [{ t: 'texto', title: 'Primero escucha', text: 'Oye la nota, cántala por dentro y solo después en voz alta. Vale en la octava que te quede cómoda.' }, { t: 'tocar', notes: 'C4 E4 G4 E4 C4' }] },
     { id: id('cinco'), title: 'Cinco notas', goal: 'Subir y bajar por grados.', steps: [{ t: 'tocar', title: 'Con «na»', notes: 'C4 D4 E4 F4 G4 F4 E4 D4 C4' }, { t: 'tocar', title: 'Un tono más arriba', notes: 'D4 E4 F#4 G4 A4 G4 F#4 E4 D4', fifths: 2 }] },
-    { id: id('cancion'), title: 'Tu primera canción', goal: 'Cantar una melodía sin perder el tono.', steps: [{ t: 'cancion', title: 'Himno a la alegría', song: 'alegria' }] }, end] }] };
+    { id: id('cancion'), title: 'Tu primera canción', goal: 'Cantar una melodía sin perder el tono.', steps: [{ t: 'cancion', title: 'Himno a la alegría', song: 'alegria' }] }] }, ...moreFor(ins), { title: 'Para seguir', lessons: [end] }] };
 
   const arco = ins.family === 'arco', low = [...ins.strings].sort((a, b) => a - b), sc = homeScale(ins), hold = HOLD[ins.id];
   const others = [2, 1].map((k) => ins.strings[Math.min(k, ins.strings.length - 1)]).filter((m) => tok(m) !== tok(low[0])).map((m) => `{${tok(m)}}`);
@@ -47,7 +50,7 @@ export function basicCourse(ins: Instrument): Course {
     { id: id('acorde'), title: 'Tu primer acorde', goal: 'Lograr un C que suene limpio.', steps: [{ t: 'texto', title: 'Leer el dibujo', text: 'Cada línea vertical es una cuerda, de la más cercana a tu cara a la más lejana. El punto dice dónde pisar y su número, con qué dedo. Un 0 arriba es cuerda al aire.', chords: ['C'] }, { t: 'acorde', chords: ['C'] }] },
     { id: id('cambios'), title: 'Cambiar de acorde', goal: 'Pasar entre C, Am, F y G7.', steps: [{ t: 'acorde', chords: ['C', 'Am', 'C', 'Am'] }, { t: 'acorde', chords: ['F', 'G7', 'C'] }, { t: 'rasgueo', title: 'Un golpe por tiempo', chords: ['C', 'Am', 'F', 'G7'], pattern: 'D-D-D-D-', bpm: 66 }] },
     { id: id('ritmo'), title: 'Abajo y arriba', goal: 'Mantener la mano en movimiento.', steps: [{ t: 'texto', title: 'La mano no se detiene', text: 'La derecha baja en cada tiempo y sube entre ellos, aunque a veces pase sin tocar.' }, { t: 'rasgueo', chords: ['C', 'G7'], pattern: 'DUDUDUDU', bpm: 66 }, { t: 'rasgueo', title: 'El más usado', chords: ['C', 'Am', 'F', 'G7'], pattern: 'D-DU-UDU', bpm: 72 }] }] : [];
-  return { id: ins.id, title: `${ins.name}: primeros pasos`, text: `Postura, primeras notas${strums(ins) ? ', acordes' : ''} y canciones.`, units: [
+  return { id: ins.id, title: `${ins.name} desde cero`, text: ins.family === 'arco' ? 'Postura, arco, primeras notas, expresión y canciones.' : ins.id === 'bajo' ? 'Postura, primeras notas, ritmo y líneas propias.' : 'Postura, primeras notas, acordes, ritmos y canciones.', units: [
     { title: 'Primeros sonidos', lessons: [
       { id: id('conoce'), title: `Conoce tu ${n}`, goal: 'Sostenerlo sin tensión y nombrar sus cuerdas.', steps: [
         { t: 'texto', title: 'Cómo se sostiene', text: hold.text }, { t: 'lista', items: hold.list },
@@ -58,8 +61,8 @@ export function basicCourse(ins: Instrument): Course {
     { title: 'Primeras notas', lessons: [
       { id: id('dedos'), title: 'Los primeros dedos', goal: 'Tocar cuatro notas en una cuerda.', steps: [{ t: 'texto', title: 'Color y número', text: 'En el diapasón de la pantalla, el número dentro de cada círculo dice con qué dedo se toca. El borde numera los ' + (arco ? 'semitonos' : 'trastes') + '.' }, byString(1), byString(2)] },
       { id: id('escala'), title: `Escala de {${sc.name}} mayor`, goal: 'Recorrer ocho notas seguidas.', steps: [{ t: 'tocar', title: 'Hacia arriba', notes: line(sc.notes, sc.fifths), fifths: sc.fifths }, { t: 'tocar', title: 'Y de vuelta', notes: line([...sc.notes].reverse(), sc.fifths), fifths: sc.fifths }] },
-      { id: id('cancion'), title: 'Tu primera canción', goal: 'Tocar Estrellita de principio a fin.', steps: [{ t: 'texto', title: 'Por partes', text: 'Toca **Partes** y practica solo la A hasta que salga. Después súmale la B.' }, { t: 'cancion', title: 'Estrellita', song: 'estrellita' }] },
+      { id: id('cancion'), title: 'Tu primera canción', goal: 'Tocar Estrellita de principio a fin.', steps: [{ t: 'texto', title: 'Por partes', text: 'Pulsa **Repetir** y practica solo la parte A hasta que salga. Después súmale la B.' }, { t: 'cancion', title: 'Estrellita', song: 'estrellita' }] },
       { id: id('leer'), title: 'Leer dos melodías', goal: 'Leer una canción sin copiar los dedos.', steps: [{ t: 'cancion', title: 'María tenía un corderito', song: 'corderito' }, { t: 'cancion', title: 'Himno a la alegría', song: 'alegria' }] }] },
-    ...(chords.length ? [{ title: 'Acordes', lessons: chords }] : []),
-    { title: 'Un paso más', lessons: [end] }] };
+    ...(chords.length ? [{ title: 'Acordes', lessons: chords }] : []), ...moreFor(ins),
+    { title: 'Para seguir', lessons: [end] }] };
 }

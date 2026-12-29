@@ -73,6 +73,7 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
     {Fig && <div class="figure"><Fig /></div>}
     {s.t === 'texto' && chords.length > 0 && <div class="card" style="display:flex;justify-content:center">{chords.map((c) => <ChordDiagram ins={ins} shape={c.shape} title={c.name} size={210} />)}</div>}
     {s.text && <Body text={s.text} />}
+    {'tab' in s && s.tab && <pre class="sheet" role="img" aria-label="Tablatura de ejemplo">{s.tab}</pre>}
     {s.t === 'lista' && <div class="list">{s.items.map((x, k) => <label class="item" style="cursor:pointer"><input type="checkbox" style="width:22px;height:22px;accent-color:var(--ok);flex:none" checked={ticks.has(k)} onChange={() => { const t = new Set(ticks); if (!t.delete(k)) t.add(k); setTicks(t); }} /><span>{rich(x)}</span></label>)}</div>}
     {s.t === 'pregunta' && <div class="card stack"><b class="big">{rich(s.q)}</b>{s.score && <MiniScore def={full(s.score)} scale={56} />}<div class="answers">{s.options.map((o, k) => <button class={`btn ${pick !== null && k === s.ok ? 'right' : pick === k ? 'wrong' : ''}`} disabled={pick !== null} onClick={() => { setPick(k); onDone(); }}>{rich(o)}</button>)}</div>{pick !== null && <p role="status"><b class={pick === s.ok ? 'ok' : 'warn'}>{pick === s.ok ? 'Correcto. ' : 'No. '}</b>{rich(s.why)}</p>}</div>}
     {s.t === 'tocar' && <><NoteCheck ins={ins} notes={notes} fifths={s.fifths ?? 0} onDone={onDone} /><FingerLegend ins={ins} /></>}

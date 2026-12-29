@@ -2,11 +2,12 @@
 import type { SongDef } from '../core/dsl';
 import { INSTRUMENTS } from '../core/instruments';
 import { basicCourse } from './basics';
+import { moreFor, MORE_THEORY } from './more';
 
 export type Step = { title?: string; text?: string } & (
-  | { t: 'texto'; fig?: string; /** diagrama de ejemplo, sin comprobar */ chords?: string[] }
+  | { t: 'texto'; fig?: string; /** diagrama de ejemplo, sin comprobar */ chords?: string[]; /** tablatura de ejemplo */ tab?: string }
   | { t: 'lista'; items: string[]; fig?: string }
-  | { t: 'pregunta'; q: string; options: string[]; ok: number; why: string; fig?: string; score?: Partial<SongDef> & { notes: string } }
+  | { t: 'pregunta'; q: string; options: string[]; ok: number; why: string; fig?: string; tab?: string; score?: Partial<SongDef> & { notes: string } }
   | { t: 'tocar'; notes: string; fifths?: number }
   | { t: 'larga'; note: string; seconds: number }
   | { t: 'partitura'; def: Partial<SongDef> & { notes: string } }
@@ -340,7 +341,7 @@ const guitarra: Course = {
         { t: 'texto', title: 'Con tus canciones', text: 'En **Herramientas**, abre **Tono para la voz**. Pega la letra con los acordes que ya sabes, canta el punto más bajo y el más alto, y la app te da el tono, los acordes nuevos y el capo. Guarda las voces de las personas con las que tocas.' } ] } ] } ] };
 
 const piano: Course = {
-  id: 'piano', title: 'Piano: primeros pasos', text: 'Teclas, posición de cinco dedos y las dos manos.', units: [
+  id: 'piano', title: 'Piano desde cero', text: 'Teclas, posición de cinco dedos, acordes, acompañamientos y las dos manos.', units: [
     { title: 'Las manos', lessons: [
       { id: 'p1', title: 'El teclado', goal: 'Encontrar cualquier {C4} en segundos.', steps: [
         { t: 'texto', title: 'Grupos de dos y de tres', fig: 'teclado', text: 'Las teclas negras forman grupos de dos y de tres. {C4} es la blanca justo a la izquierda de cada grupo de dos. El {C4} central queda cerca de la mitad del piano.' },
@@ -395,7 +396,9 @@ const teoria: Course = {
         { t: 'pregunta', q: '¿Qué nota cambia de C a Cm?', options: ['La tercera', 'La quinta', 'La raíz'], ok: 0, why: '{E4} baja a {Eb4}.' },
         { t: 'texto', title: 'Entrena', text: 'Los ejercicios **Intervalos** y **Acordes** de la sección Oído te ayudan a reconocerlos sin verlos.' } ] } ] } ] };
 
-export const COURSES: Course[] = [violin, guitarra, piano, ...INSTRUMENTS.filter((i) => !['violin', 'guitarra', 'piano'].includes(i.id)).map(basicCourse), teoria];
+/** Suma las lecciones de ampliación. La que cierra el violín («Qué sigue») queda al final. */
+const grow = (c: Course, last?: string): Course => { const end = c.units.flatMap((u) => u.lessons).find((l) => l.id === last); return { ...c, units: [...c.units.map((u) => ({ ...u, lessons: u.lessons.filter((l) => l !== end) })), ...moreFor(INSTRUMENTS.find((i) => i.id === c.id)!), ...(end ? [{ title: 'Para seguir', lessons: [end] }] : [])] }; };
+export const COURSES: Course[] = [grow(violin, 'v27'), grow(guitarra), grow(piano), ...INSTRUMENTS.filter((i) => !['violin', 'guitarra', 'piano'].includes(i.id)).map(basicCourse), { ...teoria, units: [...teoria.units, ...MORE_THEORY] }];
 export const ALL = COURSES.flatMap((course) => course.units.flatMap((unit) => unit.lessons.map((lesson) => ({ course, unit, lesson }))));
 export const courseFor = (ins: string) => COURSES.find((c) => c.id === ins) ?? teoria;
 export const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons);

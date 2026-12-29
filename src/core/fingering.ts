@@ -151,7 +151,7 @@ function pianoFingers(groups: FingerInput[][], left: boolean, out: Map<string, F
   let run: FingerInput[] = [];
   const flush = () => {
     if (!run.length) return;
-    let cost = [1, 2, 3, 4, 5].map((f) => (f === 1 && isBlack(run[0].midi) ? 1.5 : 0));
+    let cost: number[] = [1, 2, 3, 4, 5].map((f) => (f === 1 && isBlack(run[0].midi) ? 1.5 : 0));
     const back: number[][] = [];
     for (let i = 1; i < run.length; i++) {
       const d = key(run[i]) - key(run[i - 1]);

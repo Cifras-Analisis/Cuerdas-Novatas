@@ -19,26 +19,26 @@ import { addTake, addTime, getPiece, savePiece, set, settings, type Piece } from
 import { SONGS } from '../content/songs';
 import { exercise } from './exercise';
 
-interface Loaded { score: Score; piece?: Piece; key: string }
+interface Loaded { score: Score; piece?: Piece }
 
 async function load(ref: string): Promise<Loaded> {
   const [kind, id] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
   if (kind === 'pieza') {
     const piece = await getPiece(id);
     if (!piece) throw new Error('Esa partitura ya no está en la biblioteca.');
-    return { score: readScore(piece.xml), piece, key: ref };
+    return { score: readScore(piece.xml), piece };
   }
   const def = kind === 'ejercicio' ? exercise.value : SONGS.find((s) => s.id === id);
   if (!def) throw new Error('No encontré esa canción.');
   const score = readScore(songXml(def));
   tidy(score.doc);
-  return { score, key: ref };
+  return { score };
 }
 
 export function Practice({ id }: { id: string }) {
   const data = useAsync(() => load(id), [id]);
   if (!data) return <div class="view"><p class="dim">Abriendo…</p></div>;
-  return <Studio key={data.key} {...data} />;
+  return <Studio {...data} />;
 }
 
 const LEVELS = [0, 0.35, 0.8];

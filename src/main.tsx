@@ -1,0 +1,73 @@
+import '@fontsource-variable/albert-sans/index.css';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import './styles.css';
+import { effect } from '@preact/signals';
+import { render, type ComponentChildren } from 'preact';
+import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
+import { Icon, Toast } from './components/ui';
+import { settings } from './core/store';
+import { Diary } from './views/Diary';
+import { Ear, EarGame } from './views/Ear';
+import { Editor } from './views/Editor';
+import { Home } from './views/Home';
+import { Lessons } from './views/Lessons';
+import { Lesson } from './views/Lesson';
+import { Library } from './views/Library';
+import { Practice } from './views/Practice';
+import { Scan } from './views/Scan';
+import { SettingsView } from './views/Settings';
+import { Tool, Tools } from './views/Tools';
+import { Tuner } from './views/Tuner';
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const paint = () => {
+  const t = settings.value.theme, on = t === 'oscuro' || (t === 'auto' && dark.matches);
+  document.documentElement.dataset.theme = on ? 'oscuro' : 'claro';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0d1918' : '#eef2f0');
+};
+effect(paint);
+dark.addEventListener('change', paint);
+
+const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];
+const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', afinador: 'herramientas' };
+const parse = (): [string, string] => { const h = location.hash.replace(/^#\/?/, ''), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
+
+function Route({ page, arg }: { page: string; arg: string }) {
+  switch (page) {
+    case 'lecciones': return <Lessons />;
+    case 'leccion': return <Lesson key={arg} id={arg} />;
+    case 'tocar': return <Library />;
+    case 'foto': return <Scan />;
+    case 'editar': return <Editor key={arg} id={arg} />;
+    case 'practicar': return <Practice key={arg} id={arg} />;
+    case 'oido': return arg ? <EarGame key={arg} id={arg} /> : <Ear />;
+    case 'herramientas': return arg ? <Tool key={arg} id={arg} /> : <Tools />;
+    case 'afinador': return <Tuner />;
+    case 'diario': return <Diary />;
+    case 'ajustes': return <SettingsView />;
+    default: return <Home />;
+  }
+}
+function Guard({ children }: { children: ComponentChildren }) {
+  const [e, reset] = useErrorBoundary();
+  if (!e) return <>{children}</>;
+  console.error(e);
+  return <div class="view"><div class="card stack"><h2>Esta pantalla falló</h2><p class="dim">{(e as Error).message}</p><div class="row"><button class="btn main" onClick={reset}>Volver a intentarlo</button><a class="btn" href="#/">Ir al inicio</a></div></div></div>;
+}
+function App() {
+  const [[page, arg], go] = useState(parse());
+  useEffect(() => {
+    const f = () => { go(parse()); if (!location.hash.startsWith('#/practicar')) scrollTo(0, 0); };
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  const at = PARENT[page] ?? page;
+  const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Icon n={i} />{t}</a>;
+  return <div class="shell">
+    <nav class="rail" aria-label="Principal"><div class="brand">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
+    <main class={page === 'practicar' || page === 'editar' ? 'full' : ''}><Guard key={`${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
+    <nav class="tabs" aria-label="Principal">{NAV.map(link)}</nav>
+    <Toast />
+  </div>;
+}
+render(<App />, document.getElementById('app')!);

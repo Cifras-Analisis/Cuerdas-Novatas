@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { ALL, COURSES } from '../src/content/lessons';
+import { FIGURES } from '../src/components/Figures';
+import { SONGS } from '../src/content/songs';
+import { parseChord, shapeNotes, shapes } from '../src/core/chords';
+import { DIV, parseTokens, songXml } from '../src/core/dsl';
+import { fingerScore } from '../src/core/fingering';
+import { GAMES, melody } from '../src/core/games';
+import { instrument } from '../src/core/instruments';
+import { CHORDS, mod, parsePitch, midiOf } from '../src/core/music';
+import { readScore } from '../src/core/score';
+
+describe('lecciones', () => {
+  it('no repite identificadores', () => expect(new Set(ALL.map((x) => x.lesson.id)).size).toBe(ALL.length));
+  for (const { course, lesson } of ALL) it(`${course.id} ${lesson.id}: ${lesson.title}`, () => {
+    const ins = instrument(['violin', 'guitarra', 'piano'].includes(course.id) ? course.id : 'violin');
+    for (const s of lesson.steps) {
+      JSON.stringify(s).match(/\{([A-G][#b]?\d)\}/g)?.forEach((n) => parsePitch(n.slice(1, -1)));
+      if ('fig' in s && s.fig) expect(FIGURES[s.fig], s.fig).toBeDefined();
+      if (s.t === 'pregunta') expect(s.options[s.ok]).toBeDefined();
+      if (s.t === 'cancion') expect(SONGS.some((x) => x.id === s.song), s.song).toBe(true);
+      if (s.t === 'tocar') {
+        const p = s.notes.split(' ').map(parsePitch), f = fingerScore(ins, p.map((sp, i) => ({ id: String(i), midi: midiOf(sp), sp, on: i })));
+        p.forEach((sp, i) => { expect(f.get(String(i)), s.notes).toBeDefined(); if (ins.strings.length) expect(ins.strings[f.get(String(i))!.string] + f.get(String(i))!.fret).toBe(midiOf(sp)); });
+      }
+      if ('chords' in s) for (const c of s.chords) { const p = parseChord(c); expect(shapes(ins, p.root, p.chord)[0], c).toBeDefined(); }
+      if (s.t === 'rasgueo') expect(s.pattern).toHaveLength(8);
+      const def = s.t === 'ejercicio' || s.t === 'partitura' ? s.def : null;
+      if (def) {
+        const beats = def.beats ?? 4, full = beats * DIV;
+        parseTokens(def.notes).forEach((b, i) => expect(b.reduce((a, t) => a + t.dur, 0), `${lesson.id} compás ${i + 1}`).toBe(full));
+        const sc = readScore(songXml({ id: 'x', title: 'x', fifths: 0, beats: 4, beatType: 4, tempo: 80, ...def }));
+        if (s.t === 'ejercicio') for (const n of sc.notes) expect(n.midi >= ins.range[0] && n.midi <= ins.range[1], `${lesson.id} ${n.midi}`).toBe(true);
+      }
+    }
+  });
+  it('violín y guitarra tienen el mayor peso', () => { const n = (id: string) => COURSES.find((c) => c.id === id)!.units.flatMap((u) => u.lessons).length; expect(n('violin')).toBeGreaterThan(20); expect(n('guitarra')).toBeGreaterThan(20); });
+});
+
+describe('acordes', () => {
+  for (const id of ['guitarra', 'ukelele', 'tiple', 'cuatro', 'mandolina']) it(`posiciones correctas en ${id}`, () => {
+    const ins = instrument(id);
+    for (let root = 0; root < 12; root++) for (const c of CHORDS) {
+      const list = shapes(ins, root, c.id), pcs = c.steps.map((s) => mod(root + s, 12));
+      expect(list.length, `${id} ${root}${c.id}`).toBeGreaterThan(0);
+      for (const s of list) {
+        const have = new Set(shapeNotes(ins, s).map((m) => mod(m, 12)));
+        for (const p of have) expect(pcs, `${root}${c.id} ${s.frets}`).toContain(p);
+        pcs.forEach((p, i) => { if (i !== 2) expect(have.has(p), `${id} ${root}${c.id} falta ${p} en ${s.frets}`).toBe(true); });
+        s.frets.forEach((f, i) => expect(f > 0, `${root}${c.id} ${s.frets} / ${s.fingers}`).toBe(s.fingers[i] > 0));
+        // el mismo dedo solo puede repetirse en el mismo traste
+        for (let a = 0; a < s.frets.length; a++) for (let b = a + 1; b < s.frets.length; b++) if (s.fingers[a] && s.fingers[a] === s.fingers[b]) expect(s.frets[a], `${root}${c.id} ${s.frets} / ${s.fingers}`).toBe(s.frets[b]);
+      }
+    }
+  });
+});
+
+describe('oído', () => {
+  for (const g of GAMES) it(g.title, () => {
+    for (let lv = 0; lv < g.levels.length; lv++) for (let k = 0; k < 60; k++) {
+      const q = g.make(lv);
+      expect(q.answers.some((a) => a.id === q.ok)).toBe(true);
+      expect(q.seq.length).toBeGreaterThan(0);
+      for (const e of q.seq) for (const m of [e.midi].flat()) { expect(m).toBeGreaterThan(35); expect(m).toBeLessThan(97); }
+      if (g.id === 'ritmo') {
+        expect(q.answers).toHaveLength(4);
+        for (const a of q.answers) for (const b of parseTokens(a.score!.notes)) expect(b.reduce((x, t) => x + t.dur, 0)).toBeCloseTo(4 * DIV);
+      }
+    }
+  });
+  it('las frases del eco no repiten notas y caben en la zona', () => { for (let k = 0; k < 200; k++) { const m = melody(62, 6, 62, 74, 4); expect(m).toHaveLength(6); m.forEach((x, i) => { expect(x >= 62 && x <= 74).toBe(true); if (i) expect(x).not.toBe(m[i - 1]); }); } });
+});

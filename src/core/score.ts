@@ -354,7 +354,7 @@ export function setKey(s: Score, fifths: number, respell = true) {
 }
 export function setTime(s: Score, beats: number, beatType: number) {
   for (const part of kids(s.doc.documentElement, 'part')) {
-    let t = part.getElementsByTagName('time')[0];
+    let t: Element | undefined = part.getElementsByTagName('time')[0];
     if (!t) {
       const m = kids(part, 'measure')[0];
       let a = kid(m, 'attributes');

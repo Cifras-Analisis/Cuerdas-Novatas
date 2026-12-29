@@ -17,7 +17,7 @@ class Client {
   call<F extends Fn>(fn: F, ...args: Parameters<OmrApi[F]>): ReturnType<OmrApi[F]> {
     const id = this.next++;
     const move = args.filter((a) => a instanceof Uint8Array).map((a) => (a as Uint8Array).buffer as ArrayBuffer);
-    return new Promise((ok, no) => { this.wait.set(id, { ok, no }); this.w.postMessage({ id, fn, args }, move); }) as ReturnType<OmrApi[F]>;
+    return new Promise((ok, no) => { this.wait.set(id, { ok: ok as (v: unknown) => void, no }); this.w.postMessage({ id, fn, args }, move); }) as ReturnType<OmrApi[F]>;
   }
   close() { this.w.terminate(); this.wait.forEach((p) => p.no(new Error('Lectura cancelada'))); this.wait.clear(); }
 }

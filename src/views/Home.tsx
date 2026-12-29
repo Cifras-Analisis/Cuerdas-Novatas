@@ -8,6 +8,7 @@ import { nameOf, spell } from '../core/music';
 import { progress, renameUser, secondsOn, set, settings, streak, today, userId, userName, users } from '../core/store';
 import { courseFor, nextLesson } from '../content/lessons';
 import { lang, low, tr } from '../i18n';
+import { rich } from './Lesson';
 import { Advice, PlanEditor } from './Plan';
 
 export function Week() {
@@ -34,7 +35,7 @@ export function Home() {
     </section>
     <div class="stack" style="margin-top:18px;gap:18px">
       {test ? <a class="feature" href="#/prueba"><div class="stack" style="gap:6px"><h2>{tr('¿Desde dónde empiezas?')}</h2><p>{tr`Un test de nivel corto, de ${low(ins.name)} y teoría, elige tu primera lección.`}</p></div><Med n="prueba" gold /></a>
-        : next ? <a class="feature" href={`#/leccion/${next.lesson.id}`}><div class="stack" style="gap:6px"><span class="dim sm">{next.course.title}{tr`, lección ${next.at} de `}{next.total}</span><h2>{next.lesson.title.replace(/[{}]/g, '')}</h2><p>{next.lesson.goal.replace(/[{}]/g, '')}</p></div><Med n="play" gold /></a>
+        : next ? <a class="feature" href={`#/leccion/${next.lesson.id}`}><div class="stack" style="gap:6px"><span class="dim sm">{next.course.title}{tr`, lección ${next.at} de `}{next.total}</span><h2>{rich(next.lesson.title)}</h2><p>{rich(next.lesson.goal)}</p></div><Med n="play" gold /></a>
         : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{courseFor(ins.id).title}{tr(': completo')}</h2><p>{tr('Sigue con el repertorio.')}</p></div><Med n="tocar" gold /></a>}
       <div class="grid quick two">
         <a class="tile" href={last ? last.song : '#/tocar'}><Med n="tocar" /><h3>{last ? last.title : tr('Tocar una canción')}</h3><p>{last ? tr`Lo último que tocaste: ${last.score} % afinado al ${Math.round(last.speed * 100)} % de velocidad.` : tr('La app marca los dedos y te dice si vas alto o bajo.')}</p></a>

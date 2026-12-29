@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Field, Head, Icon, Med, Seg, Switch, toast } from '../components/ui';
 import { nextLesson } from '../content/lessons';
@@ -7,6 +8,7 @@ import { allowNotices, noticesBy, tryNotice } from '../core/platform';
 import { ALL_DAYS, cleanDays, cleanTime, reminderOf } from '../core/remind';
 import { progress, set, settings, userId, users } from '../core/store';
 import { lang, low, tr } from '../i18n';
+import { rich } from './Lesson';
 
 const STAGE: Record<Stage, string> = { inicio: tr('en la primera parte'), medio: tr('en la parte media'), avanzado: tr('en la parte avanzada') };
 const WHY: Record<Stage, string> = {
@@ -28,10 +30,10 @@ export function Advice({ ins, onTest }: { ins: Instrument; onTest?: () => void }
     {!stage && <p class="sm dim">{tr('El test de nivel dura unos minutos. Al terminarlo, la recomendación se ajusta a lo que ya sabes.')}</p>}</div></section>;
 }
 
-const PART: Record<Part, (i: Instrument) => { t: string; d: string; to: string }> = {
+const PART: Record<Part, (i: Instrument) => { t: string; d: ComponentChildren; to: string }> = {
   calentar: (i) => ({ t: tr('Calentar'), d: i.family === 'voz' ? tr('Respira y canta notas largas.') : i.family === 'teclado' ? tr('Una escala lenta, con las manos sueltas.') : tr('Afina y toca notas largas.'), to: i.family === 'teclado' ? '#/herramientas/escalas' : '#/afinador' }),
   tecnica: () => ({ t: tr('Técnica'), d: tr('Una escala o un arpegio de la semana.'), to: '#/herramientas/escalas' }),
-  leccion: (i) => { const n = nextLesson(i.id, progress.value.lessons, progress.value.tests[i.id]?.start); return { t: tr('Lección'), d: n && !n.done ? n.lesson.title.replace(/[{}]/g, '') : tr('Repasa la que más te costó.'), to: n && !n.done ? `#/leccion/${n.lesson.id}` : '#/lecciones' }; },
+  leccion: (i) => { const n = nextLesson(i.id, progress.value.lessons, progress.value.tests[i.id]?.start); return { t: tr('Lección'), d: n && !n.done ? rich(n.lesson.title) : tr('Repasa la que más te costó.'), to: n && !n.done ? `#/leccion/${n.lesson.id}` : '#/lecciones' }; },
   cancion: () => ({ t: tr('Canción'), d: tr('Pocos compases, despacio y repetidos.'), to: '#/tocar' }),
   lectura: () => ({ t: tr('Lectura'), d: tr('Lee algo nuevo sin parar.'), to: '#/herramientas/lectura' }),
   oido: () => ({ t: tr('Oído'), d: tr('Intervalos, acordes o dictado.'), to: '#/oido' }),

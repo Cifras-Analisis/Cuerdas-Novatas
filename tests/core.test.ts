@@ -3,7 +3,7 @@ import { Halver, PitchDetector } from '../src/core/pitch';
 import { keyAlter, midi, midiOf, nameOf, parsePitch, spell } from '../src/core/music';
 import { instrument } from '../src/core/instruments';
 import { fingerScore } from '../src/core/fingering';
-import { Judge } from '../src/core/judge';
+import { Judge, Steady } from '../src/core/judge';
 
 describe('nombres', () => {
   it('escribe según la tonalidad', () => {
@@ -101,4 +101,15 @@ describe('juez', () => {
     for (let i = 0; i < 40; i++) j.accept({ t: 1 + i * 0.0125, f: 880, clarity: 0.95, rms: 0.1, low: true });
     expect(j.grade({ id: 'a', midi: 69, from: 1, to: 1.5 }).verdict).toBe('bien');
   });
+});
+
+describe('color de la tarjeta', () => {
+  const run = (cents: (t: number) => number | null, secs = 2) => { const s = new Steady(), out: string[] = []; for (let t = 0; t < secs; t += 0.0166) { s.add(t, cents(t), 'a', 15); if (out.at(-1) !== s.tone) out.push(s.tone); } return out; };
+  it('no parpadea con vibrato', () => { for (const hz of [4.5, 5.5, 6.5]) expect(run((t) => 25 * Math.sin(2 * Math.PI * hz * t)).slice(1)).toEqual([]); });
+  it('avisa pronto cuando la nota se va', () => {
+    const s = new Steady(); let at = 0;
+    for (let t = 0; t < 1; t += 0.0166) { s.add(t, t < 0.5 ? 0 : -30, 'a', 15); if (!at && s.tone === 'bajo') at = t - 0.5; }
+    expect(at).toBeGreaterThan(0); expect(at).toBeLessThan(0.25);
+  });
+  it('se apaga en silencio', () => expect(run((t) => (t < 1 ? 0 : null))).toEqual(['bien', '']));
 });

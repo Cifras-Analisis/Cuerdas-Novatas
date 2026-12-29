@@ -23,6 +23,33 @@ export function centsTo(midi: number, target: number, low = false): number {
   return low && Math.abs(c - 1200) < 60 ? c - 1200 : c;
 }
 
+/**
+ * Lo que dice la tarjeta mientras suena la nota. Mira algo más de un ciclo de vibrato (unos 170 ms),
+ * y pide un poco de holgura para dejar de estar afinado: así el color no parpadea con una nota bien tocada.
+ */
+export class Steady {
+  private xs: { t: number; c: number }[] = [];
+  private key = '';
+  private from = 0;
+  off: number | null = null;
+  tone: '' | 'bien' | 'alto' | 'bajo' = '';
+  constructor(private span = 0.24) {}
+  /** `t` en segundos; `cents` null si no suena nada; `key` identifica la nota pedida. */
+  add(t: number, cents: number | null, key: string, tolerance: number) {
+    // el paso de una nota a otra trae mezcla de las dos: no cuenta
+    if (key !== this.key) { this.key = key; this.xs = []; this.from = this.tone ? t + 0.08 : t; }
+    if (cents !== null && t >= this.from) this.xs.push({ t, c: cents });
+    this.xs = this.xs.filter((x) => x.t > t - this.span);
+    if (!this.xs.length) { if (cents === null) this.clear(); return; }
+    // se conserva lo anterior hasta tener con qué juzgar la nueva
+    if (t - this.xs[0].t < 0.07 && this.tone) return;
+    const mid = median(this.xs.map((x) => x.c)), near = this.xs.filter((x) => Math.abs(x.c - mid) < 45);
+    this.off = near.length ? near.reduce((a, x) => a + x.c, 0) / near.length : mid;
+    this.tone = Math.abs(this.off) <= tolerance + (this.tone === 'bien' ? 4 : 0) ? 'bien' : this.off > 0 ? 'alto' : 'bajo';
+  }
+  clear() { this.xs = []; this.off = null; this.tone = ''; }
+}
+
 export class Judge {
   private frames: { t: number; m: number; low: boolean }[] = [];
   /** la última altura aceptada podría estar una octava más abajo */

@@ -34,6 +34,8 @@ export function moved() {
   trail.value = step(trail.value, h);
   history.replaceState({ trail: trail.value, prev }, '');
 }
+/** «Volver a la lección», «Volver al afinador». */
+export const backText = (name: string) => (name.startsWith('el ') ? `Volver al ${name.slice(3)}` : `Volver a ${name}`);
 /** De dónde se vino: dirección y nombre. */
 export function origin(fallback = ''): { h: string; page: string; name: string } {
   const h = trail.value.at(-2) ?? clean(fallback), page = pageOf(h);

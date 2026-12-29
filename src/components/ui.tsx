@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { goBack, origin } from '../core/nav';
+import { backText, goBack, origin } from '../core/nav';
 
 const P: Record<string, string> = {
   inicio: 'M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z', lecciones: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V19.500',
@@ -28,8 +28,8 @@ export const Switch = ({ on, onChange, children }: { on: boolean; onChange: (v: 
   <label class="switch"><span>{children}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.currentTarget.checked)} /></label>;
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ComponentChildren }) => <label class="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 /** Vuelve a donde se estaba. `to` solo se usa si la pantalla se abrió directamente. */
-const Back = ({ to }: { to: string }) => { const o = origin(to); return <a class="row tight sm dim" style="text-decoration:none;margin-bottom:8px" href={`#/${o.h}`} onClick={(e) => { e.preventDefault(); goBack(to); }}><Icon n="atras" />Volver a {o.name}</a>; };
-export const BackIcon = ({ to }: { to: string }) => { const o = origin(to); return <a class="btn icon ghost" href={`#/${o.h}`} aria-label={`Volver a ${o.name}`} onClick={(e) => { e.preventDefault(); goBack(to); }}><Icon n="atras" /></a>; };
+const Back = ({ to }: { to: string }) => { const o = origin(to); return <a class="row tight sm dim" style="text-decoration:none;margin-bottom:8px" href={`#/${o.h}`} onClick={(e) => { e.preventDefault(); goBack(to); }}><Icon n="atras" />{backText(o.name)}</a>; };
+export const BackIcon = ({ to }: { to: string }) => { const o = origin(to); return <a class="btn icon ghost" href={`#/${o.h}`} aria-label={backText(o.name)} onClick={(e) => { e.preventDefault(); goBack(to); }}><Icon n="atras" /></a>; };
 export function Head({ title, children, back, side }: { title: string; children?: ComponentChildren; back?: string; side?: ComponentChildren }) {
   return <header class="head"><div>{back && <Back to={back} />}<h1>{title}</h1>{children && <p>{children}</p>}</div>{side}</header>;
 }

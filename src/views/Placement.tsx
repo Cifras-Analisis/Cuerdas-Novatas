@@ -20,6 +20,7 @@ import { readScore, tidy, xmlOf } from '../core/score';
 import { addTime, progress, settings, type TestResult } from '../core/store';
 import { tok } from '../content/basics';
 import { rich } from './Lesson';
+import { Tuner } from './Tuner';
 
 type Row = TestResult['skill'][number];
 const row = (x: { id: string; title: string }, o: Outcome | null): Row => ({ id: x.id, title: x.title, ok: o ? o.ok : null, detail: o?.detail ?? '' });
@@ -50,7 +51,8 @@ export function Placement() {
   const s = stages[k];
   return <Shell title={s.title} text={s.text} at={k} of={stages.length}>
     {last ? <div class="card stack"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class={`lnum ${last.ok ? 'done' : ''}`}><Icon n={last.ok ? 'ok' : 'cerrar'} /></span><div><h2>{last.ok ? 'Superada' : last.tune ? 'Primero afina' : 'Todavía no'}</h2><p class="dim">{last.detail}</p></div></div>
-      <div class="row">{last.tune ? <><a class="btn main" href="#/afinador"><Icon n="afinar" />Ir al afinador</a><button class="btn" onClick={() => setLast(null)}>Ya afiné, repetir</button></> : <button class="btn main" onClick={() => next(last)}>Seguir</button>}{!last.ok && !last.tune && tries < 1 && <button class="btn" onClick={() => { setTries(tries + 1); setLast(null); }}>Intentar otra vez</button>}</div></div>
+      {last.tune && <div class="embed"><Tuner /></div>}
+      <div class="row">{last.tune ? <button class="btn main" onClick={() => setLast(null)}>Ya afiné, repetir</button> : <button class="btn main" onClick={() => next(last)}>Seguir</button>}{!last.ok && !last.tune && tries < 1 && <button class="btn" onClick={() => { setTries(tries + 1); setLast(null); }}>Intentar otra vez</button>}</div></div>
       : <><Run key={`${s.id}${tries}`} s={s} ins={ins} onDone={setLast} /><button class="btn ghost" style="justify-self:start" onClick={() => next({ ok: false, detail: 'No la intentaste.' })}>No sé hacer esto</button></>}
   </Shell>;
 }

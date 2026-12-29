@@ -1,12 +1,12 @@
 // Micrófono compartido por toda la app. El audio se analiza en memoria y nunca sale del equipo.
-import { audio } from './audio';
+import { audio, played } from './audio';
 import type { Frame } from './pitch';
 import { presence, spectrum, WINDOW } from './poly';
 import { settings } from './store';
 
 type Listener = (f: Frame) => void;
-interface Mic { stream: MediaStream; src: MediaStreamAudioSourceNode; node: AudioWorkletNode; spectrum: AnalyserNode }
-let mic: Mic | null = null;
+interface Mic { stream: MediaStream; src: MediaStreamAudioSourceNode; node: AudioWorkletNode; rate: number }
+let mic: Mic | null = null, worker: Worker | null = null, raw = false;
 let opening: Promise<Mic> | null = null;
 let range: [number, number] = [60, 3200];
 const listeners = new Set<Listener>();
@@ -17,7 +17,8 @@ async function open(): Promise<Mic> {
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: settings.value.echo, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(settings.value.micId ? { deviceId: { ideal: settings.value.micId } } : {}) },
+      // el cancelador del navegador deforma las notas largas: el de la app conoce lo que suena y las respeta
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(settings.value.micId ? { deviceId: { ideal: settings.value.micId } } : {}) },
     });
   } catch (e) {
     const n = (e as DOMException).name;
@@ -27,14 +28,15 @@ async function open(): Promise<Mic> {
   const c = audio();
   await c.audioWorklet.addModule(new URL('detector.js', document.baseURI));
   const src = new MediaStreamAudioSourceNode(c, { mediaStream: stream });
-  const node = new AudioWorkletNode(c, 'detector', { numberOfInputs: 1, numberOfOutputs: 1 });
-  const spectrum = new AnalyserNode(c, { fftSize: WINDOW });
-  src.connect(node); src.connect(spectrum);
+  const node = new AudioWorkletNode(c, 'detector', { numberOfInputs: 2, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+  src.connect(node, 0, 0); played().connect(node, 0, 1);
   // salida muda: mantiene vivo el nodo en todos los navegadores
   node.connect(new GainNode(c, { gain: 0 })).connect(c.destination);
-  node.port.postMessage({ min: range[0], max: range[1] });
-  node.port.onmessage = (e: MessageEvent<Frame>) => hear(e.data);
-  return { stream, src, node, spectrum };
+  const { port1, port2 } = new MessageChannel(), rate = c.sampleRate / 2;
+  node.port.postMessage(port1, [port1]);
+  if (!worker) { worker = new Worker(new URL('./mic-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = (e: MessageEvent<Frame & { x: Float32Array }>) => { keep(e.data.x); app = Math.max(app * 0.94, e.data.app ?? 0); hear(e.data); }; }
+  worker.postMessage({ port: port2, rate, range, ignore: settings.value.ignore && !raw }, [port2]);
+  return { stream, src, node, rate };
 }
 
 /** Escucha el micrófono. Devuelve la función para dejar de hacerlo. */
@@ -42,7 +44,7 @@ export async function listen(fn: Listener, detect: [number, number]): Promise<()
   clearTimeout(idle);
   range = detect;
   if (!mic) { opening ??= open().finally(() => { opening = null; }); mic = await opening; }
-  mic.node.port.postMessage({ min: detect[0], max: detect[1] });
+  worker!.postMessage({ range: detect, ignore: settings.value.ignore && !raw });
   listeners.add(fn);
   return () => {
     listeners.delete(fn);
@@ -52,7 +54,7 @@ export async function listen(fn: Listener, detect: [number, number]): Promise<()
 export function closeMic() {
   if (!mic || listeners.size) return;
   mic.stream.getTracks().forEach((t) => t.stop());
-  mic.src.disconnect(); mic.node.disconnect();
+  mic.src.disconnect(); played().disconnect(mic.node); mic.node.disconnect();
   mic = null;
 }
 /** Volumen mínimo para tomar algo por una nota. Sigue al ruido del cuarto, porque una guitarra a medio metro de un teléfono
@@ -60,18 +62,24 @@ export function closeMic() {
 let floor = 1;
 export const threshold = () => { const g = settings.value.gate, k = g / 0.006; return Math.min(g, k * Math.max(0.0004, floor * 3)); };
 function hear(f: Frame) {
-  floor = Math.min(floor * 1.002, Math.max(f.rms, 1e-5));
+  if (!f.alone) floor = Math.min(floor * 1.002, Math.max(f.rms, 1e-5));
   f.gate = threshold();
   listeners.forEach((l) => l(f));
 }
 export const micStream = () => mic?.stream ?? null;
 
-let last: { t: number; db: Float32Array } = { t: -1, db: new Float32Array(0) };
-const buf: Float32Array<ArrayBuffer> = new Float32Array(WINDOW);
+/** Oye también lo que suena la app: hace falta para medir el retardo. */
+export function hearAll(on: boolean) { raw = on; worker?.postMessage({ ignore: settings.value.ignore && !on }); }
+
+// últimos 170 ms ya limpios, para reconocer acordes
+const LONG = WINDOW / 2, buf = new Float32Array(LONG);
+let fresh = false, app = 0, db: Float32Array = new Float32Array(0);
+function keep(x: Float32Array) { buf.copyWithin(0, x.length); buf.set(x, LONG - x.length); fresh = true; }
 /** Comprueba en el espectro si suenan estas notas a la vez. Devuelve 0..1 por nota; desde 0.5 cuenta como tocada. */
 export function chordPresence(midis: number[], a4: number): number[] {
   if (!mic) return midis.map(() => 0);
-  const t = mic.spectrum.context.currentTime;
-  if (t !== last.t) { mic.spectrum.getFloatTimeDomainData(buf); last = { t, db: spectrum(buf) }; }
-  return presence(last.db, mic.spectrum.context.sampleRate, midis, a4);
+  if (fresh) { fresh = false; db = spectrum(buf, LONG); }
+  // lo que queda es muy débil frente a lo que suena la app: es resto del altavoz
+  if (app > 1e-3) { let e = 0; for (const v of buf) e += v * v; if (Math.sqrt(e / LONG) < app * 0.22) return midis.map(() => 0); }
+  return presence(db, mic.rate, midis, a4);
 }

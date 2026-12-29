@@ -1,9 +1,13 @@
 // Mide cuánto tarda un sonido en salir por el altavoz y volver por el micrófono.
 import { audio, now, output } from './audio';
 import { median } from './judge';
-import { listen } from './mic';
+import { hearAll, listen } from './mic';
 
 export async function measureLatency(): Promise<number> {
+  hearAll(true);
+  try { return await measure(); } finally { hearAll(false); }
+}
+async function measure(): Promise<number> {
   const heard: { t: number; rms: number }[] = [];
   const off = await listen((f) => heard.push({ t: f.t, rms: f.rms }), [300, 3000]);
   const c = audio(), t0 = now() + 0.7, times = Array.from({ length: 6 }, (_, i) => t0 + i * 0.65);

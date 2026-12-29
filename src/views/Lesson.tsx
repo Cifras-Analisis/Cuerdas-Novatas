@@ -9,7 +9,7 @@ import { KeyFit, KeyResult } from '../components/KeyFit';
 import { MiniScore } from '../components/MiniScore';
 import { Strum } from '../components/Strum';
 import { RangeFinder } from '../components/Voice';
-import { Head, Icon } from '../components/ui';
+import { BackIcon, Head, Icon } from '../components/ui';
 import { ALL, type Step } from '../content/lessons';
 import { SONGS } from '../content/songs';
 import { playSequence } from '../core/audio';
@@ -34,17 +34,24 @@ export function Lesson({ id }: { id: string }) {
   if (it.course.id !== 'teoria' && it.course.id !== settings.value.instrument) return <div class="view"><Head title="Lección" back="#/lecciones">Esta lección es de {instrument(it.course.id).name.toLowerCase()}. Para verla, cambia de instrumento en <a href="#/">Inicio</a>.</Head></div>;
   return <Runner {...it} next={ALL[i + 1]?.course === it.course ? ALL[i + 1].lesson.id : null} />;
 }
-const saved: Record<string, number> = {};
+/** Paso en el que quedó cada lección y pasos ya resueltos, mientras la app está abierta. */
+const saved: Record<string, number> = {}, solved: Record<string, Set<number>> = {};
+/** Al terminar la partitura de un paso: lo da por hecho y deja la lección en el siguiente. */
+export function advance(id: string) {
+  const n = saved[id] ?? 0;
+  (solved[id] ??= new Set()).add(n); saved[id] = n + 1;
+}
 function Runner({ course, lesson, next }: (typeof ALL)[number] & { next: string | null }) {
-  const [n, setN] = useState(saved[lesson.id] ?? 0), [ok, setOk] = useState<Set<number>>(new Set()), t0 = useRef(performance.now()), end = n >= lesson.steps.length;
+  const [n, setN] = useState(saved[lesson.id] ?? 0), [ok, setOk] = useState<Set<number>>(solved[lesson.id] ?? new Set()), t0 = useRef(performance.now()), end = n >= lesson.steps.length;
   // las lecciones de violín, guitarra y piano se tocan con su propio instrumento
   const mine = settings.value.instrument, ins = instrument(course.id === 'teoria' ? mine : course.id);
   useEffect(() => () => addTime('lecciones', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   useEffect(() => { saved[lesson.id] = end ? 0 : n; scrollTo(0, 0); if (end) finishLesson(lesson.id); }, [n]);
+  useEffect(() => { solved[lesson.id] = ok; }, [ok]);
   const go = (k: number) => setN(Math.max(0, Math.min(lesson.steps.length, k)));
   const s = lesson.steps[n], checks = s && ['tocar', 'larga', 'acorde', 'pregunta', 'tonica', 'armoniza'].includes(s.t), pass = !checks || ok.has(n);
   return <div class="view"><div class="lesson">
-    <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label="Volver a las lecciones"><Icon n="atras" /></a><div class="grow"><span class="sm dim">{course.title}</span><div><b>{rich(lesson.title)}</b></div></div><span class="sm dim num">{Math.min(n + 1, lesson.steps.length)} de {lesson.steps.length}</span></div>
+    <div class="row"><BackIcon to="lecciones" /><div class="grow"><span class="sm dim">{course.title}</span><div><b>{rich(lesson.title)}</b></div></div><span class="sm dim num">{Math.min(n + 1, lesson.steps.length)} de {lesson.steps.length}</span></div>
     <div class="steps">{lesson.steps.map((_, k) => <i class={k < n ? 'done' : k === n ? 'cur' : ''} />)}</div>
     {end ? <div class="stack" style="padding:26px 0"><h1>Lección terminada</h1><p class="big dim">{rich(lesson.goal)}</p><div class="row">{next ? <a class="btn main" href={`#/leccion/${next}`}>Siguiente lección</a> : <a class="btn main" href="#/tocar">Ir al repertorio</a>}<button class="btn" onClick={() => go(0)}>Repetir</button><a class="btn" href="#/lecciones">Ver todas</a></div></div>
       : <><StepView key={n} s={s} ins={ins.id} solved={ok.has(n)} onDone={() => setOk((o) => new Set([...o, n]))} lesson={lesson.id} />
@@ -71,7 +78,7 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
     {s.t === 'tocar' && <><NoteCheck ins={ins} notes={notes} fifths={s.fifths ?? 0} onDone={onDone} /><FingerLegend ins={ins} /></>}
     {s.t === 'larga' && <LongNote ins={ins} note={parsePitch(s.note)} seconds={s.seconds} onDone={onDone} />}
     {s.t === 'partitura' && <div class="card stack"><MiniScore def={full(s.def)} scale={50} /><div><button class="btn" onClick={() => { let t = 0; const sh = s.def.octaveDown ? -12 : 0; void playSequence(ins.sound, parseTokens(s.def.notes).flat().flatMap((k) => { const d = (k.dur / 24) * 0.7, at = t; t += d; return k.pitches.length ? [{ midi: k.pitches.map((p) => midiOf(p) + sh), at, dur: d * 0.95 }] : []; }), v.a4); }}><Icon n="oir" />Escuchar</button></div></div>}
-    {s.t === 'ejercicio' && <div class="card stack"><MiniScore def={full(s.def)} scale={40} /><div class="row"><button class="btn main" onClick={() => open(full(s.def, `${lesson}-${s.def.title}`))}><Icon n="play" />Practicar con la partitura</button><span class="sm dim">Al volver sigues en este paso.</span></div></div>}
+    {s.t === 'ejercicio' && <div class="card stack"><MiniScore def={full(s.def)} scale={40} /><div class="row"><button class="btn main" onClick={() => open(full(s.def, `${lesson}-${s.def.title}`))}><Icon n="play" />Practicar con la partitura</button><span class="sm dim">Tócala cuando quieras: al terminar sigues con la lección.</span></div></div>}
     {song && <div class="card stack"><MiniScore def={{ ...song, notes: song.notes.split('|').slice(0, 4).join('|') + '|', left: undefined }} scale={40} /><div class="row"><button class="btn main" onClick={() => { location.hash = `#/practicar/incluida:${song.id}`; }}><Icon n="play" />Tocar {song.title}</button></div></div>}
     {s.t === 'acorde' && <ChordCheck ins={ins} chords={chords} onDone={onDone} />}
     {s.t === 'rasgueo' && <Strum ins={ins} chords={chords} pattern={s.pattern} bpm={s.bpm} />}

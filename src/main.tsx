@@ -5,6 +5,7 @@ import { effect } from '@preact/signals';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { Med, Toast } from './components/ui';
+import { clean, moved, sectionOf, trail } from './core/nav';
 import { settings, userId } from './core/store';
 import { ChordSong } from './views/ChordSong';
 import { Diary } from './views/Diary';
@@ -33,8 +34,7 @@ effect(paint);
 dark.addEventListener('change', paint);
 
 const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];
-const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', usuarios: '', prueba: 'lecciones', afinador: 'herramientas' };
-const parse = (): [string, string] => { const h = location.hash.replace(/^#\/?/, ''), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
+const parse = (): [string, string] => { const h = clean(location.hash), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
 
 function Route({ page, arg }: { page: string; arg: string }) {
   switch (page) {
@@ -64,11 +64,11 @@ function Guard({ children }: { children: ComponentChildren }) {
 function App() {
   const [[page, arg], go] = useState(parse());
   useEffect(() => {
-    const f = () => { go(parse()); if (!location.hash.startsWith('#/practicar')) scrollTo(0, 0); };
+    const f = () => { moved(); go(parse()); if (!location.hash.startsWith('#/practicar')) scrollTo(0, 0); };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  const at = PARENT[page] ?? page;
+  const at = sectionOf(trail.value);
   const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Med n={i} />{t}</a>;
   return <div class="shell">
     <nav class="rail night" aria-label="Principal"><div class="brand goldtext">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
@@ -77,6 +77,7 @@ function App() {
     <Toast />
   </div>;
 }
+moved();
 render(<App />, document.getElementById('app')!);
 // El dibujante de partituras tarda unos segundos en cargar: se adelanta para que ya esté listo al usarlo.
 setTimeout(() => { void import('./core/engrave').then((m) => m.verovio()).catch(() => { /* se reintenta al abrir una partitura */ }); }, 1200);

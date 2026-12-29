@@ -1,6 +1,6 @@
 // Detector de altura: correlación cruzada normalizada (método McLeod) con refinado por
 // varios periodos, que da precisión de ~1 cent también en las notas agudas.
-export interface Frame { /** segundos del reloj de audio */ t: number; f: number; clarity: number; rms: number; /** la nota podría sonar en realidad una octava más abajo */ low?: boolean; /** volumen mínimo para no confundirla con el ruido del cuarto */ gate?: number }
+export interface Frame { /** segundos del reloj de audio */ t: number; f: number; clarity: number; rms: number; /** la nota podría sonar en realidad una octava más abajo */ low?: boolean; /** volumen mínimo para no confundirla con el ruido del cuarto */ gate?: number; /** solo suena la app */ alone?: boolean; /** volumen con que la app se cuela en el micrófono */ app?: number }
 
 export class PitchDetector {
   private buf: Float32Array;

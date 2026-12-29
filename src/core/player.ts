@@ -1,5 +1,5 @@
 // Reproduce una partitura con el reloj de audio. No se detiene aunque el usuario se equivoque.
-import { audio, click, loadSound, now, playLoaded, type Voice } from './audio';
+import { audio, click, loadSound, now, playLoaded, sweep, type Voice } from './audio';
 import type { MeasureInfo, NoteEv, Score } from './score';
 
 /** Una nota tal como suena, con las repeticiones desplegadas. */
@@ -22,7 +22,7 @@ export function timeline(s: Score, shift = 0, part: number | null = null): Timel
   return { plays: plays.sort((a, b) => a.on - b.on || a.midi - b.midi), bars, length: t };
 }
 
-export interface PlayerOptions { tempo: number; speed: number; sound: string; a4: number; melody: number; metronome: number; countIn: boolean; loop: [number, number] | null; /** al terminar vuelve a empezar */ repeat?: boolean }
+export interface PlayerOptions { tempo: number; speed: number; sound: string; a4: number; melody: number; metronome: number; countIn: boolean; loop: [number, number] | null; /** al terminar vuelve a empezar */ repeat?: boolean; /** el micrófono está abierto y se le quita el sonido de la app */ hears?: boolean }
 export type State = 'quieto' | 'cuenta' | 'sonando' | 'espera';
 
 export class Player {
@@ -68,7 +68,7 @@ export class Player {
     const unit = this.unit(bar.info);
     const count = this.o.countIn ? Math.max(bar.len >= 2 ? 0 : 0, Math.round((bar.info.beats * 4) / bar.info.beatType / unit)) : 0;
     this.start = now() + 0.12 + count * unit * this.spq;
-    for (let i = 0; i < count; i++) click(this.start - (count - i) * unit * this.spq, i === 0 ? 2 : 1, 'madera', 0.8);
+    for (let i = 0; i < count; i++) { const t = this.start - (count - i) * unit * this.spq; if (this.o.hears) sweep(t, i ? 0.5 : 0.75); else click(t, i === 0 ? 2 : 1, 'madera', 0.8); }
     this.next = this.line.plays.findIndex((p) => p.on >= from - 1e-6);
     if (this.next < 0) this.next = this.line.plays.length;
     this.beat = from;

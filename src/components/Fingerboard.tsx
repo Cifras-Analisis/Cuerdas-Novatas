@@ -58,9 +58,10 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
       const label = k.label ?? nameOf(spell(ins.strings[k.string] + k.fret, fifths, s.spelling), { system: s.names, acc: s.acc, fifths });
       const named = s.dot === 'nota' || k.finger === undefined, inside = k.text ?? (named ? label : String(k.finger));
       const r = big ? 15.5 : 13;
-      return <g pointer-events="none" opacity={next ? 0.75 : 1}>
-        <circle cx={x} cy={y} r={r} fill={next ? 'var(--surface)' : c} stroke={next ? c : 'var(--surface)'} stroke-width={next ? 3 : 2} />
-        <text x={x} y={y + 5} text-anchor="middle" font-size={inside.length > 2 ? 11 : 14.5} font-weight="750" fill={next ? 'var(--ink)' : 'var(--surface)'}>{inside}</text>
+      // lo que viene se ve a través: solo la nota de ahora es un punto lleno
+      return <g pointer-events="none" class={next ? 'soon' : ''}>
+        <circle cx={x} cy={y} r={r} fill={c} fill-opacity={next ? 0.16 : 1} stroke={next ? c : 'var(--surface)'} stroke-opacity={next ? 0.45 : 1} stroke-width="2" />
+        <text x={x} y={y + 5} text-anchor="middle" font-size={inside.length > 2 ? 11 : 14.5} font-weight="750" fill={next ? 'var(--ink)' : 'var(--surface)'} opacity={next ? 0.6 : 1}>{inside}</text>
         {names && k.fret > 0 && inside !== label && (big || !next) && <text x={x + r + 4} y={y - 6} font-size="14" font-weight="750" fill="var(--ink)" stroke="var(--raised)" stroke-width="4" paint-order="stroke">{label}</text>}
       </g>;
     })}

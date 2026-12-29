@@ -97,7 +97,7 @@ export class Coach {
     const open: Play[] = [];
     for (const p of this.pending) {
       const from = this.player.timeOf(p.on) + this.lat, to = this.player.timeOf(p.on + p.dur) + this.lat;
-      if (t < to + 0.09) open.push(p); else this.grade(p, from, to);
+      if (t < to + 0.13) open.push(p); else this.grade(p, from, to);
     }
     this.pending = open;
   }

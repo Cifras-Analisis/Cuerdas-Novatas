@@ -204,6 +204,7 @@ table { border-collapse: collapse; width: 100%; } td, th { text-align: left; pad
 @media(max-width:600px){.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 /* Partes A, B, C y D */
 .phead { min-width: 0; }
+.ctx { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px 5px 16px; background: var(--resin-soft); border-bottom: 1px solid var(--line); font-size: .92rem; } .ctx > .btn { flex: none; padding-right: 8px; }
 .pparts { display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--surface); overflow-x: auto; scrollbar-width: none; } .pparts > * { flex: none; } .pparts .what { color: var(--dim); } .pparts .cuts { margin-left: auto; display: flex; align-items: center; gap: 8px; } .pparts select { width: auto; min-height: 36px; padding-block: 4px; }
 .pparts .part { gap: 7px; } .pparts .part b { font: 560 1.15rem/1 var(--display); } .pparts .part span { font-weight: 550; opacity: .8; }
 .score .letter { position: absolute; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px 7px 0 7px; background: var(--resin); color: var(--bg); font: 600 1rem/24px var(--display); touch-action: none; cursor: grab; z-index: 2; } .score .letter::after { content: ''; position: absolute; inset: -10px; }

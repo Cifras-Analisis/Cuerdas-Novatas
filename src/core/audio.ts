@@ -2,19 +2,22 @@
 import { freqOf } from './music';
 
 let ctx: AudioContext | null = null;
-let master: GainNode;
+let master: GainNode, final: AudioNode;
 export function audio(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'interactive' });
     const comp = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 3, attack: 0.004, release: 0.2 });
     master = new GainNode(ctx, { gain: 0.9 });
     master.connect(comp).connect(ctx.destination);
+    final = comp;
   }
   if (ctx.state !== 'running') void ctx.resume();
   return ctx;
 }
 export const now = () => audio().currentTime;
 export const output = () => { audio(); return master; };
+/** Justo lo que sale por el altavoz: con esto se quita del micrófono el sonido de la app. */
+export const played = () => { audio(); return final; };
 /** Segundos entre programar un sonido y oírlo. */
 export const outputDelay = () => { const c = audio(); return (c.outputLatency || 0) + (c.baseLatency || 0); };
 
@@ -105,6 +108,14 @@ export async function playSequence(name: string, seq: { midi: number | number[];
   const t = now() + 0.08;
   const vs = seq.flatMap((s) => (Array.isArray(s.midi) ? s.midi : [s.midi]).map((m) => playLoaded(bank, name, m, { when: t + s.at, dur: s.dur, gain: s.gain ?? (Array.isArray(s.midi) ? 0.5 : 0.8), a4 })));
   return { stop: () => vs.forEach((v) => v.stop()), end: t + Math.max(0, ...seq.map((s) => s.at + s.dur)) };
+}
+
+/** Golpe de la cuenta de entrada con el micrófono abierto. Recorre de agudo a grave para que el filtro aprenda cómo suena el altavoz en el cuarto. */
+export function sweep(when: number, gain: number) {
+  const c = audio(), o = new OscillatorNode(c, { frequency: 5200 }), g = new GainNode(c, { gain: 0 });
+  o.frequency.setValueAtTime(5200, when); o.frequency.exponentialRampToValueAtTime(130, when + 0.06);
+  g.gain.setValueAtTime(gain, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.075);
+  o.connect(g).connect(output()); o.start(when); o.stop(when + 0.08);
 }
 
 export type ClickSound = 'madera' | 'clic' | 'campana';

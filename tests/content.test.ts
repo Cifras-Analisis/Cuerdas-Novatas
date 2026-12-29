@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { parseTokens, songXml, DIV } from '../src/core/dsl';
-import { onlyPart, readScore, setDuration, setPitch, tidy, toRest, transpose, xmlOf, insertAfter, setKey } from '../src/core/score';
+import { onlyPart, readScore, setDuration, setPitch, tidy, toRest, transpose, xmlOf, insertAfter, setKey, guessMode } from '../src/core/score';
+import { adapt, bestShift } from '../src/core/adapt';
 import { SONGS } from '../src/content/songs';
 import { fingerScore } from '../src/core/fingering';
 import { instrument } from '../src/core/instruments';
@@ -21,6 +22,8 @@ describe('repertorio', () => {
     tidy(sc.doc);
     expect(sc.measures.some((m) => m.odd)).toBe(false);
     expect(sc.title).toBe(s.title);
+    // el modo deducido por el final coincide con el que muestra la biblioteca
+    expect(guessMode(sc.notes, s.fifths)).toBe(s.mode ?? 'mayor');
     const ins = instrument(s.tags.find((t) => ['violin', 'guitarra', 'piano'].includes(t))!);
     const f = fingerScore(ins, sc.notes.map((n) => ({ ...n, sp: n.written })));
     if (ins.family !== 'teclado') for (const n of sc.notes) {
@@ -67,5 +70,39 @@ describe('edición', () => {
     const s = readScore(songXml({ ...base, octaveDown: true, notes: 'C4w |' }));
     expect(s.notes[0].midi).toBe(midi('C3'));
     expect(readScore(onlyPart(s, 0)).notes).toHaveLength(1);
+  });
+});
+
+describe('clave de guitarra', () => {
+  const low = songXml({ ...base, octaveDown: true, notes: 'E3q A3 D4 G4 | B4 E5 r r |' });
+  const open = [40, 45, 50, 55, 59, 64];
+  it('las cuerdas al aire suenan donde deben y se escriben con la clave octavada', () => {
+    const s = readScore(low);
+    expect(s.notes.map((n) => n.midi)).toEqual(open);
+    // en MusicXML la clave con un 8 ya lleva la altura real: la sexta es E2
+    expect(low).toMatch(/<step>E<\/step><octave>2</);
+    expect(adapt(s, instrument('guitarra'), 0)).toBe(s);
+  });
+  it('una guitarra importada con <transpose> suena igual y se dibuja con la misma clave', () => {
+    const xml = low.replace(/<clef-octave-change>-1<\/clef-octave-change>/, '').replace(/<octave>(\d)/g, (_, o) => `<octave>${Number(o) + 1}`).replace('</attributes>', '<transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose></attributes>');
+    const s = readScore(xml), a = adapt(s, instrument('guitarra'), bestShift(s, instrument('guitarra')));
+    expect(s.notes.map((n) => n.midi)).toEqual(open);
+    expect(a.notes.map((n) => n.midi)).toEqual(open);
+    expect(xmlOf(a)).toContain('<clef-octave-change>-1</clef-octave-change>');
+    expect(xmlOf(a)).toMatch(/<step>E<\/step><octave>2</);
+  });
+  it('una melodía de violín baja una octava en la guitarra y vuelve igual al violín', () => {
+    const g = instrument('guitarra'), v = instrument('violin'), s = readScore(songXml({ ...base, notes: 'D4q F#4 A4 D5 |' }));
+    const a = adapt(s, g, bestShift(s, g));
+    expect(a.notes.map((n) => n.midi)).toEqual([50, 54, 57, 62]);
+    expect(adapt(s, v, 0)).toBe(s);
+    const back = adapt(readScore(low), v, 24);
+    expect(back.notes.map((n) => n.midi)).toEqual(open.map((m) => m + 24));
+    expect(back.doc.querySelector('clef-octave-change')).toBeNull();
+  });
+  it('el contrabajo lee una octava arriba en clave de fa', () => {
+    const b = instrument('contrabajo'), s = readScore(songXml({ ...base, clef: 'F', notes: 'E2q A2 D3 G3 |' }));
+    const a = adapt(s, b, bestShift(s, b));
+    expect(a.notes.map((n) => [n.midi, n.written.octave])).toEqual([[28, 2], [33, 2], [38, 3], [43, 3]]);
   });
 });

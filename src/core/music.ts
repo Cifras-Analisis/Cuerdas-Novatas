@@ -59,8 +59,12 @@ const MAJOR = ['Do♭', 'Sol♭', 'Re♭', 'La♭', 'Mi♭', 'Si♭', 'Fa', 'Do'
 const MINOR = ['La♭', 'Mi♭', 'Si♭', 'Fa', 'Do', 'Sol', 'Re', 'La', 'Mi', 'Si', 'Fa♯', 'Do♯', 'Sol♯', 'Re♯', 'La♯'];
 const TO_LETTER: Record<string, string> = { Do: 'C', Re: 'D', Mi: 'E', Fa: 'F', Sol: 'G', La: 'A', Si: 'B' };
 const conv = (n: string, sys: NameSystem) => (sys === 'solfeo' ? n : n.replace(/^[A-Z][a-z]+/, (x) => TO_LETTER[x]));
-export const keyName = (fifths: number, sys: NameSystem, minor = false) =>
-  `${conv((minor ? MINOR : MAJOR)[fifths + 7], sys)} ${minor ? 'menor' : 'mayor'}`;
+export type Mode = 'mayor' | 'menor' | 'dórico';
+export const keyName = (fifths: number, sys: NameSystem, mode: Mode | boolean = 'mayor') => {
+  const m = mode === true ? 'menor' : mode || 'mayor';
+  // el dórico comparte armadura con la mayor que está un tono por debajo
+  return `${conv((m === 'mayor' ? MAJOR : m === 'menor' ? MINOR : [...MAJOR.slice(2), 'Sol♯', 'Re♯'])[fifths + 7], sys)} ${m}`;
+};
 /** Armadura (en quintas) de la tonalidad mayor cuya tónica es esta altura; prefiere pocas alteraciones. */
 export function majorFifths(pc: number): number {
   const p = mod(pc * 7, 12);

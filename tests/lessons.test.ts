@@ -24,7 +24,7 @@ describe('lecciones', () => {
         const p = s.notes.split(' ').map(parsePitch), f = fingerScore(ins, p.map((sp, i) => ({ id: String(i), midi: midiOf(sp), sp, on: i })));
         p.forEach((sp, i) => { expect(f.get(String(i)), s.notes).toBeDefined(); if (ins.strings.length) expect(ins.strings[f.get(String(i))!.string] + f.get(String(i))!.fret).toBe(midiOf(sp)); });
       }
-      if ('chords' in s) for (const c of s.chords) { const p = parseChord(c); expect(shapes(ins, p.root, p.chord)[0], c).toBeDefined(); }
+      if ('chords' in s) for (const c of (s.chords ?? [])) { const p = parseChord(c); expect(shapes(ins, p.root, p.chord)[0], c).toBeDefined(); }
       if (s.t === 'rasgueo') expect(s.pattern).toHaveLength(8);
       const def = s.t === 'ejercicio' || s.t === 'partitura' ? s.def : null;
       if (def) {

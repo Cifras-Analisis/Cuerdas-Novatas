@@ -1,13 +1,14 @@
 // Notación compacta para canciones y ejercicios -> MusicXML.
 //   "D4q E4 F#4h | r D4e E4 [C4 E4 G4]q |"   w h q e s = redonda…semicorchea, «.» puntillo, «t» tresillo.
 // La duración se mantiene hasta que se escriba otra. «~» liga con la nota siguiente, «(» «)» ligadura de arco.
-import { LETTERS, parsePitch, type Spelled } from './music';
+import { LETTERS, parsePitch, type Mode, type Spelled } from './music';
 
 export interface SongDef {
   id: string; title: string; composer?: string; fifths: number; beats: number; beatType: number; tempo: number;
-  notes: string; clef?: 'G' | 'F' | 'C'; /** la guitarra se escribe una octava arriba */ octaveDown?: boolean;
+  notes: string; clef?: 'G' | 'F' | 'C'; /** guitarra: `notes` va como se lee y suena una octava abajo (clave con un 8) */ octaveDown?: boolean;
   /** segundo pentagrama (mano izquierda del piano) */ left?: string;
   chords?: string[];
+  /** si falta se deduce por la última nota */ mode?: Mode;
 }
 
 export const DIV = 24; // divisiones por negra: admite tresillos y semifusas
@@ -41,7 +42,7 @@ export function parseTokens(src: string): Tok[][] {
 
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
-function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, state: { tie: boolean }): string {
+function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, state: { tie: boolean }, oct = 0): string {
   let x = '';
   for (const t of bar) {
     const list: (Spelled | null)[] = t.pitches.length ? t.pitches : [null];
@@ -51,7 +52,7 @@ function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, st
         i === 0 && t.slurOn ? '<slur type="start" number="1"/>' : '', i === 0 && t.slurOff ? '<slur type="stop" number="1"/>' : '',
       ].join('');
       x += `<note id="n${ids.n++}">${i ? '<chord/>' : ''}${p
-        ? `<pitch><step>${LETTERS[p.step]}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave}</octave></pitch>`
+        ? `<pitch><step>${LETTERS[p.step]}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave + oct}</octave></pitch>`
         : '<rest/>'}<duration>${t.dur}</duration>${state.tie && p ? '<tie type="stop"/>' : ''}${t.tie && p ? '<tie type="start"/>' : ''}`
         + `<voice>${voice}</voice><type>${t.type}</type>${'<dot/>'.repeat(t.dots)}`
         + `${t.triplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : ''}`
@@ -74,13 +75,13 @@ export function songXml(s: SongDef): string {
   const clef = (c: 'G' | 'F' | 'C', n: number) =>
     `<clef number="${n}"><sign>${clefs[c][0]}</sign><line>${clefs[c][1]}</line>${s.octaveDown && n === 1 ? '<clef-octave-change>-1</clef-octave-change>' : ''}</clef>`;
   const bars = right.map((b, i) => {
-    const attrs = i ? '' : `<attributes><divisions>${DIV}</divisions><key><fifths>${s.fifths}</fifths></key><time><beats>${s.beats}</beats><beat-type>${s.beatType}</beat-type></time>`
+    const attrs = i ? '' : `<attributes><divisions>${DIV}</divisions><key><fifths>${s.fifths}</fifths>${s.mode ? `<mode>${{ mayor: 'major', menor: 'minor', dórico: 'dorian' }[s.mode]}</mode>` : ''}</key><time><beats>${s.beats}</beats><beat-type>${s.beatType}</beat-type></time>`
       + `${left ? '<staves>2</staves>' : ''}${clef(s.clef ?? 'G', 1)}${left ? clef('F', 2) : ''}</attributes>`
       + `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${s.tempo}</per-minute></metronome></direction-type><sound tempo="${s.tempo}"/></direction>`;
     const back = left?.[i] ? `<backup><duration>${len(b)}</duration></backup>${barXml(left[i], 5, 2, ids, st2)}` : '';
     const end = i === right.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
     const no = pickup ? i : i + 1;
-    return `<measure number="${no}"${pickup && !i ? ' implicit="yes"' : ''}>${attrs}${barXml(b, 1, 1, ids, st1)}${back}${end}</measure>`;
+    return `<measure number="${no}"${pickup && !i ? ' implicit="yes"' : ''}>${attrs}${barXml(b, 1, 1, ids, st1, s.octaveDown ? -1 : 0)}${back}${end}</measure>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>${esc(s.title)}</work-title></work>`
     + `<identification>${s.composer ? `<creator type="composer">${esc(s.composer)}</creator>` : ''}</identification>`

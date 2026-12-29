@@ -1,6 +1,6 @@
 // Lee, corrige y escribe MusicXML. El documento XML es la única fuente de verdad:
 // las ediciones lo modifican y luego se vuelve a leer.
-import { LETTERS, keyAlter, midiOf, spell, type Spelled } from './music';
+import { LETTERS, keyAlter, midiOf, mod, spell, type Mode, type Spelled } from './music';
 
 export interface NoteEv {
   id: string; /** todas las figuras ligadas que suenan como esta nota */ ids: string[];
@@ -9,7 +9,7 @@ export interface NoteEv {
   /** centro de la nota en la foto original, si vino de una foto */ photo?: [number, number];
 }
 export interface MeasureInfo {
-  index: number; label: string; start: number; len: number; beats: number; beatType: number; fifths: number; minor: boolean;
+  index: number; label: string; start: number; len: number; beats: number; beatType: number; fifths: number; mode: Mode;
   /** la suma de figuras no llena el compás */ odd: boolean; pickup: boolean;
 }
 export interface Score {
@@ -36,6 +36,16 @@ export const xmlOf = (s: { doc: Document }) => {
 
 const DUR_Q: Record<string, number> = { maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625 };
 
+/** Modo de una partitura que solo trae la armadura: lo dice la nota más grave del final. */
+export function guessMode(notes: NoteEv[], fifths: number): Mode {
+  const end = notes.reduce((a, n) => Math.max(a, n.on), -1), rel = (n: NoteEv) => mod(midiOf(n.written) - fifths * 7, 12);
+  const low = notes.filter((n) => n.on === end).sort((a, b) => a.midi - b.midi)[0];
+  if (!low) return 'mayor';
+  const r = rel(low);
+  if (r === 2 && low.dur < 1) return 'mayor'; // termina de paso: es un fragmento
+  // un final en la dominante solo es menor si la sensible aparece en la pieza
+  return r === 9 || (r === 4 && notes.some((n) => rel(n) === 8)) ? 'menor' : r === 2 ? 'dórico' : 'mayor';
+}
 export function readScore(src: string | Document): Score {
   const doc = typeof src === 'string' ? parseXml(src) : src;
   const root = doc.documentElement;
@@ -47,10 +57,10 @@ export function readScore(src: string | Document): Score {
   const names = [...root.querySelectorAll('part-list > score-part')].map((p) => ({ id: p.getAttribute('id') ?? '', name: txt(p, 'part-name') }));
   const notes: NoteEv[] = [];
   const measures: MeasureInfo[] = [];
-  let tempo = 0;
+  let tempo = 0, stated = false;
 
   partEls.forEach((part, pi) => {
-    let div = 1, beats = 4, beatType = 4, fifths = 0, minor = false, trans = 0, start = 0;
+    let div = 1, beats = 4, beatType = 4, fifths = 0, mode: Mode | null = null, trans = 0, start = 0;
     const open = new Map<string, NoteEv>();
     kids(part, 'measure').forEach((m, mi) => {
       let t = 0, end = 0, lastOn = 0;
@@ -58,7 +68,7 @@ export function readScore(src: string | Document): Score {
         if (e.tagName === 'attributes') {
           div = num(txt(e, 'divisions'), div) || 1;
           const k = kid(e, 'key');
-          if (k) { fifths = num(txt(k, 'fifths'), fifths); minor = txt(k, 'mode') === 'minor'; }
+          if (k) { fifths = num(txt(k, 'fifths'), fifths); const w = txt(k, 'mode'); mode = w === 'minor' || w === 'aeolian' ? 'menor' : w === 'dorian' ? 'dórico' : w === 'major' ? 'mayor' : null; stated ||= !!mode; }
           const ti = kid(e, 'time');
           if (ti && txt(ti, 'beats')) {
             beats = txt(ti, 'beats').split('+').reduce((a, b) => a + num(b, 0), 0) || 4;
@@ -66,8 +76,6 @@ export function readScore(src: string | Document): Score {
           }
           const tr = kid(e, 'transpose');
           if (tr) trans = num(txt(tr, 'chromatic'), 0) + 12 * num(txt(tr, 'octave-change'), 0);
-          const cl = kid(e, 'clef');
-          if (cl && !tr) trans = 12 * num(txt(cl, 'clef-octave-change'), 0);
         } else if (e.tagName === 'direction' || e.tagName === 'sound') {
           const s = e.tagName === 'sound' ? e : e.querySelector('sound');
           const bpm = num(s?.getAttribute('tempo') ?? '', 0);
@@ -112,7 +120,7 @@ export function readScore(src: string | Document): Score {
         const full = (beats * 4) / beatType;
         const pickup = mi === 0 && (m.getAttribute('implicit') === 'yes' || (end > 0 && end < full - 0.01));
         const len = end > 0 ? end : full;
-        measures.push({ index: mi, label: m.getAttribute('number') ?? String(mi + 1), start, len, beats, beatType, fifths, minor, pickup, odd: !pickup && Math.abs(len - full) > 0.01 });
+        measures.push({ index: mi, label: m.getAttribute('number') ?? String(mi + 1), start, len, beats, beatType, fifths, mode: mode ?? 'mayor', pickup, odd: !pickup && Math.abs(len - full) > 0.01 });
         start += len;
       } else start = measures[mi + 1]?.start ?? start + (measures[mi]?.len ?? end);
     });
@@ -121,6 +129,7 @@ export function readScore(src: string | Document): Score {
   const last = measures[measures.length - 1];
   if (last?.odd && measures[0].pickup && Math.abs(last.len + measures[0].len - (last.beats * 4) / last.beatType) < 0.01) last.odd = false;
   notes.sort((a, b) => a.on - b.on || a.midi - b.midi);
+  if (!stated && last) { const m = guessMode(notes, last.fifths); for (const x of measures) if (x.fifths === last.fifths) x.mode = m; }
   return {
     doc, notes, measures, tempo: tempo || 90, order: playOrder(partEls[0]),
     parts: partEls.map((p, i) => ({ id: p.getAttribute('id') ?? '', name: names.find((n) => n.id === p.getAttribute('id'))?.name || `Parte ${i + 1}` })),
@@ -330,7 +339,7 @@ export function insertAfter(s: Score, id: string): string {
 
 export function setKey(s: Score, fifths: number, respell = true) {
   for (const part of kids(s.doc.documentElement, 'part')) {
-    for (const k of [...part.getElementsByTagName('key')]) { const f = kid(k, 'fifths'); if (f) f.textContent = String(fifths); }
+    for (const k of [...part.getElementsByTagName('key')]) { const f = kid(k, 'fifths'); if (f) f.textContent = String(fifths); drop(k, 'mode'); }
     if (!part.getElementsByTagName('key').length) {
       const m = kids(part, 'measure')[0];
       let a = kid(m, 'attributes');

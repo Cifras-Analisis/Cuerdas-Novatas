@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FIGURES } from '../components/Figures';
+import { ChordDiagram } from '../components/ChordDiagram';
 import { Fingerboard, FingerLegend } from '../components/Fingerboard';
 import { ChordCheck, LongNote, NoteCheck } from '../components/Listen';
 import { MiniScore } from '../components/MiniScore';
@@ -50,7 +51,7 @@ function Runner({ course, lesson, next }: (typeof ALL)[number] & { next: string 
 
 function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string; solved: boolean; onDone: () => void; lesson: string }) {
   const ins = instrument(id), [pick, setPick] = useState<number | null>(null), [ticks, setTicks] = useState<Set<number>>(new Set()), v = settings.value;
-  const chords = useMemo(() => ('chords' in s ? s.chords.map((name) => { const c = parseChord(name); return { name, shape: shapes(ins, c.root, c.chord)[0] }; }) : []), [s]);
+  const chords = useMemo(() => ('chords' in s ? (s.chords ?? []).map((name) => { const c = parseChord(name); return { name, shape: shapes(ins, c.root, c.chord)[0] }; }) : []), [s]);
   const notes = useMemo(() => (s.t === 'tocar' ? s.notes.split(' ').map(parsePitch) : []), [s]);
   const Fig = 'fig' in s && s.fig ? FIGURES[s.fig] : null;
   const open = (def: SongDef) => { if (v.instrument !== id) set({ instrument: id }); openExercise(def); };
@@ -58,6 +59,7 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
   return <div class="stack" style="gap:18px">
     {s.title && <h2 style="font-size:1.9rem">{rich(s.title)}</h2>}
     {Fig && <div class="figure"><Fig /></div>}
+    {s.t === 'texto' && chords.length > 0 && <div class="card" style="display:flex;justify-content:center">{chords.map((c) => <ChordDiagram ins={ins} shape={c.shape} title={c.name} size={210} />)}</div>}
     {s.text && <Body text={s.text} />}
     {s.t === 'lista' && <div class="list">{s.items.map((x, k) => <label class="item" style="cursor:pointer"><input type="checkbox" style="width:22px;height:22px;accent-color:var(--ok);flex:none" checked={ticks.has(k)} onChange={() => { const t = new Set(ticks); if (!t.delete(k)) t.add(k); setTicks(t); }} /><span>{rich(x)}</span></label>)}</div>}
     {s.t === 'pregunta' && <div class="card stack"><b class="big">{rich(s.q)}</b>{s.score && <MiniScore def={full(s.score)} scale={56} />}<div class="answers">{s.options.map((o, k) => <button class={`btn ${pick !== null && k === s.ok ? 'right' : pick === k ? 'wrong' : ''}`} disabled={pick !== null} onClick={() => { setPick(k); onDone(); }}>{rich(o)}</button>)}</div>{pick !== null && <p role="status"><b class={pick === s.ok ? 'ok' : 'high'}>{pick === s.ok ? 'Correcto. ' : 'No. '}</b>{rich(s.why)}</p>}</div>}

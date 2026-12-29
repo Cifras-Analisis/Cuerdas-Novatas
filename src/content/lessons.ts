@@ -2,7 +2,7 @@
 import type { SongDef } from '../core/dsl';
 
 export type Step = { title?: string; text?: string } & (
-  | { t: 'texto'; fig?: string }
+  | { t: 'texto'; fig?: string; /** diagrama de ejemplo, sin comprobar */ chords?: string[] }
   | { t: 'lista'; items: string[]; fig?: string }
   | { t: 'pregunta'; q: string; options: string[]; ok: number; why: string; fig?: string; score?: Partial<SongDef> & { notes: string } }
   | { t: 'tocar'; notes: string; fifths?: number }
@@ -189,7 +189,7 @@ const guitarra: Course = {
         { t: 'texto', title: 'Usa el bucle', text: 'El tercer renglón es el más difícil. Con el botón de repetir, marca esos cuatro compases y tócalos hasta que salgan tres veces seguidas sin error.' } ] } ] },
     { title: 'Acordes', lessons: [
       { id: 'g12', title: 'Leer un diagrama de acorde', goal: 'Tocar tu primer acorde: Em.', steps: [
-        { t: 'texto', title: 'El mástil de pie', text: 'Las líneas verticales son las cuerdas: la sexta a la izquierda. Las horizontales son los trastes. Los círculos de colores son tus dedos. **○** es al aire y **×** no se toca.\n\nLas letras son el nombre del acorde en todo el mundo: C es Do, D es Re, E es Mi, F es Fa, G es Sol, A es La y B es Si. La m minúscula significa menor.' },
+        { t: 'texto', title: 'El mástil de pie', chords: ['C'], text: 'Las líneas verticales son las cuerdas: la sexta a la izquierda. Las horizontales son los trastes. Los círculos de colores son tus dedos. **○** es al aire y **×** no se toca.\n\nLas letras son el nombre del acorde en todo el mundo: C es Do, D es Re, E es Mi, F es Fa, G es Sol, A es La y B es Si. La m minúscula significa menor.' },
         { t: 'acorde', title: 'Mi menor', text: 'Solo dos dedos. Toca cuerda por cuerda y mira si alguna se apaga. Un dedo acostado suele tapar a la vecina.', chords: ['Em'] } ] },
       { id: 'g13', title: 'Am y el primer cambio', goal: 'Cambiar entre Em y Am sin parar.', steps: [
         { t: 'acorde', title: 'La menor', text: 'No toques la sexta cuerda. Los dedos 2 y 3 hacen el mismo dibujo que en Em, una cuerda más abajo.', chords: ['Am'] },

@@ -5,7 +5,7 @@ interface Exports {
   omr_load(kind: number, p: number, n: number): number; omr_drop_segnet(): void;
   page_begin(p: number, w: number, h: number): number; page_tile(i: number): number; page_set_tile(i: number, p: number, n: number): void;
   page_analyse(): number; page_staff(i: number): number; page_set_staff(i: number, p: number, n: number): void; page_xml(): number; page_end(): void;
-  read_tile(p: number, n: number): number; read_staff(p: number, n: number): number; encoder_fused_simd_supported(): number;
+  read_tile(p: number, n: number): number; read_staff(p: number, n: number): number; encoder_fused_simd_supported(): number; encoder_set_unfused(on: number): void;
 }
 export type Model = 'segmentacion' | 'trozos' | 'relaciones' | 'codificador' | 'decodificador';
 const KIND: Record<Model, number> = { segmentacion: 0, trozos: 1, relaciones: 2, codificador: 3, decodificador: 4 };
@@ -24,7 +24,10 @@ export class Omr {
       }
     } catch { /* navegador sin relaxed SIMD */ }
     const { instance } = await WebAssembly.instantiate(await get('omr-estricta.wasm'), {});
-    return new Omr(instance.exports as unknown as Exports);
+    const e = instance.exports as unknown as Exports;
+    // sin esta opción emula la suma fundida por software y tarda minutos por pentagrama
+    e.encoder_set_unfused(1);
+    return new Omr(e);
   }
 
   private with<T>(data: Uint8Array, fn: (p: number, n: number) => T): T {

@@ -49,7 +49,7 @@ export function FindTonic({ ins, need = 3, onDone }: { ins: Instrument; need?: n
     const d = mod(m - q.key.root, 12), n = nameOf(spell(m, fifthsOf(q.key)), { system: s.names });
     if (play) void playNote(ins.sound, m, { dur: 1, a4: s.a4 });
     if (d === 0) { b.stop(); setSay({ t: `${n}: aquí descansa. Está en ${keyText(q.key, s.names)}: ${chords.map((c) => c.name).join(', ')}.`, c: 'ok' }); if (good + 1 === need) onDone(); setGood(good + 1); }
-    else setSay({ t: d === 7 ? `${n} es la quinta: combina con todo, pero deja la frase abierta.` : d === (q.key.minor ? 3 : 4) ? `${n} es la tercera: suena bien, pero no es la casa.` : d === 9 && !q.key.minor ? `${n} es el centro del relativo menor. Cerca. Busca la que suena a final.` : d === 3 && q.key.minor ? `${n} es el relativo mayor. Cerca.` : `${n} no descansa. Tararea la última nota y búscala.`, c: 'high' });
+    else setSay({ t: d === 7 ? `${n} es la quinta: combina con todo, pero deja la frase abierta.` : d === (q.key.minor ? 3 : 4) ? `${n} es la tercera: suena bien, pero no es la casa.` : d === 9 && !q.key.minor ? `${n} es el centro del relativo menor. Cerca. Busca la que suena a final.` : d === 3 && q.key.minor ? `${n} es el relativo mayor. Cerca.` : `${n} no descansa. Tararea la última nota y búscala.`, c: 'warn' });
   }
   useEar(mic && !found, ins, (m, _r, t) => { const h = held.current; if (m === null) return; const n = Math.round(m); if (n !== h.n) { h.n = n; h.since = t; } else if (t - h.since > 0.45) { h.since = t + 2; answer(n, false); } });
   const next = () => { setQ(make()); setSay(null); };
@@ -93,7 +93,7 @@ export function Harmonize({ ins, song, options, solution, onDone }: { ins: Instr
     <MiniScore def={def} scale={40} />
     <div class="harm">{solution.map((_, i) => <div class={`${playing === i ? 'now' : ''} ${checked ? (ok(i) ? 'good' : 'bad') : ''}`}><span class="sm dim">Compás {i + 1}</span>{options.map((o) => <button class={`btn small ${pick[i] === o ? 'on' : ''}`} aria-pressed={pick[i] === o} onClick={() => { setPick((l) => l.map((x, j) => (j === i ? o : x))); setChecked(false); strum(ins, readChord(o)!); }}>{writeChord(readChord(o)!, key, s.names)}</button>)}</div>)}</div>
     <div class="row"><button class="btn" onClick={() => void play(solution.map(() => null))}><Icon n={playing >= 0 ? 'stop' : 'oir'} />{playing >= 0 ? 'Parar' : 'Solo la melodía'}</button><button class="btn" disabled={!pick.some(Boolean)} onClick={() => void play(pick)}><Icon n="play" />Con mis acordes</button><button class={`btn ${all && !right ? 'main' : ''}`} disabled={!all} onClick={() => { setChecked(true); if (pick.every((_, i) => ok(i))) onDone(); }}>Comprobar</button><button class="btn" onClick={() => { setPick([...solution]); setChecked(true); }}>Ver una solución</button></div>
-    <div class={`say ${!checked ? 'dim' : right ? 'ok' : 'high'}`} aria-live="polite">{!checked ? 'Elige un acorde por compás. Prueba cada uno mientras tarareas la melodía.' : right ? 'Funciona. Hay más de una respuesta buena: cambia alguno y compara.' : 'En los compases marcados la melodía se apoya en notas que ese acorde no tiene. Prueba otro.'}</div>
+    <div class={`say ${!checked ? 'dim' : right ? 'ok' : 'warn'}`} aria-live="polite">{!checked ? 'Elige un acorde por compás. Prueba cada uno mientras tarareas la melodía.' : right ? 'Funciona. Hay más de una respuesta buena: cambia alguno y compara.' : 'En los compases marcados la melodía se apoya en notas que ese acorde no tiene. Prueba otro.'}</div>
     <p class="sm dim">Grados: {options.map((o) => `${writeChord(readChord(o)!, key, s.names)} es ${degree(readChord(o)!, key)}`).join(', ')}.</p>
   </div>;
 }
@@ -108,7 +108,7 @@ export function Jam({ ins, chords: text, scale = 'pentamenor', root, pattern = '
     if (m === null) { last.current = -1; return; }
     const n = Math.round(m); if (n === last.current) return; last.current = n;
     const pc = mod(n, 12), name = nameOf(spell(n, Math.max(-7, Math.min(7, fifths))), { system: s.names }), ch = lit.current.includes(pc), inside = pcs.includes(pc);
-    setHeard(ch ? { t: `${name}: nota del acorde. Buen lugar para quedarte.`, c: 'ok' } : inside ? { t: `${name}: está en la escala. Úsala de paso.`, c: 'low' } : { t: `${name}: fuera de la escala. Muévete un traste y se arregla.`, c: 'high' });
+    setHeard(ch ? { t: `${name}: nota del acorde. Buen lugar para quedarte.`, c: 'ok' } : inside ? { t: `${name}: está en la escala. Úsala de paso.`, c: 'info' } : { t: `${name}: fuera de la escala. Muévete un traste y se arregla.`, c: 'warn' });
     setCount((c) => ({ good: c.good + (ch || inside ? 1 : 0), all: c.all + 1 }));
   });
   const marks: Mark[] = ins.strings.flatMap((o, string) => Array.from({ length: frets[1] - frets[0] + 1 }, (_, i) => frets[0] + i).filter((f) => pcs.includes(mod(o + f, 12))).map((fret) => { const pc = mod(o + fret, 12); return { string, fret, kind: b.on && cur.includes(pc) ? 'bien' as const : pc === home ? 'raiz' as const : 'escala' as const }; }));

@@ -53,7 +53,7 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
     }))}
     {marks.map((k) => {
       const [x, y] = xy(spot(k.fret), k.string * gap);
-      const c = k.kind === 'bien' ? 'var(--ok)' : k.kind === 'mal' ? 'var(--high)' : k.finger === undefined ? (k.kind === 'raiz' ? 'var(--resin)' : 'var(--primary)') : FC[k.finger];
+      const c = k.kind === 'bien' ? 'var(--ok)' : k.kind === 'mal' ? 'var(--warn)' : k.finger === undefined ? (k.kind === 'raiz' ? 'var(--resin)' : 'var(--primary)') : FC[k.finger];
       const next = k.kind === 'sigue', big = k.kind === 'ahora' || k.kind === 'bien' || k.kind === 'mal';
       const label = k.label ?? nameOf(spell(ins.strings[k.string] + k.fret, fifths, s.spelling), { system: s.names, acc: s.acc, fifths });
       const named = s.dot === 'nota' || k.finger === undefined, inside = k.text ?? (named ? label : String(k.finger));
@@ -67,7 +67,7 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
     {live && live.fret > -0.8 && live.fret <= frets + 0.4 && (() => {
       const [x, y] = xy(live.fret < 0.4 ? -26 + live.fret * 20 : bow ? at(live.fret) : spot(live.fret), live.string * gap);
       const c = live.state === 'bien' ? 'var(--ok)' : live.state === 'alto' ? 'var(--high)' : 'var(--low)';
-      return <circle cx={x} cy={y} r="20" fill="none" stroke={c} stroke-width="4" pointer-events="none" />;
+      return <g pointer-events="none" fill="none"><circle cx={x} cy={y} r="20" stroke="var(--high-line)" stroke-width="6.5" /><circle cx={x} cy={y} r="20" stroke={c} stroke-width="4" /></g>;
     })()}
   </svg>;
 }

@@ -11,7 +11,7 @@ import { Coach } from '../core/practice';
 import { songXml } from '../core/dsl';
 import { fingerScore, options, type Finger } from '../core/fingering';
 import { instrument, INSTRUMENTS } from '../core/instruments';
-import { summary, type NoteResult } from '../core/judge';
+import { median, summary, type NoteResult } from '../core/judge';
 import { accWord, keyName, nameOf, spell } from '../core/music';
 import { keepAwake } from '../core/platform';
 import { Player, timeline, type State } from '../core/player';
@@ -75,7 +75,7 @@ function Studio({ score: original, piece, id }: Loaded & { id: string }) {
   const fifths = score.measures[0]?.fifths ?? 0, chords = useMemo(() => chordText(single), [single]);
 
   const player = useMemo(() => new Player(line, { tempo: score.tempo, speed: 1, sound: ins.sound, a4: s.a4, melody: 0.8, metronome: 0.5, countIn: true, loop: null }), [line, ins.sound]);
-  const coach = useRef<Coach | null>(null);
+  const coach = useRef<Coach | null>(null), lately = useRef<number[]>([]), toneRef = useRef('');
   const trace = useRef<{ q: number; m: number }[]>([]), results = useRef(new Map<string, NoteResult>());
   const started = useRef(0);
 
@@ -128,7 +128,7 @@ function Studio({ score: original, piece, id }: Loaded & { id: string }) {
     const nx = nextOn ? mine.filter((p) => p.on === nextOn.on) : [];
     const k = `${on.map((p) => p.id)}|${nx.map((p) => p.id)}`;
     if (k !== lastKey.current) { lastKey.current = k; setCur({ ids: on.map((p) => p.id), next: nx.map((p) => p.id) }); }
-    if (performance.now() - lastLive.current > 70) { lastLive.current = performance.now(); setLive(c?.live ? { midi: c.live.midi, cents: c.live.cents } : null); }
+    if (performance.now() - lastLive.current > 70) { lastLive.current = performance.now(); const v = c?.live; lately.current = v && v.cents !== null ? [...lately.current, v.cents].slice(-3) : []; setLive(v ? { midi: v.midi, cents: v.cents } : null); }
   });
 
   useEffect(() => {
@@ -179,12 +179,13 @@ function Studio({ score: original, piece, id }: Loaded & { id: string }) {
   const main = cur.ids.length ? byId.get(cur.ids[cur.ids.length - 1]) : undefined, mf = main && fingers.get(main.id);
   const frets = Math.max(ins.family === 'arco' ? 7 : 5, ...[...fingers.values()].map((f) => f.fret + 1));
   const lo = Math.min(...mine.map((p) => p.midi)), hi = Math.max(...mine.map((p) => p.midi));
-  const say = live && live.cents !== null
-    ? Math.abs(live.cents) > 100 ? { c: 'miss', t: `Suena ${nameOf(spell(Math.round(live.midi), fifths, s.spelling), { system: s.names })}` }
-      : Math.abs(live.cents) <= s.tolerance ? { c: 'ok', t: 'Afinado' } : live.cents > 0 ? { c: 'high', t: `↑ Alto ${Math.round(live.cents)} cents` } : { c: 'low', t: `↓ Bajo ${Math.round(-live.cents)} cents` }
-    : null;
-  const liveMark = live && live.cents !== null && Math.abs(live.cents) < 150 && mf && mf.string >= 0 && ins.family === 'arco' && main
-    ? { string: mf.string, fret: mf.fret + live.cents / 100, state: Math.abs(live.cents) <= s.tolerance ? 'bien' as const : live.cents > 0 ? 'alto' as const : 'bajo' as const } : null;
+  // con las tres últimas lecturas, y con algo de holgura para dejar de estar afinado: así la tarjeta no parpadea en el borde
+  const off = live && live.cents !== null && lately.current.length ? median(lately.current) : null;
+  const tone = off === null ? '' : Math.abs(off) <= s.tolerance + (toneRef.current === 'bien' ? 4 : 0) ? 'bien' : off > 0 ? 'alto' : 'bajo';
+  toneRef.current = tone;
+  const how = off === null ? '' : Math.abs(off) > 100 ? `${off > 0 ? '↑' : '↓'} Suena ${nameOf(spell(Math.round(live!.midi), fifths, s.spelling), { system: s.names })}` : tone === 'bien' ? 'Afinado' : `${off > 0 ? '↑ Alto' : '↓ Bajo'} ${Math.round(Math.abs(off))}`;
+  const say = tone ? { c: Math.abs(off!) > 100 ? 'miss' : tone === 'bien' ? 'ok' : tone === 'alto' ? 'high' : 'low', t: how + (tone !== 'bien' && Math.abs(off!) <= 100 ? ' cents' : '') } : null;
+  const liveMark = off !== null && Math.abs(off) < 150 && mf && mf.string >= 0 && ins.family === 'arco' && main ? { string: mf.string, fret: mf.fret + off / 100, state: tone as 'bien' | 'alto' | 'bajo' } : null;
   const running = state !== 'quieto';
   const saveFinger = (n: NoteEv, f: Finger) => { const x = { ...fixed, [n.id]: f }; setFixed(x); if (piece) void savePiece({ ...piece, fingers: x }); };
 
@@ -200,8 +201,8 @@ function Studio({ score: original, piece, id }: Loaded & { id: string }) {
     <div class="plower">
       <div class="lane"><PitchLane plays={mine} pos={() => player.pos()} trace={trace} results={results} fifths={fifths} quarterSeconds={() => 60 / (score.tempo * speed)} />
         {mic ? <div class={`live ${say?.c ?? 'dim'}`} aria-live="off">{say?.t ?? (running ? 'Te escucho…' : 'Pulsa tocar y sigue la partitura')}</div> : <div class="live dim" style="font-weight:500">Activa el micrófono para ver tu afinación</div>}</div>
-      <div class="board">
-        <div class="now">{main ? <><b class="big">{nameOf(main.note.written, { system: s.names, acc: s.acc, fifths })}</b>{mf && mf.string >= 0 && <><span class={`dot f${mf.finger}`}>{mf.finger}</span><span>{mf.finger ? `dedo ${mf.finger} (${FINGER_NAMES[mf.finger]}), ${ins.family === 'arco' ? 'semitono' : 'traste'} ${mf.fret}` : 'al aire'}, cuerda {nameOf(spell(ins.strings[mf.string]), { system: s.names })}{ins.family === 'arco' && mf.pos > 1 ? `, ${mf.pos}.ª posición` : ''}</span></>}{mf?.hand && <span>dedo {mf.finger}, mano {mf.hand === 'der' ? 'derecha' : 'izquierda'}</span>}</> : <span class="dim">Silencio</span>}</div>
+      <div class={`board ${tone}`}>
+        <div class="now">{main ? <><b class="big">{nameOf(main.note.written, { system: s.names, acc: s.acc, fifths })}</b>{mf && mf.string >= 0 && <><span class={`dot f${mf.finger}`}>{mf.finger}</span><span class="where">{mf.finger ? <>dedo {mf.finger}<span class="hide-sm"> ({FINGER_NAMES[mf.finger]}), {ins.family === 'arco' ? 'semitono' : 'traste'} {mf.fret}</span></> : 'al aire'}, cuerda {nameOf(spell(ins.strings[mf.string]), { system: s.names })}{ins.family === 'arco' && mf.pos > 1 ? `, ${mf.pos}.ª posición` : ''}</span></>}{mf?.hand && <span>dedo {mf.finger}, mano {mf.hand === 'der' ? 'derecha' : 'izquierda'}</span>}</> : <span class="dim">Silencio</span>}{tone && <b class="tone num" aria-live="off">{how}</b>}</div>
         {ins.strings.length ? <Fingerboard ins={ins} marks={marks} frets={Math.min(frets, ins.frets)} fifths={fifths} live={liveMark} /> : <Piano from={Math.min(lo, 60) - 1} to={Math.max(hi, 72) + 1} marks={keys} fifths={fifths} height={110} />}
         <div class="hide-sm"><FingerLegend ins={ins} /></div>
       </div>

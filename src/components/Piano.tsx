@@ -13,7 +13,7 @@ export function Piano({ from, to, marks, onTap, onUp, fifths = 0, height = 130, 
   for (let m = from; m <= to; m++) if (isW(m)) whites.push(m);
   const w = Math.max(22, Math.min(46, 900 / whites.length)), W = w * whites.length, h = height, bh = h * 0.62, bw = w * 0.6;
   const xOf = (m: number) => (isW(m) ? whites.indexOf(m) * w : (whites.indexOf(m - 1) + 1) * w - bw / 2);
-  const fill = (k: KeyMark) => k.kind === 'bien' ? 'var(--ok)' : k.kind === 'mal' ? 'var(--high)' : k.finger ? `var(--f${k.finger === 5 ? 0 : k.finger})` : k.kind === 'raiz' ? 'var(--resin)' : 'var(--primary)';
+  const fill = (k: KeyMark) => k.kind === 'bien' ? 'var(--ok)' : k.kind === 'mal' ? 'var(--warn)' : k.finger ? `var(--f${k.finger === 5 ? 0 : k.finger})` : k.kind === 'raiz' ? 'var(--resin)' : 'var(--primary)';
   const all: number[] = [];
   for (let m = from; m <= to; m++) all.push(m);
   const mark = new Map(marks.map((k) => [k.midi, k]));

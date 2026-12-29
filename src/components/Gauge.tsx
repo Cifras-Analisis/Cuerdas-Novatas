@@ -28,13 +28,16 @@ export function Gauge({ read }: { read: () => number | null }) {
       if (h === null) return;
       x.globalAlpha = 1 - i / 115;
       x.fillStyle = color(Math.abs(h) <= tol ? 'ok' : h > 0 ? 'high' : 'low');
-      x.fillRect(X(h) - 2.5, top + 6 + i * ((H - top - 8) / 110), 5, 2.4);
+      const y = top + 6 + i * ((H - top - 8) / 110);
+      if (h > tol) { const c = x.fillStyle; x.fillStyle = color('high-line'); x.fillRect(X(h) - 3.5, y, 7, 2.4); x.fillStyle = c; }
+      x.fillRect(X(h) - 2.5, y, 5, 2.4);
     });
     x.globalAlpha = 1;
     if (v !== null) {
       const px = X(shown.current);
       x.fillStyle = color(Math.abs(shown.current) <= tol ? 'ok' : shown.current > 0 ? 'high' : 'low');
       x.beginPath(); x.moveTo(px, top + 2); x.lineTo(px - 11, top - 20); x.lineTo(px + 11, top - 20); x.closePath(); x.fill();
+      if (shown.current > tol) { x.strokeStyle = color('high-line'); x.lineWidth = 1.5; x.stroke(); }
     }
   });
   return <div class="gauge"><canvas ref={ref} aria-label="Desviación en cents" /></div>;

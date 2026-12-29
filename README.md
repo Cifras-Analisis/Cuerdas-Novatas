@@ -21,7 +21,7 @@ Las descargas pesan entre 160 y 270 MB porque incluyen los modelos que leen part
 
 ## Qué hace
 
-**Afinación en tiempo real.** Tocas junto con la app y cada nota se pinta de verde si está afinada, de naranja con ↑ si está alta y de azul con ↓ si está baja, con los cents exactos. Al terminar ves qué notas te cuestan más y puedes repasar solo esos compases.
+**Afinación en tiempo real.** Tocas junto con la app y cada nota se pinta de verde si está afinada, de blanco con ↑ si está alta y de rojo con ↓ si está baja, con los cents exactos. Al terminar ves qué notas te cuestan más y puedes repasar solo esos compases.
 
 **Partitura desde fotos o PDF.** Fotografía las hojas impresas o abre un PDF y la app las convierte en una sola partitura que se puede tocar y corregir. Puedes mezclar fotos, imágenes y PDF, cambiar el orden, girar cada hoja y agregar más después. Al tocar una nota, te señala en qué hoja y dónde la leyó. También abre MusicXML, MXL y MIDI.
 

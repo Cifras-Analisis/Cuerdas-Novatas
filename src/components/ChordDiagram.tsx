@@ -14,7 +14,7 @@ export function ChordDiagram({ ins, shape, title, size = 150, fifths = 0, state 
     {base > 1 && <text x={x0 - 13} y={y0 + h / 2 + 4} font-size="12" text-anchor="middle" font-weight="700" fill="var(--dim)">{base}</text>}
     {shape.barre && <rect x={Math.min(X(shape.barre.from), X(shape.barre.to)) - 9} width={Math.abs(X(shape.barre.to) - X(shape.barre.from)) + 18} y={y0 + (shape.barre.fret - base + 0.5) * h - 9} height="18" rx="9" fill="var(--f1)" />}
     {shape.frets.map((f, i) => {
-      const st = state?.[i], ring = st === undefined || st === null ? null : st ? 'var(--ok)' : 'var(--high)';
+      const st = state?.[i], ring = st === undefined || st === null ? null : st ? 'var(--ok)' : 'var(--warn)';
       return <g>
         {f <= 0 ? <text x={X(i)} y={y0 - 8} text-anchor="middle" font-size="13" font-weight="700" fill={f < 0 ? 'var(--miss)' : 'var(--ink)'}>{f < 0 ? '×' : '○'}</text>
           : <><circle cx={X(i)} cy={y0 + (f - base + 0.5) * h} r="9.500" fill={`var(--f${shape.fingers[i]})`} /><text x={X(i)} y={y0 + (f - base + 0.5) * h + 4.500} text-anchor="middle" font-size="12.500" font-weight="750" fill="var(--surface)">{shape.fingers[i]}</text></>}

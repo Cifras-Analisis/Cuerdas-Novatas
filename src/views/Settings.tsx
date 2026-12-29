@@ -12,6 +12,7 @@ const CREDITS: [string, string, string][] = [
   ['Modelos de homr', 'homr model weights by the homr contributors, licensed under CC BY-SA 4.0.', 'https://github.com/liebharc/homr'],
   ['homr-rs', 'Versión en Rust de homr, AGPL-3.0, con cambios propios.', 'https://github.com/pzfreo/homr-rs'],
   ['Verovio', 'Dibuja las partituras. LGPL-3.0.', 'https://www.verovio.org'],
+  ['Tesseract', 'Lee el título de las hojas. Apache-2.0, con tesseract.js.', 'https://github.com/naptha/tesseract.js'],
   ['PDF.js', 'Abre los PDF. Mozilla, Apache-2.0.', 'https://github.com/mozilla/pdf.js'],
   ['MuseTrainer Library', 'Transcripciones de piano clásico de dominio público.', 'https://github.com/musetrainer/library'],
   ['OpenEWLD', 'Melodías con acordes de dominio público, recopiladas por Federico Simonetta. MIT.', 'https://github.com/00sapo/OpenEWLD'],
@@ -84,7 +85,8 @@ export function SettingsView() {
       {section('Tus datos', <><p class="dim">Estás como <b>{userName()}</b>. Todo queda en este equipo: guarda una copia para llevar tus avances y partituras a otro.</p><div class="row"><a class="btn" href="#/usuarios"><Icon n="usuario" />Usuarios</a><button class="btn" onClick={save}><Icon n="bajar" />Guardar una copia</button><button class="btn" onClick={load}><Icon n="abrir" />Recuperar una copia</button></div></>)}
       {section('Acerca de', <>
         <p>Cuerdas Novatas {VERSION}. Software libre con licencia AGPL-3.0.</p>
-        <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />Código fuente</button><button class="btn" onClick={check}>Buscar actualizaciones</button>{ver.startsWith('Hay') && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>Descargar</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}
+        <p class="dim">Sin cuentas, anuncios ni rastreadores. El micrófono y las fotos se procesan en este equipo. Solo se conecta cuando abres el catálogo, traes un enlace o buscas actualizaciones.</p>
+        <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />Código fuente</button>{import.meta.env.VITE_TIENDA !== 'fdroid' && <button class="btn" onClick={check}>Buscar actualizaciones</button>}{ver.startsWith('Hay') && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>Descargar</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}
         <h3>Hecho con</h3><div class="stack">{CREDITS.map(([n, t, u]) => <div><button class="btn small ghost" style="padding:0;min-height:0;color:var(--primary)" onClick={() => openLink(u)}>{n}</button><p class="sm dim">{t}</p></div>)}</div>
       </>)}
     </div>

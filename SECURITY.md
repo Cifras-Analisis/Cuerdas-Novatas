@@ -1,0 +1,38 @@
+# Seguridad
+
+## Comprobar una descarga
+
+Baja la app solo desde [Releases](https://github.com/Cifras-Analisis/Cuerdas-Novatas/releases). Cada versión trae `SHA256SUMS.txt` con la huella de cada archivo.
+
+Windows (PowerShell):
+
+```powershell
+Get-FileHash .\Cuerdas-Novatas-1.1.0-Windows-instalador.exe
+```
+
+Linux:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS.txt
+```
+
+El APK va firmado siempre con la misma clave. Android rechaza una actualización que no la tenga. Esta es la huella SHA-256 del certificado, que puedes ver con `apksigner verify --print-certs`:
+
+```
+e0fa70e6130c7e156cf2ec37aec5b39acba5a5c945d3517506772747a23d2159
+```
+
+El instalador de Windows no tiene certificado de editor, que es de pago. Por eso SmartScreen avisa. Compara la huella antes de aceptar.
+
+## Cómo está protegida
+
+- **Permisos de Android:** micrófono, para oír tu instrumento, e internet, para el catálogo y los enlaces que abras. No pide ubicación, contactos ni acceso general a tus archivos. La foto la toma la app de cámara del teléfono.
+- **Conexiones:** solo https, y solo cuando abres el catálogo, traes un enlace o buscas actualizaciones. Android bloquea el tráfico sin cifrar.
+- **Contenido ajeno:** la ventana solo muestra los archivos de la propia app, con una política que impide ejecutar código de fuera. Los enlaces se abren en tu navegador. Las partituras y copias importadas tienen límite de tamaño y se revisan antes de guardarlas.
+- **Escritorio:** la interfaz corre aislada, sin acceso al sistema. El ejecutable no acepta código por argumentos ni variables. En Windows comprueba además que sus archivos no hayan cambiado.
+- **Copias en la nube:** desactivadas en Android. Tus avances, fotos y grabaciones no se suben a tu cuenta de Google.
+- **Dependencias:** versiones fijas en `package-lock.json` y `Cargo.lock`. Los modelos se comprueban con su SHA-256 al descargarlos.
+
+## Avisar de un problema
+
+Abre un [issue](https://github.com/Cifras-Analisis/Cuerdas-Novatas/issues) que diga que encontraste un fallo de seguridad, sin los detalles para aprovecharlo, y acordamos por dónde enviarlos. Se corrige la última versión publicada.

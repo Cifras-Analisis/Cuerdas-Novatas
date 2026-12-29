@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,8 +44,8 @@ import java.util.Map;
 /** Muestra la app web guardada dentro del APK desde un origen seguro, sin servidor ni conexión. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-    private static final String CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
-        + "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https:; object-src 'none'; frame-src 'none'";
+    private static final String CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; "
+        + "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
     private static final int PICK = 1, SAVE = 2, MIC = 3;
     private static final int MIN_WEBVIEW = 111;
     private static final Map<String, String> TYPES = new HashMap<>();
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) PhotoProvider.file(this).delete(); // la última foto de la cámara no se queda guardada
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
         // la app queda entre las barras del sistema y por encima del teclado
@@ -77,7 +79,7 @@ public class MainActivity extends Activity {
             String pack = engine.packageName;
             new AlertDialog.Builder(this).setTitle("Actualiza el navegador del sistema")
                 .setMessage("Cuerdas Novatas necesita una versión más nueva de Android System WebView (tienes la " + version + " y hace falta la " + MIN_WEBVIEW + ").")
-                .setPositiveButton("Actualizar", (d, w) -> { browse("https://play.google.com/store/apps/details?id=" + pack); finish(); })
+                .setPositiveButton("Actualizar", (d, w) -> { update(pack); finish(); })
                 .setNegativeButton("Intentar así", (d, w) -> start(null)).setCancelable(false).show();
         } else start(state);
     }
@@ -91,6 +93,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setAllowContentAccess(true); // lee la foto o el archivo que elige el usuario
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -98,6 +102,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+
+    /** Abre el motor web en la tienda que tenga el teléfono o, si no hay ninguna, en los ajustes del sistema. */
+    private void update(String pack) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pack))); }
+        catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pack))); }
     }
 
     private void browse(String url) {
@@ -116,6 +126,8 @@ public class MainActivity extends Activity {
                 Map<String, String> head = new HashMap<>();
                 head.put("Cache-Control", "no-cache");
                 head.put("Content-Security-Policy", CSP);
+                head.put("X-Content-Type-Options", "nosniff");
+                head.put("Referrer-Policy", "no-referrer");
                 return new WebResourceResponse(type != null ? type : "application/octet-stream", text ? "utf-8" : null, 200, "OK",
                     head, getAssets().open("www" + path));
             } catch (IOException e) {

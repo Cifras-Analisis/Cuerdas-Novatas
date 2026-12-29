@@ -3,6 +3,7 @@ import { batch, effect, signal } from '@preact/signals';
 import type { AccMode, NameSystem, Spelling } from './music';
 import type { Finger } from './fingering';
 import type { ClickSound } from './audio';
+import { INSTRUMENTS } from './instruments';
 
 export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
@@ -150,6 +151,12 @@ export async function backup(): Promise<string> {
   const b: Backup = { app: 'cuerdas-novatas', user: users.value.find((u) => u.id === userId.value)?.name, settings: settings.value, progress: progress.value, cuts: cutsBySong.value, pieces: library.value.map(({ photo: _, photos: _f, ...p }) => p) };
   return JSON.stringify(b);
 }
+/** De un archivo ajeno solo se toma lo que la app conoce y con la forma que espera. */
+function sameShape<T extends object>(model: T, from: unknown): Partial<T> {
+  const out: Partial<T> = {}, x = (from ?? {}) as Record<string, unknown>;
+  for (const k of Object.keys(model) as (keyof T & string)[]) if (Object.hasOwn(x, k) && typeof x[k] === typeof model[k] && Array.isArray(x[k]) === Array.isArray(model[k]) && x[k] !== null) out[k] = x[k] as T[typeof k];
+  return out;
+}
 /** Trae una copia: la suma a los avances de quien la abre o, con `asNew`, crea un usuario con ella. */
 export async function restore(text: string, asNew = false): Promise<string> {
   let d: Backup;
@@ -157,12 +164,12 @@ export async function restore(text: string, asNew = false): Promise<string> {
   if (d?.app !== 'cuerdas-novatas' || !d.settings || !d.progress) throw new Error('Ese archivo no es una copia de Cuerdas Novatas.');
   const own = device(settings.value);
   if (asNew) addUser(d.user ?? '');
-  const p = progress.value, q = { ...BLANK, ...d.progress };
-  set({ ...d.settings, ...own });
+  const p = progress.value, q = { ...BLANK, ...sameShape(BLANK, d.progress) };
+  set({ ...sameShape(DEFAULTS, d.settings), ...(INSTRUMENTS.some((i) => i.id === d.settings.instrument) ? {} : { instrument: settings.value.instrument }), ...own });
   progress.value = { days: { ...p.days, ...q.days }, takes: [...q.takes, ...p.takes].filter((t, i, a) => a.findIndex((x) => x.at === t.at) === i).sort((a, b) => b.at - a.at), lessons: { ...p.lessons, ...q.lessons }, ear: { ...p.ear, ...q.ear }, tests: { ...p.tests, ...q.tests } };
   cutsBySong.value = { ...cutsBySong.value, ...d.cuts };
   await refreshLibrary();
   const have = new Set(library.value.map((x) => x.id));
-  for (const x of d.pieces ?? []) if (!have.has(x.id)) await savePiece(x);
+  for (const x of Array.isArray(d.pieces) ? d.pieces : []) if (typeof x?.id === 'string' && typeof x.title === 'string' && typeof x.xml === 'string' && x.xml.includes('<score-partwise') && !have.has(x.id)) await savePiece({ ...x, composer: String(x.composer ?? ''), added: Number(x.added) || Date.now() });
   return d.user ?? '';
 }

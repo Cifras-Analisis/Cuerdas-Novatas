@@ -9,8 +9,8 @@ const ROOT = path.join(__dirname, '..', 'dist');
 const ORIGIN = 'app://cuerdas';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const CSP = [
-  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval' blob:", "worker-src 'self' blob:", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:", "media-src 'self' blob:", "font-src 'self' data:", "connect-src 'self' blob: data: https:", "object-src 'none'", "frame-src 'none'",
+  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:", "media-src 'self' blob:", "font-src 'self' data:", "connect-src 'self' blob: data: https:", "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
@@ -22,7 +22,7 @@ async function serve(request) {
   try {
     const s = await stat(file);
     return new Response(Readable.toWeb(createReadStream(file)), {
-      headers: { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'content-length': String(s.size), 'content-security-policy': CSP, 'x-content-type-options': 'nosniff' },
+      headers: { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'content-length': String(s.size), 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' },
     });
   } catch { return new Response('', { status: 404 }); }
 }
@@ -50,7 +50,7 @@ else {
     protocol.handle('app', serve);
     // solo la propia app puede pedir micrófono, cámara o mantener la pantalla encendida
     const allowed = new Set(['media', 'screen-wake-lock', 'clipboard-sanitized-write', 'fullscreen']);
-    const mine = (o) => String(o ?? '').startsWith(ORIGIN);
+    const mine = (o) => o === ORIGIN || String(o ?? '').startsWith(`${ORIGIN}/`);
     session.defaultSession.setPermissionRequestHandler((wc, permission, done, d) => done(allowed.has(permission) && mine(d.requestingUrl ?? wc?.getURL())));
     session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => allowed.has(permission) && mine(origin || wc?.getURL()));
     open();

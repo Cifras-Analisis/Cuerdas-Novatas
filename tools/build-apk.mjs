@@ -2,6 +2,7 @@
 // Necesita JDK 17+ y build-tools/platforms del SDK. Se buscan en HERRAMIENTAS, JAVA_HOME y ANDROID_HOME.
 // Uso: npm run apk            (compila la web y luego el APK)
 //      npm run apk -- --solo-apk   (usa la carpeta dist que ya existe)
+//      npm run apk -- --sin-firma  (para F-Droid, que firma con su propia clave)
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -20,6 +21,9 @@ const java = (...a) => run(join(jdk, 'bin', `java${exe}`), a);
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const [a, b, c] = pkg.version.split('.').map(Number), code = a * 10000 + b * 100 + c;
+// F-Droid lee aquí la versión: debe coincidir con package.json
+const said = readFileSync(join(root, 'android', 'version.properties'), 'utf8');
+if (!said.includes(`versionCode=${code}\n`) || !said.includes(`versionName=${pkg.version}\n`)) throw new Error(`Pon versionCode=${code} y versionName=${pkg.version} en android/version.properties.`);
 const src = join(root, 'android'), out = join(src, 'build'), dist = join(root, 'dist'), release = join(root, 'release');
 
 if (!process.argv.includes('--solo-apk')) run(process.execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build']);
@@ -49,6 +53,13 @@ for (const [name, list, extra] of [['sin-comprimir', files.filter(stored), ['--n
   execFileSync(jarTool, ['--update', '--file', base, '--no-manifest', ...extra, `@${arg}`], { cwd: stage, stdio: 'inherit' });
 }
 
+if (process.argv.includes('--sin-firma')) {
+  const apk = join(release, `Cuerdas-Novatas-${pkg.version}-sin-firma.apk`);
+  run(join(bt, `zipalign${exe}`), ['-P', '16', '-f', '4', base, apk]);
+  rmSync(out, { recursive: true, force: true });
+  console.log(`${apk}  ${(statSync(apk).size / 1048576).toFixed(1)} MB`);
+  process.exit(0);
+}
 // La firma identifica la app: sin este archivo no se pueden publicar actualizaciones que se instalen encima.
 const firma = join(root, 'firma'), ks = join(firma, 'cuerdas-novatas.p12'), pass = join(firma, 'clave.txt');
 if (!existsSync(ks)) {

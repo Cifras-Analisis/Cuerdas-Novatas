@@ -5,7 +5,7 @@ import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 export const isPdf = async (b: Blob) => new TextDecoder('latin1').decode(await b.slice(0, 1024).arrayBuffer()).includes('%PDF-');
 
 let lib: Promise<typeof import('pdfjs-dist')> | null = null;
-const load = () => (lib ??= import('pdfjs-dist/legacy/build/pdf.min.mjs').then((m: typeof import('pdfjs-dist')) => { m.GlobalWorkerOptions.workerSrc = worker; return m; }, () => { lib = null; throw new Error('No pude iniciar el lector de PDF. En Android, actualiza «WebView del sistema» en Play Store.'); }));
+const load = () => (lib ??= import('pdfjs-dist/legacy/build/pdf.min.mjs').then((m: typeof import('pdfjs-dist')) => { m.GlobalWorkerOptions.workerSrc = worker; return m; }, () => { lib = null; throw new Error('No pude iniciar el lector de PDF. En Android, actualiza «Android System WebView» en tu tienda de aplicaciones.'); }));
 
 export type Pdf = PDFDocumentProxy;
 export async function openPdf(b: Blob): Promise<Pdf> {

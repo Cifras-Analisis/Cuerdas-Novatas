@@ -1,0 +1,12 @@
+Cuerdas Novatas enseña a tocar violín y guitarra desde cero, y también sirve para piano, viola, violonchelo, contrabajo, bajo, ukelele, tiple, cuatro, mandolina y voz.
+
+* Lecciones paso a paso, con una prueba inicial que mide tu instrumento y tu teoría para decirte dónde empezar.
+* Partituras con el diapasón o el teclado en pantalla: cada dedo tiene su color y su número, y cada nota su nombre, con sostenidos y bemoles según la tonalidad.
+* Afinación en vivo mientras tocas: verde si estás afinado, rojo si estás bajo y blanco si estás alto, sin detener la canción. La app quita del micrófono su propia melodía y el metrónomo.
+* Lee partituras impresas desde fotos o PDF de varias hojas y toma el título.
+* Practica por partes A, B, C y D, con inicio, final y repetición.
+* Entrenamiento de oído: eco, dictados, intervalos, acordes y afinación fina.
+* Afinador, metrónomo, nota pedal, escalas, diccionario de acordes, grabadora y buscador del tono para tu voz.
+* Varios usuarios en el mismo equipo, cada uno con sus avances.
+
+Todo funciona sin internet, sin cuentas, sin anuncios y sin rastreadores. El sonido del micrófono y las fotos se procesan en tu equipo y no salen de él. La interfaz está en español.

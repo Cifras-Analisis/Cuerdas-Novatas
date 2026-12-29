@@ -20,6 +20,7 @@ export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name
 }
 
 export async function importFile(f: File): Promise<{ xml: string; title: string; composer: string }> {
+  if (f.size > MAX) throw new Error('El archivo es demasiado grande para ser una partitura.');
   const b = new Uint8Array(await f.arrayBuffer());
   const name = f.name.replace(/\.[^.]+$/, '');
   if (b[0] === 0x50 && b[1] === 0x4b) return cleanXml(unpackMxl(b), { name });
@@ -35,8 +36,10 @@ export function openMxl(b: Uint8Array): Score {
   if (!s.doc.getElementsByTagName('beam').length) tidy(s.doc);
   return s;
 }
+/** Ninguna partitura real se acerca a esto. Evita que un archivo hecho para dañar llene la memoria. */
+const MAX = 40e6;
 function unpackMxl(b: Uint8Array): string {
-  const z = unzipSync(b);
+  const z = unzipSync(b, { filter: (f) => { if (f.originalSize > MAX) throw new Error('El archivo comprimido es demasiado grande para ser una partitura.'); return /\.(musicxml|xml)$/i.test(f.name); } });
   const c = z['META-INF/container.xml'];
   const path = c && /full-path="([^"]+)"/.exec(strFromU8(c))?.[1];
   const key = path && z[path] ? path : Object.keys(z).find((k) => /\.(musicxml|xml)$/i.test(k) && !k.startsWith('META-INF'));

@@ -1,0 +1,56 @@
+# Borrador de la receta para https://gitlab.com/fdroid/fdroiddata (metadata/org.cuerdasnovatas.app.yml).
+# Sin probar en el servidor de F-Droid. Antes de enviarla: `fdroid lint`, `fdroid scanner` y `fdroid build org.cuerdasnovatas.app`.
+Categories:
+  - Multimedia
+  - Science & Education
+License: AGPL-3.0-only
+AuthorName: Cifras-Analisis
+SourceCode: https://github.com/Cifras-Analisis/Cuerdas-Novatas
+IssueTracker: https://github.com/Cifras-Analisis/Cuerdas-Novatas/issues
+Changelog: https://github.com/Cifras-Analisis/Cuerdas-Novatas/releases
+
+AutoName: Cuerdas Novatas
+
+RepoType: git
+Repo: https://github.com/Cifras-Analisis/Cuerdas-Novatas.git
+
+Builds:
+  - versionName: 1.1.0
+    versionCode: 10100
+    # F-Droid pide el hash completo del commit de la etiqueta v1.1.0
+    commit: v1.1.0
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless clang nodejs npm
+    srclibs:
+      - rustup@1.27.1
+    output: release/Cuerdas-Novatas-1.1.0-sin-firma.apk
+    prebuild:
+      - npm ci --ignore-scripts
+      # pesos de homr (CC BY-SA 4.0), con su SHA-256 comprobado en tools/fetch-models.mjs
+      - npm run modelos
+    # el lector de partituras se compila aquí desde omr/
+    scandelete:
+      - public/omr
+    # WebAssembly que publican sus propios proyectos en npm; por aclarar con F-Droid si aceptan o piden compilar
+    scanignore:
+      - node_modules/pdfjs-dist
+      - node_modules/tesseract.js-core
+      - node_modules/@tesseract.js-data
+    build:
+      - $$rustup$$/rustup-init.sh -y --profile minimal --default-toolchain 1.98.0 --target wasm32-unknown-unknown
+      - source $HOME/.cargo/env
+      - npm run omr
+      - export ANDROID_HOME=$$SDK$$ JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac)))) VITE_TIENDA=fdroid
+      - npm run apk -- --sin-firma
+
+# Se abren en el navegador, solo si la persona los toca: accesos de búsqueda a MuseScore, Musicnotes y Sheet Music Plus.
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional search links open non-free sheet music shops in the browser.
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+UpdateCheckData: android/version.properties|versionCode=(\d+)|.|versionName=(.+)
+CurrentVersion: 1.1.0
+CurrentVersionCode: 10100

@@ -5,6 +5,13 @@ directories: { output: release, buildResources: electron }
 files: [dist/**, electron/main.cjs, electron/icono.png, LICENSE, '!node_modules']
 electronLanguages: [es, es-419, en-US]
 npmRebuild: false
+# El ejecutable solo sirve para abrir esta app: no acepta código por variables ni argumentos, y comprueba que no la cambiaron.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 publish: null
 win:
   icon: electron/icono.ico

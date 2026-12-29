@@ -35,7 +35,7 @@ export function Home() {
     <div class="grid" style="margin-top:16px">
       {last ? <a class="tile" href={last.song.startsWith('#/practicar/ejercicio') ? '#/tocar' : last.song}><Icon n="tocar" /><h3>{last.title}</h3><p>Lo último que tocaste: {last.score} % afinado al {Math.round(last.speed * 100)} % de velocidad.</p></a>
         : <a class="tile" href="#/tocar"><Icon n="tocar" /><h3>Tocar una canción</h3><p>La app marca los dedos y te dice si vas alto o bajo.</p></a>}
-      <a class="tile" href="#/foto"><Icon n="camara" /><h3>Partitura desde una foto</h3><p>Fotografía una hoja y practícala aquí.</p></a>
+      <a class="tile" href="#/foto"><Icon n="camara" /><h3>Partitura desde fotos o PDF</h3><p>Agrega todas las hojas y practícala aquí.</p></a>
       <a class="tile" href="#/oido"><Icon n="oido" /><h3>Entrenar el oído</h3><p>Intervalos, acordes, dictados y afinación fina.</p></a>
     </div>
   </div>;

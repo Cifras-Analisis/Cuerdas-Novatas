@@ -27,7 +27,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   const [width, setWidth] = useState(0);
   const [drawn, setDrawn] = useState(0);
   const [error, setError] = useState('');
-  const lastSys = useRef(-1), tagged = names || fingers.size > 0;
+  const lastSys = useRef(-1), lastQ = useRef(0), below = useRef(0), tagged = names || fingers.size > 0;
   const place = useRef<Map<string, { x: number; y: number; bottom: number; sys: number }>>(new Map());
   const [bands, setBands] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
 
@@ -105,6 +105,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   const api = useRef<ScoreHandle>({
     cursor(q) {
       const a = spots.current;
+      lastQ.current = q;
       if (!a.length || !cur.current) return;
       let lo = 0, hi = a.length - 1;
       while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m].q <= q + 1e-6) lo = m; else hi = m - 1; }
@@ -116,7 +117,8 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
       if (c.sys !== lastSys.current) {
         lastSys.current = c.sys;
         const sc = scroller?.current;
-        if (sc) { const room = sc.clientHeight; const want = c.top - Math.max(12, Math.min(60, (room - c.height) / 3)); if (c.top < sc.scrollTop || c.top + c.height + 40 > sc.scrollTop + room || lastSys.current > 0) sc.scrollTo({ top: Math.max(0, want), behavior: 'smooth' }); }
+        // el pentagrama con los dedos y nombres que lleva debajo; si no cabe entero, lo que se recorta es el margen de arriba
+        if (sc) { const free = sc.clientHeight - c.height - below.current; sc.scrollTo({ top: Math.max(0, free > 0 ? c.top - Math.min(60, free / 2) : c.top - free), behavior: 'smooth' }); }
       }
     },
     mark(ids, v, cents) {
@@ -142,20 +144,29 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
     },
   });
   useImperativeHandle(ref, () => api.current);
+  useEffect(() => {
+    const sc = scroller?.current;
+    if (!sc) return;
+    let h = sc.clientHeight;
+    const ro = new ResizeObserver(() => { if (Math.abs(sc.clientHeight - h) < 8) return; h = sc.clientHeight; lastSys.current = -1; api.current.cursor(lastQ.current); });
+    ro.observe(sc);
+    return () => ro.disconnect();
+  }, []);
 
   const click = (e: MouseEvent) => {
     const g = (e.target as Element).closest('g.note');
     const n = g && score.notes.find((x) => x.ids.includes(g.id));
     if (g && n) onNote?.(n, g);
   };
-  const extra = tagged ? 36 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 8;
+  const extra = tagged ? 42 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 8;
+  below.current = extra;
   return <div class="score" ref={box} onClick={click} style={`padding-bottom:${extra}px`}>
     {bands.map((b) => <div class="loopband" style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`} />)}
     <div class="cursor" ref={cur} />
     <div ref={page} />
     {tags.map((t) => <span class="tag" style={`left:${t.x}px;top:${t.y}px`}>{t.finger !== undefined && <i class={`dot f${t.finger}`} style="font-style:normal">{t.num}</i>}{t.label}</span>)}
     <div ref={marks} />
-    {!drawn && !error && <p class="dim" style="padding:28px">Dibujando la partitura…</p>}
+    {!drawn && !error && <p class="dim" style="padding:28px">{score.notes.length > 1500 ? 'Dibujando la partitura. Es larga: tarda unos segundos…' : 'Dibujando la partitura…'}</p>}
     {error && <p class="err" style="padding:28px">{error}</p>}
   </div>;
 });

@@ -2,14 +2,14 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { DIV } from './dsl';
 import { LETTERS, spell } from './music';
-import { parseXml, readScore, setTitle, tidy, xmlOf } from './score';
+import { parseXml, readScore, setTitle, tidy, xmlOf, type Score } from './score';
 
 /** Valida y ordena una partitura. Conserva el dibujo original si ya trae barras de corchea. `name` es el título si el archivo no trae uno. */
-export function cleanXml(xml: string, o: { photo?: boolean; name?: string } = {}): { xml: string; title: string; composer: string } {
+export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name?: string } = {}): { xml: string; title: string; composer: string } {
   const doc = parseXml(xml);
   const s = readScore(doc);
   if (!s.notes.length) throw new Error('El archivo no contiene notas.');
-  if (o.photo || !doc.getElementsByTagName('beam').length) tidy(doc);
+  if (o.photo || o.tidy || !doc.getElementsByTagName('beam').length) tidy(doc);
   // el lector de fotos llama «Voice» o «Piano» a cada parte: no está escrito en la hoja
   if (o.photo) doc.querySelectorAll('part-name, part-abbreviation').forEach((e) => { e.textContent = ''; });
   const title = s.title === 'Sin título' && o.name ? o.name : s.title;
@@ -24,8 +24,14 @@ export async function importFile(f: File): Promise<{ xml: string; title: string;
   if (strFromU8(b.subarray(0, 4)) === 'MThd') return cleanXml(midiToXml(b, name), { name });
   const utf16 = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff);
   const t = new TextDecoder(utf16 ? (b[0] === 0xff ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(b);
-  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl) o MIDI (.mid).');
+  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), PDF o una imagen.');
   return cleanXml(t, { name });
+}
+/** Abre una partitura incluida en la app, que ya viene limpia. */
+export function openMxl(b: Uint8Array): Score {
+  const s = readScore(unpackMxl(b));
+  if (!s.doc.getElementsByTagName('beam').length) tidy(s.doc);
+  return s;
 }
 function unpackMxl(b: Uint8Array): string {
   const z = unzipSync(b);

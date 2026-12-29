@@ -4,7 +4,7 @@
 use homr_rs::braces::MultiStaff;
 use homr_rs::decoder::Decoder;
 use homr_rs::encoder::Encoder;
-use homr_rs::musicxml::generate_xml;
+use homr_rs::musicxml::{generate_xml_inherited, last_time_signatures, XmlOptions};
 use homr_rs::page::{analyse_page, PageMasks};
 use homr_rs::preprocess::{
     autocrop, bgr_to_gray, clahe, masks, merge_tiles, postprocess, resize_image, tile_input,
@@ -32,6 +32,8 @@ struct State {
     systems: Vec<MultiStaff>,
     staffs: Vec<Prepared>,
     steps: Vec<Vec<u8>>,
+    /// compás vigente al acabar la hoja anterior, por parte
+    inherited: Vec<Option<(String, String)>>,
     out: Vec<u8>,
 }
 
@@ -266,6 +268,14 @@ fn symbols_of(raw: &[u8], vocab: &Vocab) -> Vec<Symbol> {
         .collect()
 }
 
+/// La página continúa la partitura de este MusicXML: hereda su compás si no trae otro escrito.
+/// # Safety
+/// `p` apunta a `n` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn page_continue(p: *const u8, n: usize) {
+    st().inherited = last_time_signatures(&String::from_utf8_lossy(bytes(p, n)));
+}
+
 /// Une lo leído y deja el MusicXML en `omr_out`.
 #[no_mangle]
 pub extern "C" fn page_xml() -> i32 {
@@ -288,7 +298,7 @@ pub extern "C" fn page_xml() -> i32 {
             k += 1;
             Ok(result)
         })?;
-        s.out = generate_xml(&voices, "")?.into_bytes();
+        s.out = generate_xml_inherited(&voices, "", &s.inherited, XmlOptions::default())?.into_bytes();
         Ok(s.out.len() as i32)
     })())
 }
@@ -301,5 +311,6 @@ pub extern "C" fn page_end() {
     s.staffs = Vec::new();
     s.steps = Vec::new();
     s.systems = Vec::new();
+    s.inherited = Vec::new();
     s.out = Vec::new();
 }

@@ -14,10 +14,11 @@ import { summary, type NoteResult } from '../core/judge';
 import { accWord, keyName, nameOf, spell } from '../core/music';
 import { keepAwake } from '../core/platform';
 import { Player, timeline, type State } from '../core/player';
-import { onlyPart, readScore, tidy, type NoteEv, type Score } from '../core/score';
+import { openMxl } from '../core/files';
+import { chordText, onlyPart, readScore, tidy, type NoteEv, type Score } from '../core/score';
 import { addTake, addTime, getPiece, savePiece, set, settings, type Piece } from '../core/store';
-import { SONGS } from '../content/songs';
-import { exercise } from './exercise';
+import { SCORES, SONGS } from '../content/songs';
+import { exercise, fitting } from './exercise';
 
 interface Loaded { score: Score; piece?: Piece }
 
@@ -27,6 +28,11 @@ async function load(ref: string): Promise<Loaded> {
     const piece = await getPiece(id);
     if (!piece) throw new Error('Esa partitura ya no está en la biblioteca.');
     return { score: readScore(piece.xml), piece };
+  }
+  if (kind === 'obra') {
+    const r = await fetch(`partituras/${id}.mxl`);
+    if (!r.ok || !SCORES.some((x) => x.id === id)) throw new Error('No encontré esa partitura.');
+    return { score: openMxl(new Uint8Array(await r.arrayBuffer())) };
   }
   const def = kind === 'ejercicio' ? exercise.value : SONGS.find((s) => s.id === id);
   if (!def) throw new Error('No encontré esa canción.');
@@ -61,7 +67,7 @@ function Studio({ score: original, piece }: Loaded) {
   const line = useMemo(() => timeline(score, score === single ? shift : 0), [score]);
   const mine = useMemo(() => (ins.family === 'teclado' ? line.plays : line.plays.filter((p) => p.note.staff === 1)), [line, ins.family]);
   const fingers = useMemo(() => fingerScore(ins, score.notes.filter((n) => ins.family === 'teclado' || n.staff === 1).map((n) => ({ id: n.id, midi: n.midi + (score === single ? shift : 0), sp: n.written, on: n.on, staff: n.staff })), fixed), [score, ins, fixed]);
-  const fifths = score.measures[0]?.fifths ?? 0;
+  const fifths = score.measures[0]?.fifths ?? 0, chords = useMemo(() => chordText(single), [single]);
 
   const player = useMemo(() => new Player(line, { tempo: score.tempo, speed: 1, sound: ins.sound, a4: s.a4, melody: 0.8, metronome: 0.5, countIn: true, loop: null }), [line, ins.sound]);
   const coach = useRef<Coach | null>(null);
@@ -164,7 +170,7 @@ function Studio({ score: original, piece }: Loaded) {
   const running = state !== 'quieto';
   const saveFinger = (n: NoteEv, f: Finger) => { const x = { ...fixed, [n.id]: f }; setFixed(x); if (piece) void savePiece({ ...piece, fingers: x }); };
 
-  return <div class="practice">
+  return <div class={`practice ${mic ? 'hears' : ''}`}>
     <header class="ptop">
       <a class="btn icon ghost" href="#/tocar" aria-label="Volver a la biblioteca"><Icon n="atras" /></a>
       <div class="grow" style="min-width:0"><h2>{score.title}</h2><p class="sm dim hide-sm">{[score.composer, keyName(fifths, s.names, score.measures[0]?.mode), `${score.measures[0]?.beats}/${score.measures[0]?.beatType}`, `${Math.round(score.tempo * speed)} negras por minuto`].filter(Boolean).join(', ')}</p></div>
@@ -192,6 +198,7 @@ function Studio({ score: original, piece }: Loaded) {
     </footer>
 
     {panel && <Modal title="Opciones de práctica" onClose={() => setPanel(false)}>
+      {chords && <div class="field"><span>¿Vas a cantarla?</span><div><button class="btn" onClick={() => { stop(); const m = single.notes.filter((n) => n.staff === 1).map((n) => n.midi); fitting.value = { title: original.title, text: chords, span: { lo: Math.min(...m), hi: Math.max(...m) } }; location.hash = '#/herramientas/tono'; }}><Icon n="mic" />Buscar el tono para mi voz</button></div><small>Usa los acordes y el alcance de esta partitura.</small></div>}
       <Field label="Instrumento"><select value={ins.id} onChange={(e) => { stop(); set({ instrument: e.currentTarget.value }); }}>{INSTRUMENTS.map((i) => <option value={i.id}>{i.name}</option>)}</select></Field>
       {original.parts.length > 1 && <Field label="Parte que vas a tocar"><select value={part} onChange={(e) => { stop(); setPart(Number(e.currentTarget.value)); }}>{original.parts.map((p, i) => <option value={i}>{p.name}</option>)}</select></Field>}
       <Field label="Octava" hint={`${mine.filter((p) => p.midi < ins.range[0] || p.midi > ins.range[1]).length} notas quedan fuera del alcance de ${ins.name.toLowerCase()}.`}><select value={shift} onChange={(e) => { stop(); const v = Number(e.currentTarget.value); setOctave(v); if (piece) void savePiece({ ...piece, octave: v }); }}>{[-24, -12, 0, 12, 24].map((d) => <option value={d}>{d === 0 ? 'Como está escrita' : `${Math.abs(d / 12)} octava${Math.abs(d) > 12 ? 's' : ''} ${d > 0 ? 'arriba' : 'abajo'}`}</option>)}</select></Field>

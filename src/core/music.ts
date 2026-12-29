@@ -102,6 +102,9 @@ export const CHORDS: ChordDef[] = [
   { id: 'sus4', name: 'Suspendido 4', suffix: 'sus4', steps: [0, 5, 7] },
   { id: 'sus2', name: 'Suspendido 2', suffix: 'sus2', steps: [0, 2, 7] },
   { id: '6', name: 'Sexta', suffix: '6', steps: [0, 4, 7, 9] },
+  { id: 'add9', name: 'Con novena', suffix: 'add9', steps: [0, 4, 7, 2] },
+  { id: 'm7b5', name: 'Semidisminuido', suffix: 'm7b5', steps: [0, 3, 6, 10] },
+  { id: 'dim7', name: 'Disminuido séptima', suffix: 'dim7', steps: [0, 3, 6, 9] },
 ];
 
 export const INTERVALS = [

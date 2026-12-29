@@ -6,6 +6,7 @@ import { render, type ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { Icon, Toast } from './components/ui';
 import { settings } from './core/store';
+import { ChordSong } from './views/ChordSong';
 import { Diary } from './views/Diary';
 import { Ear, EarGame } from './views/Ear';
 import { Editor } from './views/Editor';
@@ -30,7 +31,7 @@ effect(paint);
 dark.addEventListener('change', paint);
 
 const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];
-const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', afinador: 'herramientas' };
+const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', afinador: 'herramientas' };
 const parse = (): [string, string] => { const h = location.hash.replace(/^#\/?/, ''), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
 
 function Route({ page, arg }: { page: string; arg: string }) {
@@ -38,9 +39,10 @@ function Route({ page, arg }: { page: string; arg: string }) {
     case 'lecciones': return <Lessons />;
     case 'leccion': return <Lesson key={arg} id={arg} />;
     case 'tocar': return <Library />;
-    case 'foto': return <Scan />;
+    case 'foto': return <Scan key={arg} to={arg} />;
     case 'editar': return <Editor key={arg} id={arg} />;
     case 'practicar': return <Practice key={arg} id={arg} />;
+    case 'acordes': return <ChordSong key={arg} id={arg} />;
     case 'oido': return arg ? <EarGame key={arg} id={arg} /> : <Ear />;
     case 'herramientas': return arg ? <Tool key={arg} id={arg} /> : <Tools />;
     case 'afinador': return <Tuner />;

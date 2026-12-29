@@ -1,14 +1,20 @@
 // Repertorio incluido. Todas las melodías son tradicionales o de dominio público.
 import type { SongDef } from '../core/dsl';
+import type { Mode } from '../core/music';
+import scores from './scores.json';
 
 export type Level = 1 | 2 | 3;
-export interface Song extends SongDef { level: Level; tags: string[] }
+export type Genre = 'infantil' | 'clasica' | 'piano' | 'cine' | 'folk' | 'latina' | 'jazz' | 'italia' | 'navidad' | 'originales' | 'estudio';
+export interface Song extends SongDef { level: Level; tags: string[]; genre?: Genre }
 
 const rep = (n: number, s: string) => Array(n).fill(s).join(' ');
 /** Romance: bajo + melodía en la primera cuerda con dos voces interiores, en tresillos. */
 const rom = (bass: string, a: string, b: string, ...m: string[]) =>
   `${m.map((x, i) => `${i ? x : `[${bass} ${x}]`}et ${a} ${b}`).join(' ')} |`;
 const arp = (b: string, x: string, y: string, z: string) => `${b}e ${x} ${y} ${z} ${y} ${x} |`;
+
+const TETRIS = 'E5q B4e C5 D5q C5e B4 | A4q A4e C5 E5q D5e C5 | B4q. C5e D5q E5 | C5q A4 A4h | re D5q F5e A5q G5e F5 | E5q. C5e E5q D5e C5 | B4q B4e C5 D5q E5 | C5q A4 A4h |';
+const GRUTA = 'B3e C#4 D4 E4 F#4 D4 F#4q | E#4e C#4 E#4q E4e C4 E4q | B3e C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4h |';
 
 export const SONGS: Song[] = [
   { id: 'estrellita', title: 'Estrellita', composer: 'Melodía francesa, s. XVIII', fifths: 2, beats: 4, beatType: 4, tempo: 84, level: 1, tags: ['violin', 'principiante'],
@@ -61,4 +67,41 @@ export const SONGS: Song[] = [
   { id: 'minueto-piano', title: 'Minueto en sol a dos manos', composer: 'C. Petzold', fifths: 1, beats: 3, beatType: 4, tempo: 96, level: 3, tags: ['piano'],
     notes: 'D5q G4e A4 B4 C5 | D5q G4 G4 | E5 C5e D5 E5 F#5 | G5q G4 G4 | C5 D5e C5 B4 A4 | B4q C5e B4 A4 G4 | F#4q G4e A4 B4 G4 | A4h. |',
     left: '[G3 B3 D4]h A3q | B3h. | C4h. | B3h. | A3h. | G3h. | D4q B3 G3 | D4 D3e C4 B3 A3 |' },
+
+  // ───── Temas famosos en el cine y los videojuegos, de dominio público ─────
+  { id: 'korobeiniki', title: 'Korobéiniki (tema de Tetris)', composer: 'Tradicional rusa', fifths: 0, mode: 'menor', beats: 4, beatType: 4, tempo: 138, level: 2, tags: ['violin', 'guitarra'], genre: 'cine',
+    harmony: 'E|Am|E|Am|Dm|C|E|Am|Am|E|Am|E|Am|E|Am|E|E|Am|E|Am|Dm|C|E|Am',
+    notes: TETRIS + ' E5h C5 | D5 B4 | C5 A4 | G#4 B4 | E5 C5 | D5 B4 | C5q E5 A5h | G#5w | ' + TETRIS },
+  { id: 'gruta', title: 'En la gruta del rey de la montaña', composer: 'Edvard Grieg', fifths: 2, mode: 'menor', beats: 4, beatType: 4, tempo: 116, level: 2, tags: ['violin'], genre: 'cine',
+    notes: `${GRUTA} F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5e A#4 C#5q | F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5h | ${GRUTA} B3e C#4 D4 E4 F#4 D4 F#4q | E#4e C#4 E#4q E4e C4 E4q | B3e C#4 D4 E4 F#4 D4 F#4 B4 | B4q F#4 B4h |` },
+  { id: 'manana', title: 'La mañana (Peer Gynt)', composer: 'Edvard Grieg', fifths: 2, beats: 6, beatType: 8, tempo: 84, level: 1, tags: ['violin'], genre: 'cine', harmony: 'D|D|D|D|D|D|D|D',
+    notes: 'A5e F#5 E5 D5 E5 F#5 | A5 F#5 E5 D5 E5s F#5 E5 F#5 | A5e F#5 A5 B5 F#5 B5 | A5 F#5 E5 D5q. | A4e F#4 E4 D4 E4 F#4 | A4 F#4 E4 D4 E4s F#4 E4 F#4 | A4e F#4 A4 B4 F#4 B4 | A4 F#4 E4 D4q. |' },
+  { id: 'cisnes', title: 'El lago de los cisnes (tema)', composer: 'P. I. Chaikovski', fifths: 2, mode: 'menor', beats: 4, beatType: 4, tempo: 88, level: 2, tags: ['violin'], genre: 'cine', harmony: 'Bm|Bm|G Em|Bm|Bm|Bm|G Em|Bm',
+    notes: 'F#5h B4e C#5 D5 E5 | F#5q. D5e F#5q. D5e | F#5q. B4e D5e B4 G4 D5 | B4h re E5 D5 C#5 | F#5h B4e C#5 D5 E5 | F#5q. D5e F#5q. D5e | F#5q. B4e D5e B4 G4 D5 | B4w |' },
+  { id: 'tell', title: 'Guillermo Tell (galope)', composer: 'Gioachino Rossini', fifths: 1, beats: 2, beatType: 4, tempo: 132, level: 3, tags: ['violin'], genre: 'cine',
+    notes: 'D4s D4 | D4e D4s D4 D4e D4s D4 | G4e A4 B4 D4s D4 | D4e D4s D4 G4e B4s B4 | A4e F#4 D4 D4s D4 | D4e D4s D4 D4e D4s D4 | G4e A4 B4 G4s B4 | D5q~ D5s C5 B4 A4 | G4e B4 G4 |' },
+  { id: 'cancan', title: 'Can-can (Orfeo en los infiernos)', composer: 'Jacques Offenbach', fifths: 2, beats: 2, beatType: 4, tempo: 138, level: 2, tags: ['violin'], genre: 'cine', harmony: 'D|A7|D|D|A7|A7|D|A7|D|A7|D|D|A7|A7|D A7|D',
+    notes: 'D4h | E4e G4 F#4 E4 | A4q A4 | A4e B4 F#4 G4 | E4q E4 | E4e G4 F#4 E4 | D4e D5 C#5 B4 | A4e G4 F#4 E4 | D4h | E4e G4 F#4 E4 | A4q A4 | A4e B4 F#4 G4 | E4q E4 | E4e G4 F#4 E4 | D4e A4 E4 F#4 | D4h |' },
+  { id: 'valquirias', title: 'Cabalgata de las valquirias (tema)', composer: 'Richard Wagner', fifths: 2, mode: 'menor', beats: 9, beatType: 8, tempo: 126, level: 3, tags: ['violin'], genre: 'cine', harmony: 'Bm|Bm|D|D|Bm|Bm|D|Bm',
+    notes: 'B4e. F#4s B4e D5q. B4q. | D5e. B4s D5e F#5q. D5q. | F#5e. D5s F#5e A5q. A4q. | D5e. A4s D5e F#5h. | B4e. F#4s B4e D5q. B4q. | D5e. B4s D5e F#5q. D5q. | F#5e. D5s F#5e A5q. A4q. | D5e. B4s D5e B4h. |' },
+
+  // ───── Originales de Cuerdas Novatas ─────
+  { id: 'camino-norte', title: 'Camino del norte', composer: 'Cuerdas Novatas, aire épico', fifths: 2, beats: 4, beatType: 4, tempo: 76, level: 1, tags: ['violin'], genre: 'originales', harmony: 'D|Bm|G|A|D|A G|G A|D|Bm|G|D|A|Bm|G A|D|D',
+    notes: 'A4q. F#4e D5h | C#5q B4 F#4h | G4q. A4e B4q D5 | A4h. rq | A4q. F#4e D5h | E5q D5 B4h | G4q B4 A4 C#5 | D5w | F#5q. E5e D5q B4 | D5h B4 | A4q D5 F#5 D5 | E5h. A4q | F#5q. E5e D5q B4 | G4q B4 E5 C#5 | D5w~ | D5w |' },
+  { id: 'vals-jardin', title: 'Vals del jardín', composer: 'Cuerdas Novatas, aire de película animada', fifths: -1, beats: 3, beatType: 4, tempo: 132, level: 2, tags: ['piano'], genre: 'originales', harmony: 'F|Am|Bb|C7|Dm|Am|C7|F|Dm|Dm|Bb|F|Gm|F|C7|F',
+    notes: 'C5h A4q | E5h C5q | D5q C5 Bb4 | G4h. | A4h F4q | C5h A4q | Bb4q D5 E5 | F5h. | F5h E5q | D5h A4q | Bb4q C5 D5 | C5h. | D5q C5 Bb4 | A4h C5q | Bb4q G4 E4 | F4h. |',
+    left: 'F3q [A3 C4] [A3 C4] | A3 [C4 E4] [C4 E4] | Bb2 [F3 D4] [F3 D4] | C3 [E3 Bb3] [E3 Bb3] | D3 [F3 A3] [F3 A3] | A2 [E3 C4] [E3 C4] | C3 [E3 Bb3] [E3 Bb3] | F3 [A3 C4] [A3 C4] | D3 [F3 A3] [F3 A3] | D3 [F3 A3] [F3 A3] | Bb2 [D3 F3] [D3 F3] | F3 [A3 C4] [A3 C4] | G2 [D3 Bb3] [D3 Bb3] | F2 [C3 A3] [C3 A3] | C3 [E3 Bb3] [E3 Bb3] | F2h. |' },
+  { id: 'cuenta', title: 'Cuenta regresiva', composer: 'Cuerdas Novatas, aire de suspenso', fifths: 0, mode: 'menor', beats: 4, beatType: 4, tempo: 104, level: 2, tags: ['violin'], genre: 'originales', harmony: 'Am|F|C|G|Am|F|C|G|Am|F|Am|G|Am|F|G|Am',
+    notes: 'A4e E4 C5 E4 A4 E4 C5 E4 | A4 F4 C5 F4 A4 F4 C5 F4 | G4 E4 C5 E4 G4 E4 C5 E4 | G4 D4 B4 D4 G4 D4 B4 D4 | A4 E4 C5 E4 A4 E4 C5 E4 | A4 F4 C5 F4 A4 F4 C5 F4 | G4 E4 C5 E4 G4 E4 C5 E4 | G4 D4 B4 D4 G4 D4 B4 D4 | E5h C5 | F5 C5 | E5q. D5e C5q E5 | D5h. B4q | E5q. D5e C5h | F5q. E5e C5h | B4q. C5e D5h | A4w |' },
+  { id: 'nivel-uno', title: 'Nivel uno', composer: 'Cuerdas Novatas, aire de consola antigua', fifths: 0, beats: 4, beatType: 4, tempo: 144, level: 2, tags: ['violin', 'guitarra'], genre: 'originales', harmony: 'C|G|C|G|C|F|G|C',
+    notes: 'C5e r G4 r E5 r C5 r | D5 D5 B4 G4 D5q r | E5e F5 G5 E5 C5q G4 | A4e B4 C5 D5 G4q r | C5e r G4 r E5 r C5 r | F5 E5 D5 C5 A4q C5 | B4e C5 D5 B4 G4q D5 | C5q G4e G4 C5h |' },
+  { id: 'fanfarria', title: 'Fanfarria de los novatos', composer: 'Cuerdas Novatas, aire de aventura espacial', fifths: 1, beats: 4, beatType: 4, tempo: 108, level: 2, tags: ['violin'], genre: 'originales', harmony: 'G|G|G C|G|C|G|D|G',
+    notes: 'D4q G4e. G4s G4q B4 | D5h. B4e C5 | D5q B4 E5 C5 | D5w | G5q. F#5e E5q C5 | D5q B4 G4 B4 | A4q C5 B4 F#4 | G4w |' },
+  { id: 'avenida', title: 'Avenida sin nombre', composer: 'Cuerdas Novatas, aire de rock en español', fifths: 1, mode: 'menor', beats: 4, beatType: 4, tempo: 118, level: 2, tags: ['guitarra', 'violin'], genre: 'originales', harmony: 'Em|C|G|D|Em|C|G|D|Em|C|G|D|Em|C|D|Em',
+    notes: 'E5q. D5e B4q G4 | C5q. B4e G4h | B4q. A4e G4q B4 | A4h. re B4 | E5q. D5e B4q G4 | C5q D5 E5h | D5q. B4e G4q A4 | F#4h. rq | G5q. F#5e E5q B4 | E5q. D5e C5h | D5q. C5e B4q G4 | A4h F#4 | G5q. F#5e E5q B4 | C5q D5 E5 G5 | F#5q. E5e D5q B4 | E5w |' },
 ];
+/** Partituras en archivo, preparadas con tools/repertorio.mjs. */
+export const SCORES = scores as { id: string; title: string; composer: string; genre: Genre; level: Level; fifths: number; mode: Mode }[];
+const OF: Record<string, Genre> = { estrellita: 'infantil', corderito: 'infantil', luna: 'infantil', martinillo: 'infantil', hanschen: 'infantil', susanna: 'folk', cascabeles: 'navidad', marinero: 'folk', gracia: 'folk', verdes: 'folk', 'arpegio-do': 'estudio', andaluza: 'estudio', 'sol-naciente': 'folk', 'alegria-piano': 'piano', 'minueto-piano': 'piano' };
+export const genreOf = (s: Song): Genre => s.genre ?? OF[s.id] ?? 'clasica';
+export const GENRES: [Genre, string][] = [['infantil', 'Para empezar'], ['clasica', 'Clásica'], ['piano', 'Piano clásico'], ['cine', 'Cine y videojuegos'], ['folk', 'Folclor'], ['latina', 'Latina'], ['jazz', 'Jazz y blues'], ['italia', 'Italiana'], ['navidad', 'Navidad'], ['originales', 'Originales'], ['estudio', 'Estudios']];

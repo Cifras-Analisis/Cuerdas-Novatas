@@ -32,7 +32,8 @@ function readers(): number {
   return Math.max(1, Math.min(mem >= 8 ? 4 : mem >= 4 ? 2 : 1, cores - 1));
 }
 
-export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, count = readers(), /** fuerza la variante para navegadores antiguos */ strict = false): OmrJob {
+export interface OmrOptions { /** MusicXML de la hoja anterior, si esta la continúa */ previous?: string; readers?: number; /** fuerza la variante para navegadores antiguos */ strict?: boolean }
+export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, { previous, readers: count = readers(), strict = false }: OmrOptions = {}): OmrJob {
   const all: Client[] = [];
   const base = new URL('omr/', document.baseURI).href;
   const open = () => { const c = new Client(); all.push(c); return c; };
@@ -70,7 +71,7 @@ export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, cou
       onProgress({ step: 'leyendo', done: ++done, total: staffs });
     });
     onProgress({ step: 'uniendo', done: 1, total: 1 });
-    return page.call('xml');
+    return page.call('xml', previous);
   };
   const result = run().catch((e: Error) => {
     if (/No staffs|staff/i.test(e.message)) throw new Error('No encontré pentagramas en la foto. Acércate más, con buena luz y la hoja derecha.');

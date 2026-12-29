@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -48,7 +49,7 @@ public class MainActivity extends Activity {
     private static final int MIN_WEBVIEW = 111;
     private static final Map<String, String> TYPES = new HashMap<>();
     static {
-        TYPES.put("html", "text/html"); TYPES.put("js", "text/javascript"); TYPES.put("css", "text/css"); TYPES.put("json", "application/json");
+        TYPES.put("html", "text/html"); TYPES.put("js", "text/javascript"); TYPES.put("mjs", "text/javascript"); TYPES.put("css", "text/css"); TYPES.put("json", "application/json");
         TYPES.put("svg", "image/svg+xml"); TYPES.put("png", "image/png"); TYPES.put("wasm", "application/wasm"); TYPES.put("mp3", "audio/mpeg"); TYPES.put("woff2", "font/woff2");
     }
 
@@ -158,9 +159,14 @@ public class MainActivity extends Activity {
                     startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, PhotoProvider.PHOTO)
                         .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION), PICK);
                 } else {
-                    // MusicXML y MXL no tienen un tipo conocido en Android: se muestran todos los archivos
-                    boolean image = p.getAcceptTypes().length > 0 && p.getAcceptTypes()[0].startsWith("image/");
-                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(image ? "image/*" : "*/*"), PICK);
+                    // MusicXML y MXL no tienen un tipo conocido en Android: si se piden por extensión se muestran todos los archivos
+                    String[] types = p.getAcceptTypes();
+                    boolean known = types.length > 0;
+                    for (String t : types) known &= t.indexOf('/') > 0;
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(known && types.length == 1 ? types[0] : "*/*");
+                    if (known && types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    startActivityForResult(i, PICK);
                 }
             } catch (ActivityNotFoundException e) {
                 picking = null;
@@ -179,9 +185,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         if (code == PICK && picking != null) {
-            Uri u = null;
-            if (result == RESULT_OK) u = data != null && data.getData() != null ? data.getData() : PhotoProvider.file(this).length() > 0 ? PhotoProvider.PHOTO : null;
-            picking.onReceiveValue(u == null ? null : new Uri[] {u});
+            Uri[] all = null;
+            ClipData many = data == null ? null : data.getClipData();
+            if (result != RESULT_OK) all = null;
+            else if (many != null && many.getItemCount() > 0) {
+                all = new Uri[many.getItemCount()];
+                for (int i = 0; i < all.length; i++) all[i] = many.getItemAt(i).getUri();
+            } else if (data != null && data.getData() != null) all = new Uri[] {data.getData()};
+            else if (PhotoProvider.file(this).length() > 0) all = new Uri[] {PhotoProvider.PHOTO};
+            picking.onReceiveValue(all);
             picking = null;
         }
         if (code == SAVE && saving != null) {

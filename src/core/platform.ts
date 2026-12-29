@@ -15,17 +15,18 @@ export async function saveFile(name: string, data: Blob) {
   a.href = URL.createObjectURL(data); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);
 }
-export function pickFile(accept: string, camera = false): Promise<File | null> {
+export function pickFiles(accept: string, { camera = false, multiple = true } = {}): Promise<File[]> {
   return new Promise((ok) => {
     const i = document.createElement('input');
-    i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
+    i.type = 'file'; i.accept = accept; i.multiple = multiple; if (camera) i.setAttribute('capture', 'environment');
     i.style.display = 'none'; document.body.append(i);
-    const end = (f: File | null) => { i.remove(); ok(f); };
-    i.onchange = () => end(i.files?.[0] ?? null);
-    i.oncancel = () => end(null);
+    const end = (f: File[]) => { i.remove(); ok(f); };
+    i.onchange = () => end([...(i.files ?? [])]);
+    i.oncancel = () => end([]);
     i.click();
   });
 }
+export const pickFile = async (accept: string): Promise<File | null> => (await pickFiles(accept, { multiple: false }))[0] ?? null;
 let lock: WakeLockSentinel | null = null;
 /** Evita que se apague la pantalla mientras se toca. */
 export async function keepAwake(on: boolean) {

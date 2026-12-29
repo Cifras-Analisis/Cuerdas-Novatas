@@ -8,12 +8,12 @@ export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; echo: boolean; micId: string; gate: number;
   dot: 'traste' | 'dedo' | 'nota'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
-  onboarded: boolean; name: string;
+  onboarded: boolean; name: string; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
   instrument: 'violin', theme: 'auto', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
   latency: 60, echo: false, micId: '', gate: 0.006, dot: 'traste', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
-  onboarded: false, name: '',
+  onboarded: false, name: '', voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio */ } };
@@ -51,8 +51,9 @@ export const finishLesson = (id: string) => { progress.value = { ...progress.val
 // ───── Biblioteca (IndexedDB) ─────
 export interface Piece {
   id: string; title: string; composer: string; xml: string; source: 'foto' | 'archivo' | 'internet' | 'copia' | 'nueva'; added: number;
-  fingers?: Record<string, Finger>; octave?: number; photo?: Blob; /** aún no se ha revisado lo leído de la foto */ review?: boolean;
+  fingers?: Record<string, Finger>; octave?: number; /** una imagen por hoja */ photos?: Blob[]; /** foto única de las versiones anteriores */ photo?: Blob; /** aún no se ha revisado lo leído de la foto */ review?: boolean;
 }
+export const photosOf = (p: Piece): Blob[] => p.photos ?? (p.photo ? [p.photo] : []);
 let dbp: Promise<IDBDatabase> | null = null;
 const db = () => (dbp ??= new Promise((ok, no) => {
   const r = indexedDB.open('cuerdas-novatas', 1);

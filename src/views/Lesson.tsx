@@ -4,8 +4,11 @@ import { FIGURES } from '../components/Figures';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Fingerboard, FingerLegend } from '../components/Fingerboard';
 import { ChordCheck, LongNote, NoteCheck } from '../components/Listen';
+import { FindTonic, Harmonize, Jam, KeyChords } from '../components/Accompany';
+import { KeyFit, KeyResult } from '../components/KeyFit';
 import { MiniScore } from '../components/MiniScore';
 import { Strum } from '../components/Strum';
+import { RangeFinder } from '../components/Voice';
 import { Head, Icon } from '../components/ui';
 import { ALL, type Step } from '../content/lessons';
 import { SONGS } from '../content/songs';
@@ -20,7 +23,7 @@ import { Tuner } from './Tuner';
 
 /** Texto con **negrita** y {notas} según el sistema de nombres elegido. */
 export function rich(t: string): ComponentChildren {
-  return t.split(/(\*\*[^*]+\*\*|\{[A-G][#b]?\d\})/g).filter(Boolean).map((p) => p.startsWith('**') ? <strong>{p.slice(2, -2)}</strong> : p.startsWith('{') ? nameOf(parsePitch(p.slice(1, -1)), { system: settings.value.names }) : p);
+  return t.split(/(\*\*[^*]+\*\*|\{[A-G][#b]?\d!?\})/g).filter(Boolean).map((p) => p.startsWith('**') ? <strong>{p.slice(2, -2)}</strong> : p.startsWith('{') ? nameOf(parsePitch(p.slice(1, -1).replace('!', '')), { system: settings.value.names, octave: p.includes('!') }) : p);
 }
 const Body = ({ text }: { text: string }) => <div class="body">{text.split('\n\n').map((b) => { const l = b.split('\n'); return l[0].startsWith('- ') ? <ul>{l.map((x) => <li>{rich(x.slice(2))}</li>)}</ul> : <p>{rich(b)}</p>; })}</div>;
 const full = (d: Partial<SongDef> & { notes: string }, id = 'm'): SongDef => ({ id, title: '', fifths: 0, beats: 4, beatType: 4, tempo: 84, ...d });
@@ -38,7 +41,7 @@ function Runner({ course, lesson, next }: (typeof ALL)[number] & { next: string 
   useEffect(() => () => addTime('lecciones', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   useEffect(() => { saved[lesson.id] = end ? 0 : n; scrollTo(0, 0); if (end) finishLesson(lesson.id); }, [n]);
   const go = (k: number) => setN(Math.max(0, Math.min(lesson.steps.length, k)));
-  const s = lesson.steps[n], checks = s && ['tocar', 'larga', 'acorde', 'pregunta'].includes(s.t), pass = !checks || ok.has(n);
+  const s = lesson.steps[n], checks = s && ['tocar', 'larga', 'acorde', 'pregunta', 'tonica', 'armoniza'].includes(s.t), pass = !checks || ok.has(n);
   return <div class="view"><div class="lesson">
     <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label="Volver a las lecciones"><Icon n="atras" /></a><div class="grow"><span class="sm dim">{course.title}</span><div><b>{rich(lesson.title)}</b></div></div><span class="sm dim num">{Math.min(n + 1, lesson.steps.length)} de {lesson.steps.length}</span></div>
     <div class="steps">{lesson.steps.map((_, k) => <i class={k < n ? 'done' : k === n ? 'cur' : ''} />)}</div>
@@ -49,6 +52,7 @@ function Runner({ course, lesson, next }: (typeof ALL)[number] & { next: string 
   </div></div>;
 }
 
+function Transposer({ text, pattern, bpm }: { text: string; pattern: string; bpm: number }) { const [n, setN] = useState(0); return <div class="card"><KeyResult text={text} semis={n} onSemis={setN} pattern={pattern} bpm={bpm} copy={false} /></div>; }
 function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string; solved: boolean; onDone: () => void; lesson: string }) {
   const ins = instrument(id), [pick, setPick] = useState<number | null>(null), [ticks, setTicks] = useState<Set<number>>(new Set()), v = settings.value;
   const chords = useMemo(() => ('chords' in s ? (s.chords ?? []).map((name) => { const c = parseChord(name); return { name, shape: shapes(ins, c.root, c.chord)[0] }; }) : []), [s]);
@@ -70,6 +74,13 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
     {song && <div class="card stack"><MiniScore def={{ ...song, notes: song.notes.split('|').slice(0, 4).join('|') + '|', left: undefined }} scale={40} /><div class="row"><button class="btn main" onClick={() => { if (v.instrument !== id) set({ instrument: id }); location.hash = `#/practicar/incluida:${song.id}`; }}><Icon n="play" />Tocar {song.title}</button></div></div>}
     {s.t === 'acorde' && <ChordCheck ins={ins} chords={chords} onDone={onDone} />}
     {s.t === 'rasgueo' && <Strum ins={ins} chords={chords} pattern={s.pattern} bpm={s.bpm} />}
+    {s.t === 'familia' && <KeyChords ins={ins} start={s.key} />}
+    {s.t === 'tonica' && <FindTonic ins={ins} need={s.need} onDone={onDone} />}
+    {s.t === 'armoniza' && <Harmonize ins={ins} song={SONGS.find((x) => x.id === s.song)!} options={s.options} solution={s.solution} onDone={onDone} />}
+    {s.t === 'improvisa' && <Jam ins={ins} chords={s.base} root={s.root} scale={s.scale} frets={s.frets} pattern={s.pattern} bpm={s.bpm} bars={s.bars} />}
+    {s.t === 'voz' && <div class="card"><RangeFinder value={v.voices[0] ?? null} onChange={(x) => { set({ voices: v.voices.length ? v.voices.map((y, i) => (i ? y : { ...y, ...x })) : [{ name: 'Mi voz', ...x }] }); onDone(); }} /></div>}
+    {s.t === 'transporta' && <Transposer text={s.song} pattern={s.pattern} bpm={s.bpm} />}
+    {s.t === 'tono' && <KeyFit fixedText song={{ text: s.song, span: { lo: s.span[0], hi: s.span[1] }, pattern: s.pattern, bpm: s.bpm }} />}
     {s.t === 'afinar' && <div class="embed"><Tuner /></div>}
     {s.t === 'texto' && lesson === 'v7' && s.title === 'Las cintas guía' && <div class="card"><Fingerboard ins={ins} frets={7} fifths={2} marks={[1, 2, 3, 4].map((f) => ({ string: 1, fret: [0, 2, 4, 5, 7][f], finger: f, kind: 'escala' as const }))} /></div>}
     {solved && s.t !== 'pregunta' && <p class="ok"><b>Paso completado.</b></p>}

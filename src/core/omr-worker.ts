@@ -17,7 +17,7 @@ const api = {
   async analyse() { return (await omr!).analyse(); },
   async staff(i: number) { return (await omr!).staff(i); },
   async setStaff(i: number, d: Uint8Array) { (await omr!).setStaff(i, d); },
-  async xml() { return (await omr!).xml(); },
+  async xml(previous?: string) { const o = await omr!; if (previous) o.follow(previous); return o.xml(); },
   async end() { (await omr!).end(); },
   async dropSegmentation() { (await omr!).dropSegmentation(); },
   async readTile(d: Uint8Array) { return (await omr!).readTile(d); },

@@ -6,13 +6,16 @@ import { listen } from '../core/mic';
 import { openLink, pickFile, saveFile } from '../core/platform';
 import { library, progress, refreshLibrary, savePiece, set, settings, today, type Piece, type Progress, type Settings } from '../core/store';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const REPO = 'Cifras-Analisis/Cuerdas-Novatas';
 const CREDITS: [string, string, string][] = [
   ['homr', 'Uses homr, licensed under AGPL-3.0. Lectura de partituras desde fotos.', 'https://github.com/liebharc/homr'],
   ['Modelos de homr', 'homr model weights by the homr contributors, licensed under CC BY-SA 4.0.', 'https://github.com/liebharc/homr'],
   ['homr-rs', 'Versión en Rust de homr, AGPL-3.0, con cambios propios.', 'https://github.com/pzfreo/homr-rs'],
   ['Verovio', 'Dibuja las partituras. LGPL-3.0.', 'https://www.verovio.org'],
+  ['PDF.js', 'Abre los PDF. Mozilla, Apache-2.0.', 'https://github.com/mozilla/pdf.js'],
+  ['MuseTrainer Library', 'Transcripciones de piano clásico de dominio público.', 'https://github.com/musetrainer/library'],
+  ['OpenEWLD', 'Melodías con acordes de dominio público, recopiladas por Federico Simonetta. MIT.', 'https://github.com/00sapo/OpenEWLD'],
   ['FluidR3 GM', 'Sonidos de los instrumentos, de Frank Wen. CC BY 3.0.', 'https://github.com/gleitz/midi-js-soundfonts'],
   ['Bodoni Moda y Albert Sans', 'Tipografías, SIL Open Font License.', 'https://fontsource.org'],
 ];
@@ -33,7 +36,7 @@ export function SettingsView() {
   async function calibrate() { setBusy(true); setTesting(false); try { const ms = await measureLatency(); set({ latency: ms }); toast(`Listo: ${ms} milisegundos de retardo.`); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } }
   async function backup() {
     await refreshLibrary();
-    const pieces = library.value.map(({ photo: _, ...p }) => p);
+    const pieces = library.value.map(({ photo: _, photos: _f, ...p }) => p);
     await saveFile(`cuerdas-novatas-${today()}.json`, new Blob([JSON.stringify({ app: 'cuerdas-novatas', settings: s, progress: progress.value, pieces })], { type: 'application/json' }));
     toast('Copia guardada. Las fotos y grabaciones no se incluyen.');
   }

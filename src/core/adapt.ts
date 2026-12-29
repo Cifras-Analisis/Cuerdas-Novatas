@@ -8,7 +8,8 @@ export function bestShift(s: Score, ins: Instrument): number {
   const explicit = s.doc.querySelector('clef-octave-change, transpose') !== null;
   const base = explicit ? 0 : ins.transpose;
   const out = (d: number) => s.notes.filter((n) => n.staff === 1 && (n.midi + d < ins.range[0] || n.midi + d > ins.range[1])).length;
-  const high = (d: number) => (s.notes.reduce((a, n) => a + n.midi + d, 0) / Math.max(1, s.notes.length) > ins.range[0] + (ins.range[1] - ins.range[0]) * 0.62 ? 0.5 : 0);
+  // al piano le caben todas: no se baja una pieza solo porque sea aguda
+  const high = (d: number) => (ins.family !== 'teclado' && s.notes.reduce((a, n) => a + n.midi + d, 0) / Math.max(1, s.notes.length) > ins.range[0] + (ins.range[1] - ins.range[0]) * 0.62 ? 0.5 : 0);
   return [base, base - 12, base + 12, base - 24, base + 24].map((d) => ({ d, c: out(d) + high(d) })).reduce((a, b) => (b.c < a.c ? b : a)).d;
 }
 

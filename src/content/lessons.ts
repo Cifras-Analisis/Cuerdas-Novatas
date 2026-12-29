@@ -13,6 +13,16 @@ export type Step = { title?: string; text?: string } & (
   | { t: 'acorde'; chords: string[] }
   | { t: 'rasgueo'; chords: string[]; pattern: string; bpm: number }
   | { t: 'afinar' }
+  /** acordes de una tonalidad y series habituales */
+  | { t: 'familia'; key: string }
+  | { t: 'tonica'; need: number }
+  | { t: 'armoniza'; song: string; options: string[]; solution: string[] }
+  | { t: 'improvisa'; base: string; root: string; scale: string; frets: [number, number]; pattern: string; bpm: number; bars?: number }
+  | { t: 'voz' }
+  /** cambiar de tono unos acordes, sin medir la voz */
+  | { t: 'transporta'; song: string; pattern: string; bpm: number }
+  /** herramienta completa: voz, canción y tono recomendado */
+  | { t: 'tono'; song: string; span: [number, number]; pattern: string; bpm: number }
 );
 export interface LessonDef { id: string; title: string; goal: string; steps: Step[] }
 export interface Unit { title: string; lessons: LessonDef[] }
@@ -243,7 +253,89 @@ const guitarra: Course = {
       { id: 'g26', title: 'Romance', goal: 'Cantar con el anular mientras los demás acompañan.', steps: [
         { t: 'texto', title: 'La melodía va arriba', text: 'El anular lleva la melodía en la primera cuerda y debe sonar más fuerte que el índice y el medio. Toca primero solo las notas del anular. Luego suma el acompañamiento muy suave.' },
         { t: 'cancion', title: 'Romance', song: 'romance' },
-        { t: 'texto', title: 'Una rutina de 20 minutos', text: '- **2 minutos**: afinar y calentar con la escala de {C4}.\n- **5 minutos**: cambios de acorde con metrónomo.\n- **8 minutos**: tu canción, por partes.\n- **3 minutos**: oído.\n- **2 minutos**: improvisa o toca algo que ya te salga.' } ] } ] } ] };
+        { t: 'texto', title: 'Una rutina de 20 minutos', text: '- **2 minutos**: afinar y calentar con la escala de {C4}.\n- **5 minutos**: cambios de acorde con metrónomo.\n- **8 minutos**: tu canción, por partes.\n- **3 minutos**: oído.\n- **2 minutos**: improvisa o toca algo que ya te salga.' } ] } ] },
+    { title: 'Acompañar improvisando', lessons: [
+      { id: 'g27', title: 'La familia de acordes', goal: 'Saber qué acordes van juntos en una canción.', steps: [
+        { t: 'texto', title: 'Cada tono tiene su familia', text: 'Una canción casi nunca usa acordes al azar. Se queda en una **tonalidad**, y cada tonalidad tiene siete acordes propios.\n\nSe numeran con romanos: mayúscula si el acorde es mayor, minúscula si es menor. En G mayor, el **I** es G, el **IV** es C y el **V** es D. Si conoces la familia, ya no adivinas entre veinticuatro acordes: eliges entre seis.' },
+        { t: 'familia', title: 'Óyelos en su sitio', text: 'El I suena a llegada. El V pide volver. El IV se aleja un poco. Los menores, ii, iii y vi, dan un color más triste.', key: 'G' },
+        { t: 'pregunta', q: 'Una canción empieza y termina en C, y también usa F. ¿Qué acorde es el más probable después?', options: ['G', 'F#', 'Bm', 'E'], ok: 0, why: 'C es el I y F es el IV. El V de C es G: los tres juntos forman la base de la mayoría de las canciones.' },
+        { t: 'familia', title: 'Ahora en menor', text: 'En los tonos menores el V suele tocarse mayor, como el E en la menor, porque empuja con más fuerza hacia el i.', key: 'Am' },
+        { t: 'pregunta', q: 'En D mayor, ¿cuáles son I, IV y V?', options: ['D, G y A', 'D, F y A', 'D, E y G'], ok: 0, why: 'Cuenta sobre la escala: {D4} es 1, {G4} es 4 y {A4} es 5.' } ] },
+      { id: 'g28', title: 'Encuentra el tono de oído', goal: 'Descubrir en qué nota descansa una canción.', steps: [
+        { t: 'texto', title: 'Busca la casa', text: 'Toda canción tiene una nota donde podría terminar. Es la **tónica** y le da nombre al tono.\n\nPara hallarla, canta un poco, para de golpe y tararea la nota que tu voz quiere para cerrar. Luego búscala en la sexta cuerda, traste por traste. Cuando la encuentres, ya sabes dónde está el acorde principal.' },
+        { t: 'tonica', title: 'Practica con tres canciones', text: 'Cada vez suena en un tono distinto. Puedes tocar el dibujo o responder con tu guitarra.', need: 3 },
+        { t: 'texto', title: '¿Mayor o menor?', text: 'Con la tónica ya encontrada, toca sobre ella el acorde mayor y después el menor mientras tarareas. Uno de los dos choca enseguida.\n\nSi dudas, fíjate en el **primer** y el **último** acorde de la canción. Uno de los dos casi siempre es el principal.' },
+        { t: 'pregunta', q: 'Tarareas el final y coincide con el traste 3 de la sexta cuerda. ¿En qué tono está?', options: ['En G', 'En E', 'En C', 'En D'], ok: 0, why: 'La sexta al aire es {E2}. En el traste 3 suena {G2}.' } ] },
+      { id: 'g29', title: 'Cuándo cambiar de acorde', goal: 'Poner acordes a una melodía sin partitura.', steps: [
+        { t: 'texto', title: 'La melodía avisa', text: '- El cambio cae casi siempre en el **primer tiempo** del compás.\n- Lo normal es un acorde por compás, o uno cada dos.\n- Mira la nota larga o la del primer tiempo: el acorde debe tenerla.\n\nSi un acorde choca, no pares. Prueba con otro de la familia, empezando por I, IV y V.' },
+        { t: 'armoniza', title: 'Dos acordes', text: 'Pon un acorde en cada compás. Aquí bastan el I y el V.', song: 'corderito', options: ['D', 'A7'], solution: ['D', 'D', 'A7', 'D', 'D', 'D', 'A7', 'D'] },
+        { t: 'armoniza', title: 'Tres acordes', text: 'Ahora entra el IV. Escucha dónde la melodía sube a {G4}.', song: 'cascabeles', options: ['D', 'G', 'A7'], solution: ['D', 'D', 'D', 'D', 'G', 'D', 'A7', 'A7'] },
+        { t: 'pregunta', q: 'La melodía se queda en {B4} todo el compás y estás en G mayor. ¿Qué acorde NO sirve?', options: ['G', 'Em', 'D'], ok: 2, why: 'G y Em tienen {B4}. D tiene {D4}, {F#4} y {A4}: con {B4} queda flotando.' } ] },
+      { id: 'g30', title: 'El ritmo que pide la canción', goal: 'Elegir un patrón según el compás y el carácter.', steps: [
+        { t: 'texto', title: 'Primero cuenta', text: 'Marca el pulso con el pie y busca el golpe más fuerte. Si vuelve cada cuatro, es 4/4. Si vuelve cada tres, es un vals.\n\nDespués decide cuántos golpes caben. Una balada pide aire. Un rock pide corcheas seguidas. **Empieza siempre con menos**: un golpe por acorde ya acompaña.' },
+        { t: 'rasgueo', title: 'Balada', text: 'Deja sonar el primer golpe y rellena al final.', chords: ['C', 'G', 'Am', 'F'], pattern: 'D---D-DU', bpm: 66 },
+        { t: 'rasgueo', title: 'Rock directo', text: 'Todo hacia abajo, con la palma cerca del puente para que no retumbe.', chords: ['Em', 'G', 'D', 'A'], pattern: 'DDDDDDDD', bpm: 112 },
+        { t: 'rasgueo', title: 'Vals', chords: ['G', 'C', 'D', 'G'], pattern: 'B-d-d-', bpm: 104 },
+        { t: 'rasgueo', title: 'Ranchera y corrido', text: 'El bajo salta entre dos cuerdas y los dedos responden.', chords: ['G', 'G', 'D7', 'G'], pattern: 'B-d-b-d-', bpm: 108 },
+        { t: 'rasgueo', title: 'Cumbia', chords: ['Am', 'Am', 'E7', 'Am'], pattern: 'B-dUb-dU', bpm: 92 },
+        { t: 'pregunta', q: 'No conoces la canción y ya empezó. ¿Qué haces con la mano derecha?', options: ['Un golpe suave al comienzo de cada compás', 'El patrón más completo que sepas', 'Esperar al coro'], ok: 0, why: 'Con un golpe por compás oyes la canción, encuentras los cambios y no estorbas. El patrón llega después.' } ] },
+      { id: 'g31', title: 'Pasos de bajo', goal: 'Unir dos acordes caminando por las cuerdas graves.', steps: [
+        { t: 'texto', title: 'El bajo te lleva', text: 'En vez de saltar de un acorde a otro, camina por la escala. De G a C hay dos notas de paso: {A2} y {B2}. Se tocan en los últimos tiempos del compás y el acorde nuevo cae justo en el uno.' },
+        { t: 'tocar', title: 'De G a C y de vuelta', notes: 'G2 A2 B2 C3 B2 A2 G2', fifths: 1 },
+        { t: 'ejercicio', title: 'Con acordes', def: { title: 'Caminar entre G, C y D', fifths: 1, tempo: 76, octaveDown: true, notes: 'G3q [G4 B4 G5] A3 B3 | C4 [G4 C5 E5] B3 A3 | G3 [G4 B4 G5] B3 C#4 | D4 [A4 D5 F#5] C4 A3 | G3 [G4 B4 G5] A3 B3 | C4 [G4 C5 E5] C4 C#4 | D4 [A4 D5 F#5] D4 F#3 | G3h [G4 B4 G5]h |' } },
+        { t: 'texto', title: 'Úsalo poco', text: 'Un paso de bajo al final de cada frase avisa que viene algo nuevo. Si lo haces en todos los compases, deja de avisar.' } ] },
+      { id: 'g32', title: 'Adornar sin cambiar de acorde', goal: 'Dar movimiento con los dedos que quedan libres.', steps: [
+        { t: 'texto', title: 'Mueve un solo dedo', text: 'En D, pon el meñique en el traste 3 de la primera cuerda: es **Dsus4**. Quita el dedo 2 y deja la primera al aire: es **Dsus2**. El acorde sigue siendo D, pero respira.\n\nCon A pasa lo mismo en la segunda cuerda. En C, deja el meñique en el traste 3 de la segunda y tienes **Cadd9**, que además queda a un paso de G.' },
+        { t: 'rasgueo', title: 'Sobre D', chords: ['D', 'Dsus4', 'D', 'Dsus2'], pattern: 'D-DU-UDU', bpm: 84 },
+        { t: 'rasgueo', title: 'Sobre A', chords: ['A', 'Asus4', 'A', 'Asus2'], pattern: 'D-DU-UDU', bpm: 84 },
+        { t: 'rasgueo', title: 'Dentro de una canción', text: 'La misma serie de siempre, con más color.', chords: ['G', 'Dsus4', 'Em', 'Cadd9'], pattern: 'D-DU-UDU', bpm: 80 },
+        { t: 'pregunta', q: '¿Cuándo conviene un acorde sus4?', options: ['Cuando el mismo acorde dura varios compases', 'En todos los acordes de la canción', 'Solo al final'], ok: 0, why: 'Rellena una espera larga y vuelve al acorde normal. Si el cantante sostiene la tercera, evítalo ahí porque choca.' } ] },
+      { id: 'g33', title: 'Frases entre acordes', goal: 'Improvisar respuestas cortas cuando la voz calla.', steps: [
+        { t: 'texto', title: 'Pregunta y respuesta', text: 'La voz canta una frase y descansa. Ese hueco es tuyo: tres o cuatro notas bastan.\n\nLa **pentatónica menor** tiene cinco notas y casi nunca choca. En Em sale entera entre las cuerdas al aire y el traste 3.' },
+        { t: 'tocar', title: 'La escala en la primera posición', notes: 'E2 G2 A2 B2 D3 E3 G3 A3 B3 D4 E4 G4', fifths: 1 },
+        { t: 'improvisa', title: 'Sobre una base suave', text: 'Toca pocas notas y termina en una verde. Primero dos compases escuchando y dos tocando.', base: 'Em C G D', root: 'E', scale: 'pentamenor', frets: [0, 3], pattern: 'D---D-DU', bpm: 72 },
+        { t: 'texto', title: 'La misma mano, otro tono', text: 'La forma se mueve completa. Con el dedo 1 en el traste 5 de la sexta cuerda estás en Am. En el 3, en Gm. En el 8, en Cm.\n\nSi la canción es mayor, usa la pentatónica de su relativo menor: para C, la de Am. Para G, la de Em.' },
+        { t: 'improvisa', title: 'En el traste 5', text: 'Un dedo por traste: índice en el 5, anular en el 7, meñique en el 8.', base: 'Am F C G', root: 'A', scale: 'pentamenor', frets: [5, 8], pattern: 'D-DU-UDU', bpm: 84 } ] },
+      { id: 'g34', title: 'Estrofa, coro y silencio', goal: 'Hacer crecer una canción con los mismos acordes.', steps: [
+        { t: 'texto', title: 'Una canción es un dibujo', text: '- **Entrada**: la serie de acordes del coro, una vez.\n- **Estrofa**: pocos golpes, solo bajo y acorde.\n- **Antes del coro**: más corcheas, cada vez más fuerte.\n- **Coro**: rasgueo completo, seis cuerdas.\n- **Final**: baja la velocidad y deja sonar el I.\n\nCallar también es acompañar. Un compás sin guitarra antes del coro lo hace sonar el doble de grande.' },
+        { t: 'rasgueo', title: 'Estrofa', chords: ['G', 'D', 'Em', 'C'], pattern: 'B---d---', bpm: 80 },
+        { t: 'rasgueo', title: 'Subida', chords: ['Em', 'C', 'Em', 'D'], pattern: 'B-dUdUdU', bpm: 80 },
+        { t: 'rasgueo', title: 'Coro', chords: ['G', 'D', 'Em', 'C'], pattern: 'DUDUDUDU', bpm: 80 },
+        { t: 'lista', title: 'Prueba con una canción tuya', items: ['La estrofa y el coro suenan distintos aunque los acordes sean iguales.', 'La voz se entiende siempre por encima de la guitarra.', 'Hay por lo menos un silencio.', 'El final está decidido antes de empezar.'] } ] },
+      { id: 'g35', title: 'Acompaña una canción que no conoces', goal: 'Seguir un método para no quedarte quieto.', steps: [
+        { t: 'lista', title: 'El método, en orden', text: 'Ponla a sonar y marca cada paso.', items: ['Marco el pulso y sé si va en 3 o en 4.', 'Encontré la tónica en la sexta cuerda.', 'Probé el acorde mayor y el menor: ya sé cuál es.', 'Escribí la familia: I, IV, V y vi.', 'Doy un golpe por compás y oigo dónde cambia.', 'Anoté la serie de la estrofa y la del coro.', 'Elegí un patrón sencillo y toqué la canción entera sin parar.'] },
+        { t: 'armoniza', title: 'Hazlo con esta', text: 'Escucha solo la melodía una vez y pon los acordes.', song: 'alegria', options: ['D', 'G', 'A7'], solution: ['D', 'A7', 'D', 'A7', 'D', 'A7', 'D', 'D'] },
+        { t: 'improvisa', title: 'Y ahora suelto', text: 'Cuatro acordes de D mayor. Rasguea con la base, quítale los acordes y sostén tú la canción.', base: 'D Bm G A', root: 'B', scale: 'pentamenor', frets: [0, 4], pattern: 'D-DU-UDU', bpm: 88 },
+        { t: 'texto', title: 'Si te pierdes', text: 'Vuelve al I y espera a que la voz empiece otra frase. Nadie nota un acorde repetido. Todos notan una guitarra que se detiene.\n\nEn **Tocar**, pestaña **Acordes**, hay canciones conocidas con su serie de acordes para practicar esto.' } ] } ] },
+    { title: 'El tono según la voz', lessons: [
+      { id: 'g36', title: 'Mide una voz', goal: 'Saber hasta dónde llega cómoda, abajo y arriba.', steps: [
+        { t: 'texto', title: 'Cómoda, no máxima', text: 'Cada voz tiene un tramo donde suena bien sin esfuerzo. Ese es el que importa, no la nota más alta que alcanzas un día bueno.\n\nCanta una «a» en una nota fácil. Baja poco a poco y detente cuando se vuelva aire. Sube igual y detente **antes** de apretar la garganta.' },
+        { t: 'voz', title: 'Tu tramo cómodo', text: 'Sostén cada nota cerca de un segundo para que cuente. Queda guardado para la herramienta del tono.' },
+        { t: 'texto', title: 'Voces de referencia', text: 'Cada persona es distinta, pero sirve como punto de partida:\n\n- Hombre, voz media: de {A2!} a {F4!}.\n- Hombre, voz aguda: de {C3!} a {A4!}.\n- Mujer, voz grave: de {F3!} a {C5!}.\n- Mujer, voz aguda: de {C4!} a {A5!}.\n\nPor eso una canción grabada por una mujer rara vez le queda a un hombre en el mismo tono, y al revés.' },
+        { t: 'pregunta', q: 'Llegas a {A4!}, pero solo gritando. ¿Qué nota anotas como límite?', options: ['{A4!}', 'La última que cantas sin apretar', 'Una más alta, para exigirte'], ok: 1, why: 'En una canción repites la nota más alta muchas veces. Tiene que salir cómoda cada vez.' } ] },
+      { id: 'g37', title: '¿Le queda a esta voz?', goal: 'Reconocer cuándo hay que cambiar el tono.', steps: [
+        { t: 'texto', title: 'Las señales', text: '- **Está muy alta**: en el coro se aprieta la garganta, se grita o se cambia de octava a mitad de frase.\n- **Está muy baja**: la estrofa casi no se oye o suena a aire.\n- **Está bien**: el coro pide energía, pero podrías cantarlo tres veces seguidas.\n\nNo es falta de talento. Es el tono.' },
+        { t: 'lista', title: 'Prueba en dos minutos', text: 'Con cualquier canción que sepas tocar:', items: ['Canté lo más alto del coro sobre los acordes originales.', 'Canté lo más bajo de la estrofa.', 'Sé cuál de los dos extremos me cuesta.', 'Repetí el coro tres veces y noté si cansaba.'] },
+        { t: 'pregunta', q: 'El coro sale bien, pero la estrofa queda tan grave que no se oye. ¿Qué haces?', options: ['Subir el tono un poco', 'Bajar el tono', 'Cantar más fuerte'], ok: 0, why: 'Si arriba sobra espacio, sube uno o dos semitonos hasta que la estrofa suene. Vigila que el coro siga cómodo.' },
+        { t: 'pregunta', q: 'La canción llega a {E5!} y quien canta llega cómodo a {C5!}. ¿Cuánto hay que bajar como mínimo?', options: ['Dos semitonos', 'Cuatro semitonos', 'Una octava'], ok: 1, why: 'De {E5!} a {C5!} hay cuatro semitonos, o sea dos tonos. Con uno más quedaría algo de reserva.' } ] },
+      { id: 'g38', title: 'Mover los acordes', goal: 'Pasar cualquier canción a otro tono.', steps: [
+        { t: 'texto', title: 'Todos la misma distancia', text: 'Cambiar de tono es mover **todos** los acordes el mismo número de semitonos. Lo que va después de la letra no cambia: un menor sigue menor y un séptima sigue séptima.\n\nEl orden es {C4}, {C#4}, {D4}, {D#4}, {E4}, {F4}, {F#4}, {G4}, {G#4}, {A4}, {A#4}, {B4}, y vuelve a empezar. Entre {E4} y {F4}, y entre {B4} y {C5}, solo hay uno.' },
+        { t: 'transporta', title: 'Míralo moverse', text: 'Sube y baja con los botones. La fila de grados no cambia: por eso la canción se reconoce igual en cualquier tono.', song: 'G D Em C', pattern: 'D-DU-UDU', bpm: 84 },
+        { t: 'pregunta', q: 'G, D, Em, C sube un tono (dos semitonos). ¿Cómo queda?', options: ['A, E, F#m, D', 'A, E, F#, D', 'A, Eb, Fm, D'], ok: 0, why: 'G pasa a A, D a E, Em a F#m y C a D. El menor sigue siendo menor.' },
+        { t: 'pregunta', q: 'Am, F, C, G baja tres semitonos. ¿Cuál es el primero?', options: ['F#m', 'Gm', 'C'], ok: 0, why: 'De A baja a G#, a G y a F#. Como era menor, queda F#m.' },
+        { t: 'texto', title: 'Más rápido con grados', text: 'Si piensas la canción como I, V, vi, IV, no cuentas nada. En G es G, D, Em, C. En D es D, A, Bm, G. En C es C, G, Am, F.\n\nAprende la familia de cinco tonos cómodos en guitarra, C, G, D, A y E, y podrás cambiar en el momento.' } ] },
+      { id: 'g39', title: 'El capo', goal: 'Subir el tono sin aprender acordes nuevos.', steps: [
+        { t: 'texto', title: 'Una cejilla que no se cansa', text: 'El **capo** aprieta todas las cuerdas en un traste. Cada traste sube un semitono. Tú sigues haciendo las mismas posiciones.\n\n- Ponlo pegado al metal, no en medio.\n- Aprieta lo justo: demasiado desafina.\n- Afina de nuevo después de ponerlo.' },
+        { t: 'transporta', title: 'El mismo sonido, otra mano', text: 'Sube la serie tres semitonos y compara: sin capo salen cejillas; con capo en el 3 vuelves a G, D, Em, C.', song: 'G D Em C', pattern: 'D-DU-UDU', bpm: 80 },
+        { t: 'pregunta', q: 'Capo en el traste 2 y haces la posición de G. ¿Qué acorde suena?', options: ['A', 'G', 'F', 'B'], ok: 0, why: 'Dos semitonos por encima de G está A.' },
+        { t: 'pregunta', q: 'La voz necesita la canción en Bb y quieres evitar cejillas. ¿Qué haces?', options: ['Capo en el 3 y posiciones de G', 'Capo en el 1 y posiciones de G', 'Capo en el 5 y posiciones de C'], ok: 0, why: 'Bb está tres semitonos sobre G. Con capo en el 1 sería la posición de A.' },
+        { t: 'texto', title: '¿Y para bajar?', text: 'El capo solo sube. Para **bajar** un tono hay tres salidas:\n\n- Tocar los acordes del tono nuevo.\n- Buscar otra familia de posiciones más abajo y poner capo: si G queda alto y necesitas F, toca posiciones de D con capo en el 3, o de E con capo en el 1.\n- Afinar toda la guitarra más abajo.' } ] },
+      { id: 'g40', title: 'Adapta una canción a quien canta', goal: 'Elegir el tono, los acordes y el capo para una voz.', steps: [
+        { t: 'texto', title: 'De una voz a otra', text: 'Entre una canción pensada para mujer y una pensada para hombre suele haber una **cuarta** o una **quinta**: cinco o siete semitonos. Mover la canción cinco hacia abajo o siete hacia arriba lleva al mismo tono.\n\nPero no lo adivines. Mide la voz, mide la canción y mueve lo justo. Cuanto menos la muevas, más se parecerá a la original.' },
+        { t: 'tono', title: 'Haz la prueba completa', text: 'Esta melodía va de {D4!} a {E5!}. Mira cuánto hay que moverla para tu voz y cambia de cantante para comparar.', song: 'G D Em C', span: [62, 76], pattern: 'D-DU-UDU', bpm: 84 },
+        { t: 'lista', title: 'En el ensayo', items: ['Probamos el coro primero, no la estrofa.', 'Quien canta lo repitió tres veces sin cansarse.', 'Probamos también un semitono arriba y uno abajo.', 'Anoté el tono, el capo y las posiciones al lado del título.'] },
+        { t: 'pregunta', q: 'La recomendación es bajar dos semitonos una canción en A. ¿Qué anotas?', options: ['Tono de G, sin capo', 'Tono de A, capo en el 2', 'Tono de B, sin capo'], ok: 0, why: 'A menos dos semitonos es G, y G se toca con posiciones abiertas.' },
+        { t: 'texto', title: 'Con tus canciones', text: 'En **Herramientas**, abre **Tono para la voz**. Pega la letra con los acordes que ya sabes, canta el punto más bajo y el más alto, y la app te da el tono, los acordes nuevos y el capo. Guarda las voces de las personas con las que tocas.' } ] } ] } ] };
 
 const piano: Course = {
   id: 'piano', title: 'Piano: primeros pasos', text: 'Teclas, posición de cinco dedos y las dos manos.', units: [

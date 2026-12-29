@@ -12,10 +12,10 @@ Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas
 
 | Sistema | Archivo | Cómo instalar |
 | --- | --- | --- |
-| Android 8 o superior | `Cuerdas-Novatas-1.0.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
-| Windows 10 y 11 | `Cuerdas-Novatas-1.0.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
-| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.0.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.0.0-Linux.deb` |
-| Otros Linux de 64 bits | `Cuerdas-Novatas-1.0.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+| Android 8 o superior | `Cuerdas-Novatas-1.1.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.1.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.1.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.1.0-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.1.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
 
 Las descargas pesan entre 160 y 270 MB porque incluyen los modelos que leen partituras sin conexión.
 
@@ -23,15 +23,19 @@ Las descargas pesan entre 160 y 270 MB porque incluyen los modelos que leen part
 
 **Afinación en tiempo real.** Tocas junto con la app y cada nota se pinta de verde si está afinada, de naranja con ↑ si está alta y de azul con ↓ si está baja, con los cents exactos. Al terminar ves qué notas te cuestan más y puedes repasar solo esos compases.
 
-**Partitura desde una foto.** Fotografía una hoja impresa y la app la convierte en una partitura que se puede tocar y corregir. Al tocar una nota, te señala en la foto de dónde salió. También abre MusicXML, MXL y MIDI.
+**Partitura desde fotos o PDF.** Fotografía las hojas impresas o abre un PDF y la app las convierte en una sola partitura que se puede tocar y corregir. Puedes mezclar fotos, imágenes y PDF, cambiar el orden, girar cada hoja y agregar más después. Al tocar una nota, te señala en qué hoja y dónde la leyó. También abre MusicXML, MXL y MIDI.
 
 **Dónde poner los dedos.** Cada nota lleva un punto con el color del dedo y el número del traste, y debajo su letra. Puedes elegir C D E o Do Re Mi, y mostrar los sostenidos y bemoles siempre, solo cuando se salen de la tonalidad, o nunca.
 
-**Lecciones.** 27 de violín, 26 de guitarra, 6 de piano y 6 de lectura musical. Van desde sostener el instrumento hasta la tercera posición en violín y las cejillas en guitarra. La app comprueba con el micrófono lo que tocas.
+**Lecciones.** 27 de violín, 40 de guitarra, 6 de piano y 6 de lectura musical. Van desde sostener el instrumento hasta la tercera posición en violín y las cejillas en guitarra. La app comprueba con el micrófono lo que tocas. En guitarra hay una unidad para acompañar canciones improvisando y otra para llevar una canción al tono de quien canta.
+
+**Tono para la voz.** Mide hasta dónde llega una voz, compárala con la canción y la app te dice cuánto mover los acordes, cómo quedan y en qué traste poner el capo. Puedes pegar la letra con sus acordes y guardar varias voces.
+
+**Repertorio.** 112 partituras sin conexión: piano clásico, melodías con acordes de folclor, música latina, jazz, blues y Navidad, temas de dominio público que se oyen en películas y videojuegos, y seis piezas originales. Aparte hay 23 canciones conocidas de rock y pop con su serie de acordes para acompañar.
 
 **Oído.** Afinación fina, intervalos, acordes, escalas, grados, progresiones, dictado rítmico y melódico, eco con tu instrumento y canto de intervalos.
 
-**Herramientas.** Afinador, metrónomo, nota pedal, escalas y arpegios, diccionario de acordes, círculo de quintas, lectura de notas, diapasón y grabadora.
+**Herramientas.** Afinador, metrónomo, nota pedal, escalas y arpegios, diccionario de acordes, círculo de quintas, lectura de notas, diapasón, grabadora y tono para la voz.
 
 Instrumentos: violín, viola, violonchelo, contrabajo, guitarra, bajo, ukelele, tiple colombiano, cuatro llanero, mandolina, piano y voz.
 
@@ -48,12 +52,14 @@ Medido con las pruebas de este repositorio, en un computador de 12 hilos:
 | Violín, 126 notas del Minueto en sol con desafinaciones de −26 a +33 cents | 126 calificadas bien, error medio de 1,9 cents |
 | Piano a dos manos, 46 notas | 46 reconocidas |
 | Lectura de foto: Minueto en sol, Greensleeves, Himno a la alegría y Minueto a dos manos | 309 de 309 notas con altura y duración correctas, entre 31 y 39 segundos por hoja |
+| PDF de dos hojas: Gimnopedia n.º 1 a dos manos | 455 de 455 notas y 78 de 78 compases, 136 segundos |
 
 Hay que leer estas cifras con cuidado. El violín y el piano son grabaciones que entran por un micrófono simulado, y las fotos se generaron por computador con perspectiva, curvatura, sombra y ruido. Con un instrumento en una sala ruidosa o una foto borrosa los resultados bajan.
 
 Límites conocidos:
 
 - La escritura a mano y los números de tablatura no se leen.
+- La música con derechos de autor, como la de películas, videojuegos o rock en español, no viene con la app. En la pestaña Internet hay accesos para buscar cada partitura en tiendas y luego abrir el PDF aquí.
 - Con varias notas a la vez, la app comprueba que suenen, pero no mide la afinación de cada una. Tampoco distingue siempre una nota de su octava.
 - Sin audífonos, el micrófono oye también a la app. Hay cancelación de eco, pero con audífonos mide mejor.
 - En un teléfono, leer una foto tarda más que en un computador.
@@ -84,16 +90,19 @@ Hay una sola base de código en TypeScript y Preact. Electron la muestra en el e
 - `src/views/` y `src/components/` contienen la interfaz.
 - `src/content/` contiene las lecciones y el repertorio.
 - `omr/` contiene el lector en Rust, con [los cambios hechos a homr-rs](omr/homr-rs/CAMBIOS.md).
+- `public/partituras/` contiene las obras de dominio público que prepara `tools/repertorio.mjs`.
 - `catalogo/` contiene las piezas que la app ofrece en línea. Puedes proponer más, siempre que sean de dominio público.
 
 Dos pruebas se hacen con la app abierta: `tests/lector.html` lee una foto simulada y la compara con el original, y `tests/simulado.ts` toca por un micrófono simulado con la desafinación que le pidas. `node tests/escritorio.mjs` prueba la app de escritorio completa.
 
 ## Licencia y créditos
 
-El código es [AGPL-3.0](LICENSE). Las piezas incluidas son de dominio público o tradicionales.
+El código es [AGPL-3.0](LICENSE). Las piezas incluidas son de dominio público, tradicionales o escritas para esta app. De las canciones con derechos solo se incluyen los acordes.
 
 - Uses [homr](https://github.com/liebharc/homr), licensed under AGPL-3.0. Homr model weights by the homr contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [homr-rs](https://github.com/pzfreo/homr-rs), AGPL-3.0, modificado para funcionar en varios hilos del navegador.
 - [Verovio](https://www.verovio.org), LGPL-3.0, dibuja las partituras.
+- [PDF.js](https://github.com/mozilla/pdf.js) de Mozilla, Apache-2.0, abre los PDF.
+- Partituras de piano de [MuseTrainer Library](https://github.com/musetrainer/library), dominio público. Melodías con acordes de [OpenEWLD](https://github.com/00sapo/OpenEWLD), licencia MIT, de Federico Simonetta.
 - Sonidos FluidR3 GM de Frank Wen, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), a través de [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 - Tipografías Bodoni Moda y Albert Sans, SIL Open Font License.

@@ -4,7 +4,7 @@ interface Exports {
   omr_alloc(n: number): number; omr_free(p: number, n: number): void; omr_out_ptr(): number; omr_out_len(): number;
   omr_load(kind: number, p: number, n: number): number; omr_drop_segnet(): void;
   page_begin(p: number, w: number, h: number): number; page_tile(i: number): number; page_set_tile(i: number, p: number, n: number): void;
-  page_analyse(): number; page_staff(i: number): number; page_set_staff(i: number, p: number, n: number): void; page_xml(): number; page_end(): void;
+  page_analyse(): number; page_staff(i: number): number; page_set_staff(i: number, p: number, n: number): void; page_continue(p: number, n: number): void; page_xml(): number; page_end(): void;
   read_tile(p: number, n: number): number; read_staff(p: number, n: number): number; encoder_fused_simd_supported(): number; encoder_set_unfused(on: number): void;
 }
 export type Model = 'segmentacion' | 'trozos' | 'relaciones' | 'codificador' | 'decodificador';
@@ -47,6 +47,8 @@ export class Omr {
   analyse() { return this.check(this.e.page_analyse()); }
   staff(i: number) { this.e.page_staff(i); return this.out(); }
   setStaff(i: number, d: Uint8Array) { this.with(d, (p, n) => this.e.page_set_staff(i, p, n)); }
+  /** La hoja sigue a otra ya leída: hereda su compás. */
+  follow(xml: string) { this.with(new TextEncoder().encode(xml), (p, n) => this.e.page_continue(p, n)); }
   xml() { this.check(this.e.page_xml()); return new TextDecoder().decode(this.out()); }
   end() { this.e.page_end(); }
   readTile(d: Uint8Array) { this.check(this.with(d, (p, n) => this.e.read_tile(p, n / 4))); return this.out(); }

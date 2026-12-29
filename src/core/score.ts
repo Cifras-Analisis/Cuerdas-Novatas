@@ -6,7 +6,7 @@ export interface NoteEv {
   id: string; /** todas las figuras ligadas que suenan como esta nota */ ids: string[];
   midi: number; /** altura escrita, sin transposición */ written: Spelled;
   on: number; dur: number; measure: number; part: number; staff: number; voice: string; grace: boolean;
-  /** centro de la nota en la foto original, si vino de una foto */ photo?: [number, number];
+  /** centro de la nota en la foto original y número de hoja, si vino de una foto */ photo?: [number, number, number];
 }
 export interface MeasureInfo {
   index: number; label: string; start: number; len: number; beats: number; beatType: number; fifths: number; mode: Mode;
@@ -111,7 +111,7 @@ export function readScore(src: string | Document): Score {
           }
           const ev: NoteEv = { id, ids: [id], midi, written, on: start + on, dur, measure: mi, part: pi, staff, voice: txt(e, 'voice') || '1', grace };
           const c = [...e.childNodes].find((n) => n.nodeType === 8 && /-?\d+(\.\d+)?\s*,\s*-?\d+/.test(n.textContent ?? ''));
-          if (c) { const q = /(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(c.textContent!)!; ev.photo = [Number(q[1]), Number(q[2])]; }
+          if (c) { const q = /(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*(\d+))?/.exec(c.textContent!)!; ev.photo = [Number(q[1]), Number(q[2]), Number(q[3] ?? 0)]; }
           notes.push(ev);
           if (ties.includes('start')) open.set(key, ev);
         }
@@ -396,21 +396,46 @@ export function setTempo(s: Score, bpm: number) {
   if (a) a.after(d); else m.prepend(d);
 }
 
-/** Transpone todo por semitonos y elige la armadura más sencilla. */
+/** Transpone todo por semitonos: notas, armaduras (también las de los cambios) y acordes cifrados. */
 export function transpose(s: Score, semis: number) {
   const base = s.measures[0]?.fifths ?? 0;
-  let f = base + semis * 7;
-  while (f > 6) f -= 12;
-  while (f < -6) f += 12;
-  for (const k of [...s.doc.getElementsByTagName('fifths')]) k.textContent = String(f);
-  for (const n of [...s.doc.getElementsByTagName('note')]) {
-    const p = kid(n, 'pitch');
-    if (!p) continue;
-    const m = midiOf({ step: LETTERS.indexOf(txt(p, 'step')), alter: num(txt(p, 'alter'), 0), octave: num(txt(p, 'octave'), 4) }) + semis;
-    const q = spell(m, f);
-    p.replaceChildren(make(s.doc, 'step', LETTERS[q.step]), ...(q.alter ? [make(s.doc, 'alter', q.alter)] : []), make(s.doc, 'octave', q.octave));
+  let to = base + semis * 7;
+  while (to > 6) to -= 12;
+  while (to < -6) to += 12;
+  const move = (e: Element, step: string, alter: string, f: number) => {
+    const at = kid(e, step); if (!at) return;
+    const q = spell(midiOf({ step: LETTERS.indexOf(at.textContent!.trim()), alter: num(txt(e, alter), 0), octave: 4 }) + semis, f);
+    at.textContent = LETTERS[q.step]; kid(e, alter)?.remove();
+    if (q.alter) at.after(make(s.doc, alter, q.alter));
+  };
+  for (const part of kids(s.doc.documentElement, 'part')) {
+    let f = to;
+    for (const e of [...part.getElementsByTagName('*')]) {
+      if (e.tagName === 'fifths') { f = num(e.textContent!.trim(), 0) + to - base; if (f > 7) f -= 12; if (f < -7) f += 12; e.textContent = String(f); }
+      else if (e.tagName === 'root') move(e, 'root-step', 'root-alter', f);
+      else if (e.tagName === 'bass') move(e, 'bass-step', 'bass-alter', f);
+      else if (e.tagName === 'pitch') {
+        const m = midiOf({ step: LETTERS.indexOf(txt(e, 'step')), alter: num(txt(e, 'alter'), 0), octave: num(txt(e, 'octave'), 4) }) + semis, q = spell(m, f);
+        e.replaceChildren(make(s.doc, 'step', LETTERS[q.step]), ...(q.alter ? [make(s.doc, 'alter', q.alter)] : []), make(s.doc, 'octave', q.octave));
+      }
+    }
   }
   tidy(s.doc);
+}
+const KINDS: Record<string, string> = { major: '', minor: 'm', dominant: '7', 'major-seventh': 'maj7', 'minor-seventh': 'm7', diminished: 'dim', 'diminished-seventh': 'dim7', augmented: 'aug', 'augmented-seventh': 'aug', 'half-diminished': 'm7b5', 'suspended-fourth': 'sus4', 'suspended-second': 'sus2', 'major-sixth': '6', 'minor-sixth': 'm6', 'dominant-ninth': '9', 'major-ninth': 'maj7', 'minor-ninth': 'm7', 'dominant-11th': '7', 'dominant-13th': '7', 'major-minor': 'm', power: '5' };
+/** Acordes cifrados de la partitura, un renglón cada cuatro compases, sin repetir el que ya suena. */
+export function chordText(s: Score): string {
+  const part = kids(s.doc.documentElement, 'part')[0], out: string[] = [];
+  let last = '';
+  kids(part, 'measure').forEach((m, i) => {
+    const row = kids(m, 'harmony').flatMap((h) => {
+      const r = kid(h, 'root'), k = txt(h, 'kind'); if (!r || k === 'none') return [];
+      const alt = (n: number) => (n > 0 ? '#' : n < 0 ? 'b' : ''), t = txt(r, 'root-step') + alt(num(txt(r, 'root-alter'), 0)) + (KINDS[k] ?? ''), again = t === last;
+      last = t; return again ? [] : [t];
+    });
+    out[i >> 2] = [out[i >> 2], ...row].filter(Boolean).join('  ');
+  });
+  return out.filter(Boolean).join('\n');
 }
 
 /** Deja una sola parte (por ejemplo, la voz de violín de una partitura con piano). */

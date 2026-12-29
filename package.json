@@ -1,8 +1,8 @@
 {
   "name": "cuerdas-novatas",
   "productName": "Cuerdas Novatas",
-  "version": "1.0.0",
-  "description": "Aprende violín, guitarra y piano: afinador, partituras desde foto, afinación en tiempo real y entrenamiento auditivo. Funciona sin internet.",
+  "version": "1.1.0",
+  "description": "Aprende violín, guitarra y piano: afinador, partituras desde fotos o PDF, afinación en tiempo real y entrenamiento auditivo. Funciona sin internet.",
   "author": "Cifras-Analisis",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/Cifras-Analisis/Cuerdas-Novatas",
@@ -31,6 +31,7 @@
     "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@preact/signals": "^2.12.0",
     "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
     "preact": "^11.3.0",
     "verovio": "^6.5.0"
   },

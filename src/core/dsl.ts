@@ -1,13 +1,14 @@
 // Notación compacta para canciones y ejercicios -> MusicXML.
 //   "D4q E4 F#4h | r D4e E4 [C4 E4 G4]q |"   w h q e s = redonda…semicorchea, «.» puntillo, «t» tresillo.
 // La duración se mantiene hasta que se escriba otra. «~» liga con la nota siguiente, «(» «)» ligadura de arco.
+import { readChord, type Chord } from './harmony';
 import { LETTERS, parsePitch, type Mode, type Spelled } from './music';
 
 export interface SongDef {
   id: string; title: string; composer?: string; fifths: number; beats: number; beatType: number; tempo: number;
   notes: string; clef?: 'G' | 'F' | 'C'; /** guitarra: `notes` va como se lee y suena una octava abajo (clave con un 8) */ octaveDown?: boolean;
   /** segundo pentagrama (mano izquierda del piano) */ left?: string;
-  chords?: string[];
+  /** acordes cifrados: compases separados por «|», repartidos por igual si hay varios */ harmony?: string;
   /** si falta se deduce por la última nota */ mode?: Mode;
 }
 
@@ -42,9 +43,18 @@ export function parseTokens(src: string): Tok[][] {
 
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
-function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, state: { tie: boolean }, oct = 0): string {
-  let x = '';
+const KIND: Record<string, string> = { '': 'major', m: 'minor', '7': 'dominant', maj7: 'major-seventh', m7: 'minor-seventh', dim: 'diminished', sus4: 'suspended-fourth', sus2: 'suspended-second' };
+function harmonyXml(name: string): string {
+  const c: Chord | null = readChord(name), m = /^([A-G])([#b]?)/.exec(name);
+  if (!c || !m || KIND[c.suffix] === undefined) throw new Error(`No entiendo el acorde «${name}»`);
+  return `<harmony><root><root-step>${m[1]}</root-step>${m[2] ? `<root-alter>${m[2] === '#' ? 1 : -1}</root-alter>` : ''}</root><kind${c.suffix ? ` text="${c.suffix}"` : ''}>${KIND[c.suffix]}</kind></harmony>`;
+}
+function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, state: { tie: boolean }, oct = 0, chords: string[] = []): string {
+  let x = '', at = 0, k = 0;
+  const step = bar.reduce((a, t) => a + t.dur, 0) / Math.max(1, chords.length);
   for (const t of bar) {
+    while (k < chords.length && k * step <= at) x += harmonyXml(chords[k++]);
+    at += t.dur;
     const list: (Spelled | null)[] = t.pitches.length ? t.pitches : [null];
     list.forEach((p, i) => {
       const nots = [
@@ -74,6 +84,7 @@ export function songXml(s: SongDef): string {
   const clefs = { G: ['G', 2], F: ['F', 4], C: ['C', 3] } as const;
   const clef = (c: 'G' | 'F' | 'C', n: number) =>
     `<clef number="${n}"><sign>${clefs[c][0]}</sign><line>${clefs[c][1]}</line>${s.octaveDown && n === 1 ? '<clef-octave-change>-1</clef-octave-change>' : ''}</clef>`;
+  const chords = s.harmony?.split('|').map((c) => c.trim().split(/\s+/).filter(Boolean)) ?? [];
   const bars = right.map((b, i) => {
     const attrs = i ? '' : `<attributes><divisions>${DIV}</divisions><key><fifths>${s.fifths}</fifths>${s.mode ? `<mode>${{ mayor: 'major', menor: 'minor', dórico: 'dorian' }[s.mode]}</mode>` : ''}</key><time><beats>${s.beats}</beats><beat-type>${s.beatType}</beat-type></time>`
       + `${left ? '<staves>2</staves>' : ''}${clef(s.clef ?? 'G', 1)}${left ? clef('F', 2) : ''}</attributes>`
@@ -81,7 +92,7 @@ export function songXml(s: SongDef): string {
     const back = left?.[i] ? `<backup><duration>${len(b)}</duration></backup>${barXml(left[i], 5, 2, ids, st2)}` : '';
     const end = i === right.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
     const no = pickup ? i : i + 1;
-    return `<measure number="${no}"${pickup && !i ? ' implicit="yes"' : ''}>${attrs}${barXml(b, 1, 1, ids, st1, s.octaveDown ? -1 : 0)}${back}${end}</measure>`;
+    return `<measure number="${no}"${pickup && !i ? ' implicit="yes"' : ''}>${attrs}${barXml(b, 1, 1, ids, st1, s.octaveDown ? -1 : 0, chords[i - (pickup ? 1 : 0)])}${back}${end}</measure>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>${esc(s.title)}</work-title></work>`
     + `<identification>${s.composer ? `<creator type="composer">${esc(s.composer)}</creator>` : ''}</identification>`

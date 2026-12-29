@@ -8,7 +8,9 @@ import { DIV, parseTokens, songXml } from '../src/core/dsl';
 import { fingerScore } from '../src/core/fingering';
 import { GAMES, melody } from '../src/core/games';
 import { instrument } from '../src/core/instruments';
-import { CHORDS, mod, parsePitch, midiOf } from '../src/core/music';
+import { agree, barsOf } from '../src/components/Accompany';
+import { chordsIn, readChord } from '../src/core/harmony';
+import { CHORDS, SCALES, mod, parsePitch, midiOf } from '../src/core/music';
 import { readScore } from '../src/core/score';
 
 describe('lecciones', () => {
@@ -25,7 +27,14 @@ describe('lecciones', () => {
         p.forEach((sp, i) => { expect(f.get(String(i)), s.notes).toBeDefined(); if (ins.strings.length) expect(ins.strings[f.get(String(i))!.string] + f.get(String(i))!.fret).toBe(midiOf(sp)); });
       }
       if ('chords' in s) for (const c of (s.chords ?? [])) { const p = parseChord(c); expect(shapes(ins, p.root, p.chord)[0], c).toBeDefined(); }
-      if (s.t === 'rasgueo') expect(s.pattern).toHaveLength(8);
+      if (s.t === 'rasgueo') { expect([6, 8]).toContain(s.pattern.length); expect(s.pattern).toMatch(/^[DUdBbx-]+$/); }
+      if (s.t === 'armoniza') {
+        const song = SONGS.find((x) => x.id === s.song)!, bars = barsOf(song);
+        expect(s.solution.length).toBeLessThanOrEqual(bars.length);
+        s.solution.forEach((c, i) => { expect(s.options).toContain(c); const all = s.options.map((o) => agree(bars[i], readChord(o)!)); expect(agree(bars[i], readChord(c)!), `${lesson.id} compás ${i + 1}: ${all}`).toBeGreaterThan(Math.max(...all) - 0.3); });
+      }
+      if (s.t === 'improvisa') { for (const c of s.base.split(' ')) expect(readChord(c), c).not.toBeNull(); expect(SCALES.some((x) => x.id === s.scale)).toBe(true); expect(s.frets[1] - s.frets[0]).toBeGreaterThanOrEqual(3); }
+      if (s.t === 'transporta' || s.t === 'tono') expect(chordsIn(s.song).length).toBe(s.song.split(' ').length);
       const def = s.t === 'ejercicio' || s.t === 'partitura' ? s.def : null;
       if (def) {
         const beats = def.beats ?? 4, full = beats * DIV;

@@ -1,0 +1,24 @@
+appId: org.cuerdasnovatas.app
+productName: Cuerdas Novatas
+copyright: AGPL-3.0-only
+directories: { output: release, buildResources: electron }
+files: [dist/**, electron/main.cjs, electron/icono.png, LICENSE, '!node_modules']
+electronLanguages: [es, es-419, en-US]
+npmRebuild: false
+publish: null
+win:
+  icon: electron/icono.ico
+  target: [nsis]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  installerLanguages: [es_ES]
+  language: '3082'
+  artifactName: Cuerdas-Novatas-${version}-Windows-instalador.${ext}
+linux:
+  icon: electron/iconos
+  category: Education
+  executableName: cuerdas-novatas
+  target: [dir]

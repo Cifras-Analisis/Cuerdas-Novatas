@@ -1,0 +1,234 @@
+package org.cuerdasnovatas.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Muestra la app web guardada dentro del APK desde un origen seguro, sin servidor ni conexión. */
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
+    private static final String CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
+        + "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https:; object-src 'none'; frame-src 'none'";
+    private static final int PICK = 1, SAVE = 2, MIC = 3;
+    private static final int MIN_WEBVIEW = 111;
+    private static final Map<String, String> TYPES = new HashMap<>();
+    static {
+        TYPES.put("html", "text/html"); TYPES.put("js", "text/javascript"); TYPES.put("css", "text/css"); TYPES.put("json", "application/json");
+        TYPES.put("svg", "image/svg+xml"); TYPES.put("png", "image/png"); TYPES.put("wasm", "application/wasm"); TYPES.put("mp3", "audio/mpeg"); TYPES.put("woff2", "font/woff2");
+    }
+
+    private WebView web;
+    private FrameLayout root;
+    private ValueCallback<Uri[]> picking;
+    private PermissionRequest asking;
+    private byte[] saving;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        root = new FrameLayout(this);
+        // la app queda entre las barras del sistema y por encima del teclado
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, in) -> {
+            Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return WindowInsets.CONSUMED;
+        }); else root.setFitsSystemWindows(true);
+        setContentView(root);
+        PackageInfo engine = WebView.getCurrentWebViewPackage();
+        int version = 0;
+        try { version = Integer.parseInt(engine.versionName.split("\\.")[0]); } catch (RuntimeException e) { /* versión desconocida: se intenta igual */ }
+        if (version > 0 && version < MIN_WEBVIEW) {
+            String pack = engine.packageName;
+            new AlertDialog.Builder(this).setTitle("Actualiza el navegador del sistema")
+                .setMessage("Cuerdas Novatas necesita una versión más nueva de Android System WebView (tienes la " + version + " y hace falta la " + MIN_WEBVIEW + ").")
+                .setPositiveButton("Actualizar", (d, w) -> { browse("https://play.google.com/store/apps/details?id=" + pack); finish(); })
+                .setNegativeButton("Intentar así", (d, w) -> start(null)).setCancelable(false).show();
+        } else start(state);
+    }
+
+    private void start(Bundle state) {
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.fondo));
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true); // lee la foto o el archivo que elige el usuario
+        s.setTextZoom(100);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+        if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+
+    private void browse(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, "No hay un navegador instalado.", Toast.LENGTH_LONG).show(); }
+    }
+
+    private class Client extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (!HOST.equals(u.getHost())) return null;
+            String path = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            String type = TYPES.get(path.substring(path.lastIndexOf('.') + 1));
+            try {
+                boolean text = type != null && (type.startsWith("text/") || type.endsWith("json") || type.endsWith("xml"));
+                Map<String, String> head = new HashMap<>();
+                head.put("Cache-Control", "no-cache");
+                head.put("Content-Security-Policy", CSP);
+                return new WebResourceResponse(type != null ? type : "application/octet-stream", text ? "utf-8" : null, 200, "OK",
+                    head, getAssets().open("www" + path));
+            } catch (IOException e) {
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.emptyMap(), null);
+            }
+        }
+        /** La ventana nunca sale de la app: los demás enlaces van al navegador. */
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            if (HOST.equals(r.getUrl().getHost())) return false;
+            if ("https".equals(r.getUrl().getScheme())) browse(r.getUrl().toString());
+            return true;
+        }
+        /** Si el sistema cierra el motor por falta de memoria, se abre otro en vez de cerrar la app. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            root.removeView(v);
+            v.destroy();
+            picking = null; asking = null;
+            start(null);
+            Toast.makeText(MainActivity.this, "Faltó memoria y la app se reinició.", Toast.LENGTH_LONG).show();
+            return true;
+        }
+    }
+
+    private class Chrome extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest r) {
+            boolean mic = HOST.equals(r.getOrigin().getHost());
+            for (String x : r.getResources()) mic &= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x);
+            if (!mic) { r.deny(); return; }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+            if (asking != null) asking.deny();
+            asking = r;
+            requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MIC);
+        }
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams p) {
+            if (picking != null) picking.onReceiveValue(null);
+            picking = done;
+            try {
+                if (p.isCaptureEnabled()) {
+                    File f = PhotoProvider.file(MainActivity.this);
+                    if (f.exists()) f.delete();
+                    startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, PhotoProvider.PHOTO)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION), PICK);
+                } else {
+                    // MusicXML y MXL no tienen un tipo conocido en Android: se muestran todos los archivos
+                    boolean image = p.getAcceptTypes().length > 0 && p.getAcceptTypes()[0].startsWith("image/");
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(image ? "image/*" : "*/*"), PICK);
+                }
+            } catch (ActivityNotFoundException e) {
+                picking = null;
+                done.onReceiveValue(null);
+                Toast.makeText(MainActivity.this, "No encontré una app para eso.", Toast.LENGTH_LONG).show();
+            }
+            return true;
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code != MIC || asking == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) asking.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else asking.deny();
+        asking = null;
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == PICK && picking != null) {
+            Uri u = null;
+            if (result == RESULT_OK) u = data != null && data.getData() != null ? data.getData() : PhotoProvider.file(this).length() > 0 ? PhotoProvider.PHOTO : null;
+            picking.onReceiveValue(u == null ? null : new Uri[] {u});
+            picking = null;
+        }
+        if (code == SAVE && saving != null) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    o.write(saving);
+                    Toast.makeText(this, "Guardado", Toast.LENGTH_SHORT).show();
+                } catch (IOException | RuntimeException e) { Toast.makeText(this, "No pude guardar el archivo.", Toast.LENGTH_LONG).show(); }
+            }
+            saving = null;
+        }
+    }
+
+    /** Lo que la app web no puede hacer sola. Solo la usa nuestra página: ninguna otra se carga aquí. */
+    private class Bridge {
+        @JavascriptInterface public void save(String name, String mime, String base64) {
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            runOnUiThread(() -> {
+                saving = bytes;
+                String type = MimeTypeMap.getSingleton().hasMimeType(mime) ? mime : "application/octet-stream";
+                try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), SAVE); }
+                catch (ActivityNotFoundException e) { saving = null; Toast.makeText(MainActivity.this, "No encontré dónde guardar.", Toast.LENGTH_LONG).show(); }
+            });
+        }
+        @JavascriptInterface public void keepAwake(boolean on) {
+            runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+        }
+        @JavascriptInterface public void open(String url) { if (url.startsWith("https://")) runOnUiThread(() -> browse(url)); }
+        /** Pone las barras del sistema del color de la app. */
+        @JavascriptInterface public void theme(boolean dark, String color) {
+            runOnUiThread(() -> {
+                root.setBackgroundColor(Color.parseColor(color));
+                if (Build.VERSION.SDK_INT >= 30) {
+                    int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
+                } else {
+                    int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : light);
+                }
+            });
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); if (web != null) web.saveState(out); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
+}

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseTokens, songXml, DIV } from '../src/core/dsl';
+import { parseTokens, songXml, DIV, type SongDef } from '../src/core/dsl';
 import { onlyPart, readScore, setDuration, setPitch, tidy, toRest, transpose, xmlOf, insertAfter, setKey, guessMode } from '../src/core/score';
 import { adapt, bestShift } from '../src/core/adapt';
+import { cleanXml } from '../src/core/files';
 import { SONGS } from '../src/content/songs';
 import { fingerScore } from '../src/core/fingering';
 import { instrument } from '../src/core/instruments';
@@ -31,6 +33,17 @@ describe('repertorio', () => {
       expect(x, `${s.title} ${n.id} MIDI ${n.midi}`).toBeDefined();
       expect(ins.strings[x!.string] + x!.fret).toBe(n.midi);
     }
+  });
+});
+
+describe('catálogo en línea', () => {
+  const list = JSON.parse(readFileSync('catalogo/index.json', 'utf8')) as { title: string; composer: string; dsl: Omit<SongDef, 'id' | 'title'> }[];
+  for (const x of list) it(`${x.title}: compases completos, tonalidad y dedos de violín`, () => {
+    const s = readScore(songXml({ id: 'x', title: x.title, composer: x.composer, ...x.dsl }));
+    expect(s.measures.filter((m) => m.odd).map((m) => m.label)).toEqual([]);
+    if (!x.dsl.mode) expect(guessMode(s.notes, x.dsl.fifths)).toBe('mayor');
+    const f = fingerScore(instrument('violin'), s.notes.map((n) => ({ ...n, sp: n.written })));
+    for (const n of s.notes) expect(f.get(n.id), String(n.midi)).toBeDefined();
   });
 });
 
@@ -104,5 +117,15 @@ describe('clave de guitarra', () => {
     const b = instrument('contrabajo'), s = readScore(songXml({ ...base, clef: 'F', notes: 'E2q A2 D3 G3 |' }));
     const a = adapt(s, b, bestShift(s, b));
     expect(a.notes.map((n) => [n.midi, n.written.octave])).toEqual([[28, 2], [33, 2], [38, 3], [43, 3]]);
+  });
+});
+
+describe('importar', () => {
+  it('el título de la foto o del archivo queda escrito en la partitura', () => {
+    const xml = songXml({ ...base, title: '', notes: 'C4w |' }).replace('<part-name></part-name>', '<part-name>Voice</part-name>');
+    const r = cleanXml(xml, { photo: true, name: 'Partitura del 3 de mayo' });
+    expect(r.title).toBe('Partitura del 3 de mayo');
+    expect(readScore(r.xml).title).toBe('Partitura del 3 de mayo');
+    expect(r.xml).not.toContain('Voice');
   });
 });

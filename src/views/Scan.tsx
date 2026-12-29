@@ -37,10 +37,10 @@ export function Scan() {
     setErr(''); t0.current = performance.now(); void keepAwake(true);
     try {
       job.current = readPhoto(c.getContext('2d')!.getImageData(0, 0, c.width, c.height), setProg);
-      const r = cleanXml(await job.current.result, true);
+      const r = cleanXml(await job.current.result, { photo: true, name: `Partitura del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' })}` });
       const photo = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
       const id = newId();
-      await savePiece({ id, title: r.title === 'Sin título' ? `Partitura del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' })}` : r.title, composer: r.composer, xml: r.xml, source: 'foto', added: Date.now(), photo: photo ?? undefined, review: true });
+      await savePiece({ id, title: r.title, composer: r.composer, xml: r.xml, source: 'foto', added: Date.now(), photo: photo ?? undefined, review: true });
       location.hash = `#/editar/${id}`;
     } catch (e) { const m = (e as Error).message; if (m !== 'Lectura cancelada') setErr(m === 'El archivo no contiene notas.' ? 'Encontré los pentagramas, pero no pude leer notas. Prueba con una foto más nítida.' : m); }
     finally { setProg(null); void keepAwake(false); }

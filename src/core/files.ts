@@ -2,31 +2,30 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { DIV } from './dsl';
 import { LETTERS, spell } from './music';
-import { parseXml, readScore, tidy, xmlOf } from './score';
+import { parseXml, readScore, setTitle, tidy, xmlOf } from './score';
 
-/** Deja un MusicXML listo para la biblioteca. Conserva el dibujo original si ya trae barras de corchea. */
-export function cleanXml(xml: string, photo = false): { xml: string; title: string; composer: string } {
+/** Valida y ordena una partitura. Conserva el dibujo original si ya trae barras de corchea. `name` es el título si el archivo no trae uno. */
+export function cleanXml(xml: string, o: { photo?: boolean; name?: string } = {}): { xml: string; title: string; composer: string } {
   const doc = parseXml(xml);
   const s = readScore(doc);
   if (!s.notes.length) throw new Error('El archivo no contiene notas.');
-  if (photo || !doc.getElementsByTagName('beam').length) tidy(doc);
-  return { xml: xmlOf(s), title: s.title, composer: s.composer };
+  if (o.photo || !doc.getElementsByTagName('beam').length) tidy(doc);
+  // el lector de fotos llama «Voice» o «Piano» a cada parte: no está escrito en la hoja
+  if (o.photo) doc.querySelectorAll('part-name, part-abbreviation').forEach((e) => { e.textContent = ''; });
+  const title = s.title === 'Sin título' && o.name ? o.name : s.title;
+  if (title !== s.title) setTitle(s, title);
+  return { xml: xmlOf(s), title, composer: s.composer };
 }
 
 export async function importFile(f: File): Promise<{ xml: string; title: string; composer: string }> {
   const b = new Uint8Array(await f.arrayBuffer());
-  const base = f.name.replace(/\.[^.]+$/, '');
-  let r: { xml: string; title: string; composer: string };
-  if (b[0] === 0x50 && b[1] === 0x4b) r = cleanXml(unpackMxl(b));
-  else if (strFromU8(b.subarray(0, 4)) === 'MThd') r = cleanXml(midiToXml(b, base));
-  else {
-    const utf16 = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff);
-    const t = new TextDecoder(utf16 ? (b[0] === 0xff ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(b);
-    if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl) o MIDI (.mid).');
-    r = cleanXml(t);
-  }
-  if (r.title === 'Sin título') r.title = base;
-  return r;
+  const name = f.name.replace(/\.[^.]+$/, '');
+  if (b[0] === 0x50 && b[1] === 0x4b) return cleanXml(unpackMxl(b), { name });
+  if (strFromU8(b.subarray(0, 4)) === 'MThd') return cleanXml(midiToXml(b, name), { name });
+  const utf16 = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff);
+  const t = new TextDecoder(utf16 ? (b[0] === 0xff ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(b);
+  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl) o MIDI (.mid).');
+  return cleanXml(t, { name });
 }
 function unpackMxl(b: Uint8Array): string {
   const z = unzipSync(b);

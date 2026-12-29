@@ -1,5 +1,5 @@
 // Diferencias entre Android, escritorio y navegador.
-interface Bridge { save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void }
+interface Bridge { save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void; theme(dark: boolean, color: string): void }
 declare global { interface Window { Android?: Bridge; escritorio?: { plataforma: string } } }
 
 export const isAndroid = () => !!window.Android;

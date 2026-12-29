@@ -24,6 +24,7 @@ const paint = () => {
   const t = settings.value.theme, on = t === 'oscuro' || (t === 'auto' && dark.matches);
   document.documentElement.dataset.theme = on ? 'oscuro' : 'claro';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0d1918' : '#eef2f0');
+  window.Android?.theme(on, on ? '#0d1918' : '#eef2f0');
 };
 effect(paint);
 dark.addEventListener('change', paint);

@@ -7,3 +7,4 @@ public/omr/*.onnx
 omr/target/
 *.log
 .vite/
+android/build/

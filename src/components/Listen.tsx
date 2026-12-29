@@ -60,7 +60,7 @@ export function NoteCheck({ ins, notes, fixed, fifths = 0, onDone }: { ins: Inst
       <span class="dim num">{Math.min(i + 1, notes.length)} de {notes.length}</span></div>
     {ins.strings.length ? <Fingerboard ins={ins} fifths={fifths} frets={frets} marks={done ? [] : [...(i + 1 < notes.length ? mark(i + 1, 'sigue') : []), ...mark(i, 'ahora')]} live={on && live !== null && f && f.string >= 0 && Math.abs(live) < 200 && say ? { string: f.string, fret: f.fret + live / 100, state: Math.abs(live) <= tol ? 'bien' : live > 0 ? 'alto' : 'bajo' } : null} />
       : ins.family === 'teclado' ? <Piano from={Math.min(...midis) - 3} to={Math.max(...midis) + 4} fifths={fifths} marks={done ? [] : [{ midi: midis[cur], finger: f?.finger, kind: 'ahora' }]} /> : <Gauge read={() => (on && say ? st.current.cents : null)} />}
-    <div class={`say ${say?.c ?? 'dim'}`} aria-live="polite">{done ? 'Lo lograste' : on ? say?.t ?? 'Te escucho…' : ''}</div>
+    <div class={`say ${done ? 'ok' : say?.c ?? 'dim'}`} aria-live="polite">{done ? 'Lo lograste' : on ? say?.t ?? 'Te escucho…' : ''}</div>
     <div class="row">{done ? <button class="btn" onClick={() => { st.current = { ...st.current, i: 0, held: 0, quiet: true, cents: null }; setI(0); setOn(true); }}>Repetir</button> : <button class={`btn ${on ? '' : 'main'}`} onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Parar' : 'Escúchame'}</button>}
       <button class="btn" onClick={() => { st.current.tone = now() + 1.3; void playNote(ins.sound, midis[cur], { dur: 1, a4: s.a4 }); }}><Icon n="oir" />Oír la nota</button>
       <button class="btn" onClick={() => { const q = 0.55; st.current.tone = now() + midis.length * q + 0.4; void playSequence(ins.sound, midis.map((m, k) => ({ midi: m, at: k * q, dur: q * 0.95 })), s.a4); }}>Oír todo</button></div>
@@ -89,15 +89,22 @@ export function LongNote({ ins, note, seconds, onDone }: { ins: Instrument; note
   </div>;
 }
 
+const missing = (l: string[], all: number) => l.length > all / 2 ? 'Ese es otro acorde. Revisa el dibujo' : l.length === 1 ? `Falta que suene la cuerda ${l[0]}` : `Falta que suenen las cuerdas ${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 export function ChordCheck({ ins, chords, onDone }: { ins: Instrument; chords: { name: string; shape: Shape }[]; onDone?: () => void }) {
   const s = settings.value, [i, setI] = useState(0), [on, setOn] = useState(false), [heard, setHeard] = useState<(boolean | null)[]>([]), [done, setDone] = useState(false);
-  const good = useRef(0), next = useRef(0), idx = useRef(0), loud = useRef(0), c = chords[i % chords.length];
-  useEar(on, ins, (_m, rms, t) => { if (rms > s.gate * 1.5) loud.current = t; });
+  const good = useRef(0), next = useRef(0), idx = useRef(0), loud = useRef(0), env = useRef<[number, number][]>([]), hit = useRef(0), c = chords[i % chords.length];
+  useEar(on, ins, (_m, rms, t) => {
+    if (rms > s.gate * 1.5) loud.current = t;
+    // golpe nuevo: el volumen sube frente a los últimos 250 ms. Un acorde que sigue sonando no cuenta dos veces
+    const e = env.current; while (e.length && e[0][0] < t - 0.25) e.shift();
+    if (rms > s.gate * 1.5 && rms > 1.35 * Math.min(...e.map((x) => x[1]), e.length ? Infinity : 0)) hit.current = t;
+    e.push([t, rms]);
+  });
   useEffect(() => {
     if (!on) return;
     const id = setInterval(() => {
       const t = now();
-      if (t < next.current || t - loud.current > 0.3) return;
+      if (t < next.current || hit.current < next.current - 0.3 || t - loud.current > 0.3) return;
       const sh = chords[idx.current % chords.length].shape, p = chordPresence(shapeNotes(ins, sh), s.a4);
       let k = 0;
       const st = sh.frets.map((f) => (f < 0 ? null : p[k++] >= 0.5));
@@ -109,7 +116,7 @@ export function ChordCheck({ ins, chords, onDone }: { ins: Instrument; chords: {
   }, [on]);
   return <div class="card stack">
     <div class="row" style="justify-content:center;gap:26px">{chords.map((x, k) => <div style={`opacity:${k === i % chords.length ? 1 : 0.45}`}><ChordDiagram ins={ins} shape={x.shape} title={x.name} size={k === i % chords.length ? 190 : 140} state={on && k === i % chords.length ? heard : undefined} /></div>)}</div>
-    <div class={`say ${done ? 'ok' : 'dim'}`} style="text-align:center" aria-live="polite">{done && !on ? 'Todos suenan limpios' : on ? (heard.some((x) => x === false) ? `Falta que suene la cuerda ${c.shape.frets.map((_, k) => k).filter((k) => heard[k] === false).map((k) => nameOf(spell(ins.strings[k]), { system: s.names })).join(' y ')}` : i >= chords.length ? `Van ${i} acordes. Sigue cambiando` : `Toca ${c.name} y deja que suene`) : ''}</div>
+    <div class={`say ${done ? 'ok' : 'dim'}`} style="text-align:center" aria-live="polite">{done && !on ? 'Todos suenan limpios' : on ? (heard.some((x) => x === false) ? missing(c.shape.frets.flatMap((_, k) => (heard[k] === false ? [nameOf(spell(ins.strings[k]), { system: s.names })] : [])), heard.filter((x) => x !== null).length) : i >= chords.length ? `${i === 1 ? 'Va 1 acorde' : `Van ${i} acordes`}. ${chords.length > 1 ? 'Sigue cambiando' : 'Suelta la mano y vuelve a ponerlo'}` : `Toca ${c.name} y deja que suene`) : ''}</div>
     <div class="row" style="justify-content:center"><button class={`btn ${on ? '' : 'main'}`} onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Parar' : 'Escúchame'}</button><button class="btn" onClick={() => { next.current = now() + 2; void playSequence(ins.sound, shapeNotes(ins, c.shape).map((m, k) => ({ midi: m, at: k * 0.04, dur: 1.8, gain: 0.55 })), s.a4); }}><Icon n="oir" />Oír el acorde</button></div>
   </div>;
 }

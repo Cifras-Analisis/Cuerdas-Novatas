@@ -1,5 +1,5 @@
 // Ventana de escritorio (Windows y Linux). La app se sirve desde un origen propio y seguro, sin servidor ni puertos.
-const { app, BrowserWindow, Menu, nativeTheme, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron');
 const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
 const path = require('node:path');
@@ -31,7 +31,7 @@ let win = null;
 function open() {
   win = new BrowserWindow({
     width: 1240, height: 840, minWidth: 380, minHeight: 560, show: false, autoHideMenuBar: true, title: 'Cuerdas Novatas',
-    icon: path.join(__dirname, 'icono.png'), backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1918' : '#eef2f0',
+    icon: path.join(__dirname, 'icono.png'), backgroundColor: '#080706',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
   });
   win.once('ready-to-show', () => win.show());

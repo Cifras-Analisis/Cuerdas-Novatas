@@ -4,8 +4,8 @@ import './styles.css';
 import { effect } from '@preact/signals';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
-import { Icon, Toast } from './components/ui';
-import { settings } from './core/store';
+import { Med, Toast } from './components/ui';
+import { settings, userId } from './core/store';
 import { ChordSong } from './views/ChordSong';
 import { Diary } from './views/Diary';
 import { Ear, EarGame } from './views/Ear';
@@ -14,24 +14,26 @@ import { Home } from './views/Home';
 import { Lessons } from './views/Lessons';
 import { Lesson } from './views/Lesson';
 import { Library } from './views/Library';
+import { Placement } from './views/Placement';
 import { Practice } from './views/Practice';
 import { Scan } from './views/Scan';
 import { SettingsView } from './views/Settings';
 import { Tool, Tools } from './views/Tools';
 import { Tuner } from './views/Tuner';
+import { Users } from './views/Users';
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const paint = () => {
   const t = settings.value.theme, on = t === 'oscuro' || (t === 'auto' && dark.matches);
   document.documentElement.dataset.theme = on ? 'oscuro' : 'claro';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0d1918' : '#eef2f0');
-  window.Android?.theme(on, on ? '#0d1918' : '#eef2f0');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#080706' : '#f6f0e3');
+  window.Android?.theme(true, '#080706'); // la portada y la barra de abajo son negras en los dos temas
 };
 effect(paint);
 dark.addEventListener('change', paint);
 
 const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];
-const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', afinador: 'herramientas' };
+const PARENT: Record<string, string> = { leccion: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', usuarios: '', prueba: 'lecciones', afinador: 'herramientas' };
 const parse = (): [string, string] => { const h = location.hash.replace(/^#\/?/, ''), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
 
 function Route({ page, arg }: { page: string; arg: string }) {
@@ -47,6 +49,8 @@ function Route({ page, arg }: { page: string; arg: string }) {
     case 'herramientas': return arg ? <Tool key={arg} id={arg} /> : <Tools />;
     case 'afinador': return <Tuner />;
     case 'diario': return <Diary />;
+    case 'usuarios': return <Users />;
+    case 'prueba': return <Placement />;
     case 'ajustes': return <SettingsView />;
     default: return <Home />;
   }
@@ -65,11 +69,11 @@ function App() {
     return () => removeEventListener('hashchange', f);
   }, []);
   const at = PARENT[page] ?? page;
-  const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Icon n={i} />{t}</a>;
+  const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Med n={i} />{t}</a>;
   return <div class="shell">
-    <nav class="rail" aria-label="Principal"><div class="brand">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
-    <main class={page === 'practicar' || page === 'editar' ? 'full' : ''}><Guard key={`${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
-    <nav class="tabs" aria-label="Principal">{NAV.map(link)}</nav>
+    <nav class="rail night" aria-label="Principal"><div class="brand goldtext">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
+    <main class={page === 'practicar' || page === 'editar' ? 'full' : ''}><Guard key={`${userId.value}/${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
+    <nav class="tabs night" aria-label="Principal">{NAV.map(link)}</nav>
     <Toast />
   </div>;
 }

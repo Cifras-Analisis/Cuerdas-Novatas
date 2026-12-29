@@ -31,13 +31,14 @@ const full = (d: Partial<SongDef> & { notes: string }, id = 'm'): SongDef => ({ 
 export function Lesson({ id }: { id: string }) {
   const i = ALL.findIndex((x) => x.lesson.id === id), it = ALL[i];
   if (!it) return <div class="view"><Head title="Lección" back="#/lecciones">Esa lección no existe.</Head></div>;
+  if (it.course.id !== 'teoria' && it.course.id !== settings.value.instrument) return <div class="view"><Head title="Lección" back="#/lecciones">Esta lección es de {instrument(it.course.id).name.toLowerCase()}. Para verla, cambia de instrumento en <a href="#/">Inicio</a>.</Head></div>;
   return <Runner {...it} next={ALL[i + 1]?.course === it.course ? ALL[i + 1].lesson.id : null} />;
 }
 const saved: Record<string, number> = {};
 function Runner({ course, lesson, next }: (typeof ALL)[number] & { next: string | null }) {
   const [n, setN] = useState(saved[lesson.id] ?? 0), [ok, setOk] = useState<Set<number>>(new Set()), t0 = useRef(performance.now()), end = n >= lesson.steps.length;
   // las lecciones de violín, guitarra y piano se tocan con su propio instrumento
-  const mine = settings.value.instrument, ins = instrument(['violin', 'guitarra', 'piano'].includes(course.id) ? course.id : mine);
+  const mine = settings.value.instrument, ins = instrument(course.id === 'teoria' ? mine : course.id);
   useEffect(() => () => addTime('lecciones', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   useEffect(() => { saved[lesson.id] = end ? 0 : n; scrollTo(0, 0); if (end) finishLesson(lesson.id); }, [n]);
   const go = (k: number) => setN(Math.max(0, Math.min(lesson.steps.length, k)));
@@ -58,7 +59,7 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
   const chords = useMemo(() => ('chords' in s ? (s.chords ?? []).map((name) => { const c = parseChord(name); return { name, shape: shapes(ins, c.root, c.chord)[0] }; }) : []), [s]);
   const notes = useMemo(() => (s.t === 'tocar' ? s.notes.split(' ').map(parsePitch) : []), [s]);
   const Fig = 'fig' in s && s.fig ? FIGURES[s.fig] : null;
-  const open = (def: SongDef) => { if (v.instrument !== id) set({ instrument: id }); openExercise(def); };
+  const open = openExercise;
   const song = s.t === 'cancion' ? SONGS.find((x) => x.id === s.song)! : null;
   return <div class="stack" style="gap:18px">
     {s.title && <h2 style="font-size:1.9rem">{rich(s.title)}</h2>}
@@ -71,7 +72,7 @@ function StepView({ s, ins: id, solved, onDone, lesson }: { s: Step; ins: string
     {s.t === 'larga' && <LongNote ins={ins} note={parsePitch(s.note)} seconds={s.seconds} onDone={onDone} />}
     {s.t === 'partitura' && <div class="card stack"><MiniScore def={full(s.def)} scale={50} /><div><button class="btn" onClick={() => { let t = 0; const sh = s.def.octaveDown ? -12 : 0; void playSequence(ins.sound, parseTokens(s.def.notes).flat().flatMap((k) => { const d = (k.dur / 24) * 0.7, at = t; t += d; return k.pitches.length ? [{ midi: k.pitches.map((p) => midiOf(p) + sh), at, dur: d * 0.95 }] : []; }), v.a4); }}><Icon n="oir" />Escuchar</button></div></div>}
     {s.t === 'ejercicio' && <div class="card stack"><MiniScore def={full(s.def)} scale={40} /><div class="row"><button class="btn main" onClick={() => open(full(s.def, `${lesson}-${s.def.title}`))}><Icon n="play" />Practicar con la partitura</button><span class="sm dim">Al volver sigues en este paso.</span></div></div>}
-    {song && <div class="card stack"><MiniScore def={{ ...song, notes: song.notes.split('|').slice(0, 4).join('|') + '|', left: undefined }} scale={40} /><div class="row"><button class="btn main" onClick={() => { if (v.instrument !== id) set({ instrument: id }); location.hash = `#/practicar/incluida:${song.id}`; }}><Icon n="play" />Tocar {song.title}</button></div></div>}
+    {song && <div class="card stack"><MiniScore def={{ ...song, notes: song.notes.split('|').slice(0, 4).join('|') + '|', left: undefined }} scale={40} /><div class="row"><button class="btn main" onClick={() => { location.hash = `#/practicar/incluida:${song.id}`; }}><Icon n="play" />Tocar {song.title}</button></div></div>}
     {s.t === 'acorde' && <ChordCheck ins={ins} chords={chords} onDone={onDone} />}
     {s.t === 'rasgueo' && <Strum ins={ins} chords={chords} pattern={s.pattern} bpm={s.bpm} />}
     {s.t === 'familia' && <KeyChords ins={ins} start={s.key} />}

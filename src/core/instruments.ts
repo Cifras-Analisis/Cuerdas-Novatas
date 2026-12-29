@@ -28,3 +28,6 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'voz', name: 'Voz', family: 'voz', strings: [], frets: 0, clef: 'G', transpose: 0, sound: 'acoustic_grand_piano', range: [40, 84], detect: [70, 1300] },
 ];
 export const instrument = (id: string) => INSTRUMENTS.find((i) => i.id === id) ?? INSTRUMENTS[0];
+/** Rasguea acordes: guitarra y parientes, no el bajo. */
+export const strums = (i: Instrument) => i.family === 'traste' && i.id !== 'bajo';
+export const iconOf = (i: Instrument) => ({ arco: 'violin', traste: 'guitarra', teclado: 'piano', voz: 'mic' })[i.family];

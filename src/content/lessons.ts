@@ -1,5 +1,7 @@
 // Cursos. El texto usa **negrita** y líneas que empiezan con «- » para listas. {D4} escribe la nota con el sistema de nombres elegido.
 import type { SongDef } from '../core/dsl';
+import { INSTRUMENTS } from '../core/instruments';
+import { basicCourse } from './basics';
 
 export type Step = { title?: string; text?: string } & (
   | { t: 'texto'; fig?: string; /** diagrama de ejemplo, sin comprobar */ chords?: string[] }
@@ -393,10 +395,12 @@ const teoria: Course = {
         { t: 'pregunta', q: '¿Qué nota cambia de C a Cm?', options: ['La tercera', 'La quinta', 'La raíz'], ok: 0, why: '{E4} baja a {Eb4}.' },
         { t: 'texto', title: 'Entrena', text: 'Los ejercicios **Intervalos** y **Acordes** de la sección Oído te ayudan a reconocerlos sin verlos.' } ] } ] } ] };
 
-export const COURSES: Course[] = [violin, guitarra, piano, teoria];
+export const COURSES: Course[] = [violin, guitarra, piano, ...INSTRUMENTS.filter((i) => !['violin', 'guitarra', 'piano'].includes(i.id)).map(basicCourse), teoria];
 export const ALL = COURSES.flatMap((course) => course.units.flatMap((unit) => unit.lessons.map((lesson) => ({ course, unit, lesson }))));
 export const courseFor = (ins: string) => COURSES.find((c) => c.id === ins) ?? teoria;
-export function nextLesson(ins: string, done: Record<string, number>) {
-  const course = courseFor(ins), l = course.units.flatMap((u) => u.lessons), lesson = l.find((x) => !done[x.id]);
-  return lesson ? { course, lesson, done: l.filter((x) => done[x.id]).length, total: l.length } : null;
+export const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons);
+/** Siguiente lección. `start` es donde la prueba inicial recomendó empezar; vacío, si ya domina el curso. */
+export function nextLesson(ins: string, done: Record<string, number>, start?: string) {
+  const course = courseFor(ins), l = lessonsOf(course), from = start === '' ? l.length : Math.max(0, l.findIndex((x) => x.id === start)), lesson = l.slice(from).find((x) => !done[x.id]);
+  return lesson ? { course, lesson, at: l.indexOf(lesson) + 1, done: l.filter((x) => done[x.id]).length, total: l.length } : null;
 }

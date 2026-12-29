@@ -4,7 +4,7 @@ import { Gauge } from '../components/Gauge';
 import { useEar } from '../components/Listen';
 import { MiniScore } from '../components/MiniScore';
 import { Piano, type KeyMark } from '../components/Piano';
-import { Head, Icon, Seg, toast, useFrame } from '../components/ui';
+import { Head, Icon, Med, toast, useFrame } from '../components/ui';
 import { click, now, playNote, playSequence } from '../core/audio';
 import { GAMES, phrase, SING, type Ev, type Game, type Question } from '../core/games';
 import { instrument, type Instrument } from '../core/instruments';
@@ -30,7 +30,7 @@ function score(id: string, ok: boolean): boolean {
 const setLevel = (id: string, level: number) => { progress.value = { ...progress.value, ear: { ...progress.value.ear, [id]: { ...stat(id), level, streak: 0 } } }; };
 
 export function Ear() {
-  const row = (g: { id: string; title: string; text: string; icon: string; levels: string[] }) => { const s = stat(g.id); return <a class="tile" href={`#/oido/${g.id}`}><Icon n={g.icon} /><h3>{g.title}</h3><p>{g.text}</p>{s.total > 0 && <p class="num">Nivel {s.level + 1} de {g.levels.length}, {Math.round((s.ok / s.total) * 100)} % de aciertos</p>}</a>; };
+  const row = (g: { id: string; title: string; text: string; icon: string; levels: string[] }) => { const s = stat(g.id); return <a class="tile" href={`#/oido/${g.id}`}><Med n={g.icon} /><h3>{g.title}</h3><p>{g.text}</p>{s.total > 0 && <p class="num">Nivel {s.level + 1} de {g.levels.length}, {Math.round((s.ok / s.total) * 100)} % de aciertos</p>}</a>; };
   return <div class="view"><Head title="Oído">Cinco minutos al día bastan. Con ocho aciertos seguidos subes de nivel.</Head>
     <div class="stack lg"><section class="stack"><h2>Con tu instrumento o tu voz</h2><div class="grid">{LIVE.map(row)}</div></section><section class="stack"><h2>Escuchar y responder</h2><div class="grid">{GAMES.map(row)}</div></section></div></div>;
 }
@@ -174,14 +174,14 @@ function Sing({ level }: { level: number }) {
 
 function Dictation({ level }: { level: number }) {
   const s = settings.value, ins = instrument(s.instrument), z = zone(ins), len = [3, 4, 5, 6, 8][level], make = () => phrase(len, z.lo, z.hi, level > 3 ? 4 : 2);
-  const [q, setQ] = useState(make), notes = q.midis, [i, setI] = useState(1), [bad, setBad] = useState<number | null>(null), [miss, setMiss] = useState(0), [board, setBoard] = useState<'mio' | 'piano'>(ins.strings.length ? 'mio' : 'piano');
+  const [q, setQ] = useState(make), notes = q.midis, [i, setI] = useState(1), [bad, setBad] = useState<number | null>(null), [miss, setMiss] = useState(0), board = ins.strings.length ? 'mio' : 'piano';
   const done = i >= notes.length, play = (n = notes) => void playSequence(ins.sound, n.map((m, k) => ({ midi: m, at: k * 0.62, dur: 0.58 })), s.a4);
   const tap = (m: number) => { if (done) return; void playNote(ins.sound, m, { dur: 0.6, a4: s.a4 }); if (m === notes[i]) { setBad(null); setI(i + 1); if (i + 1 >= notes.length) score('melodia', miss <= 1); } else { setBad(m); setMiss(miss + 1); } };
   const last = notes[i - 1], km: KeyMark[] = [{ midi: last, kind: 'bien' }, ...(bad !== null ? [{ midi: bad, kind: 'mal' as const }] : [])];
   const fm = km.flatMap((k) => { const p = place(ins, k.midi); return p ? [{ ...p, kind: k.kind as Mark['kind'] }] : []; });
   const next = () => { const n = make(); setQ(n); setI(1); setBad(null); setMiss(0); play(n.midis); };
   const strip = useMemo(() => notes.map((m) => nameOf(spell(m, q.fifths, s.spelling), { system: s.names })), [q, s.names, s.spelling]);
-  return <div class="card stack"><Tally id="melodia" /><div class="row" style="justify-content:space-between"><button class="btn main" onClick={() => play()}><Icon n="oir" />Escuchar</button>{ins.strings.length > 0 && <Seg label="Dónde responder" value={board} options={[['mio', ins.name], ['piano', 'Piano']]} onChange={setBoard} />}</div>
+  return <div class="card stack"><Tally id="melodia" /><div class="row" style="justify-content:space-between"><button class="btn main" onClick={() => play()}><Icon n="oir" />Escuchar</button></div>
     <div class="row" style="justify-content:center;gap:8px">{strip.map((n, k) => <span class="strbtn" style={`width:52px;min-height:52px;font-size:1.05rem;cursor:default;${k < i ? 'border-color:var(--ok)' : k === i ? 'border-color:var(--resin)' : ''}`}>{k < i ? n : '?'}</span>)}</div>
     {board === 'piano' ? <Piano from={z.lo - 2} to={z.hi + 2} marks={km} onTap={tap} names /> : <Fingerboard ins={ins} marks={fm} frets={7} onTap={(st, f) => tap(ins.strings[st] + f)} />}
     <div class="row" style="justify-content:space-between"><p class={done ? 'ok' : bad !== null ? 'warn' : 'dim'} role="status">{done ? (miss <= 1 ? 'Muy buen oído.' : 'Completada. Escúchala otra vez y cántala.') : bad !== null ? (bad < notes[i] ? 'La nota que buscas es más aguda.' : 'La nota que buscas es más grave.') : 'La primera nota ya está puesta.'}</p>{done && <button class="btn main" onClick={next}>Siguiente</button>}</div></div>;

@@ -16,7 +16,7 @@ import { readScore } from '../src/core/score';
 describe('lecciones', () => {
   it('no repite identificadores', () => expect(new Set(ALL.map((x) => x.lesson.id)).size).toBe(ALL.length));
   for (const { course, lesson } of ALL) it(`${course.id} ${lesson.id}: ${lesson.title}`, () => {
-    const ins = instrument(['violin', 'guitarra', 'piano'].includes(course.id) ? course.id : 'violin');
+    const ins = instrument(course.id === 'teoria' ? 'violin' : course.id);
     for (const s of lesson.steps) {
       JSON.stringify(s).match(/\{([A-G][#b]?\d)\}/g)?.forEach((n) => parsePitch(n.slice(1, -1)));
       if ('fig' in s && s.fig) expect(FIGURES[s.fig], s.fig).toBeDefined();
@@ -24,7 +24,7 @@ describe('lecciones', () => {
       if (s.t === 'cancion') expect(SONGS.some((x) => x.id === s.song), s.song).toBe(true);
       if (s.t === 'tocar') {
         const p = s.notes.split(' ').map(parsePitch), f = fingerScore(ins, p.map((sp, i) => ({ id: String(i), midi: midiOf(sp), sp, on: i })));
-        p.forEach((sp, i) => { expect(f.get(String(i)), s.notes).toBeDefined(); if (ins.strings.length) expect(ins.strings[f.get(String(i))!.string] + f.get(String(i))!.fret).toBe(midiOf(sp)); });
+        if (ins.family !== 'voz') p.forEach((sp, i) => { expect(f.get(String(i)), s.notes).toBeDefined(); if (ins.strings.length) expect(ins.strings[f.get(String(i))!.string] + f.get(String(i))!.fret).toBe(midiOf(sp)); });
       }
       if ('chords' in s) for (const c of (s.chords ?? [])) { const p = parseChord(c); expect(shapes(ins, p.root, p.chord)[0], c).toBeDefined(); }
       if (s.t === 'rasgueo') { expect([6, 8]).toContain(s.pattern.length); expect(s.pattern).toMatch(/^[DUdBbx-]+$/); }

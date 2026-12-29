@@ -1,5 +1,5 @@
 // Ajustes, biblioteca y diario. Todo se guarda en el equipo (localStorage e IndexedDB).
-import { effect, signal } from '@preact/signals';
+import { batch, effect, signal } from '@preact/signals';
 import type { AccMode, NameSystem, Spelling } from './music';
 import type { Finger } from './fingering';
 import type { ClickSound } from './audio';
@@ -8,21 +8,40 @@ export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; echo: boolean; micId: string; gate: number;
   /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
-  onboarded: boolean; name: string; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
+  onboarded: boolean; /** versión de los ajustes guardados */ v: number; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
-  instrument: 'violin', theme: 'auto', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
+  instrument: 'violin', theme: 'oscuro', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
   latency: 60, echo: false, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
-  onboarded: false, name: '', voices: [],
+  onboarded: false, v: 2, voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio */ } };
 
-export const settings = signal<Settings>(typeof localStorage === 'undefined' ? DEFAULTS : read('cn.ajustes', DEFAULTS));
-// hasta la versión 1.0 el diapasón mostraba el traste, que ahora solo va escrito en su borde
-if ((settings.value.dot as string) === 'traste') settings.value = { ...settings.value, dot: 'dedo' };
+// ───── Usuarios ─────
+// Cada quien tiene sus ajustes, avances, partes y grabaciones. Las partituras son de todos los que usan el equipo.
+// El primer usuario conserva las claves sin apellido, que son las de la versión 1.0.
+export interface User { id: string; name: string }
+const known = read<{ active: string; list: User[] }>('cn.usuarios', { active: '', list: [{ id: '', name: '' }] });
+export const users = signal<User[]>(known.list);
+export const userId = signal(known.list.some((u) => u.id === known.active) ? known.active : known.list[0].id);
+effect(() => write('cn.usuarios', { active: userId.value, list: users.value }));
+const KEYS = ['cn.ajustes', 'cn.progreso', 'cn.partes'];
+const keyOf = (k: string, id = userId.peek()) => (id ? `${k}.${id}` : k);
+
+function readSettings(id?: string): Settings {
+  const s = read<Settings>(keyOf('cn.ajustes', id), { ...DEFAULTS, v: 0 }), fresh = typeof localStorage === 'undefined' || !localStorage.getItem(keyOf('cn.ajustes', id));
+  if (s.v < 2) {
+    // hasta la versión 1.0 el diapasón mostraba el traste, que ahora solo va escrito en su borde
+    if (fresh || (s.dot as string) === 'traste') s.dot = 'dedo';
+    if (s.theme === 'auto') s.theme = 'oscuro';
+    s.v = 2;
+  }
+  return s;
+}
+export const settings = signal<Settings>(readSettings());
 export const set = (p: Partial<Settings>) => { settings.value = { ...settings.value, ...p }; };
-effect(() => write('cn.ajustes', settings.value));
+effect(() => write(keyOf('cn.ajustes'), settings.value));
 
 // ───── Diario y progreso ─────
 export interface Session { day: string; kind: string; minutes: number }
@@ -30,9 +49,16 @@ export interface Take { at: number; song: string; title: string; instrument: str
 export interface Progress {
   days: Record<string, Record<string, number>>; // día -> actividad -> segundos
   takes: Take[]; lessons: Record<string, number>; ear: Record<string, { ok: number; total: number; level: number; streak: number }>;
+  /** prueba inicial de cada instrumento */ tests: Record<string, TestResult>;
 }
-export const progress = signal<Progress>(typeof localStorage === 'undefined' ? { days: {}, takes: [], lessons: {}, ear: {} } : read('cn.progreso', { days: {}, takes: [], lessons: {}, ear: {} }));
-effect(() => write('cn.progreso', progress.value));
+export interface TestResult {
+  at: number; /** lección donde conviene empezar; vacío si ya domina el curso */ start: string;
+  /** etapa tocada -> resultado */ skill: { id: string; title: string; ok: boolean | null; detail: string }[];
+  theory: { id: string; title: string; ok: boolean | null; detail: string }[];
+}
+const BLANK: Progress = { days: {}, takes: [], lessons: {}, ear: {}, tests: {} };
+export const progress = signal<Progress>(read(keyOf('cn.progreso'), BLANK));
+effect(() => write(keyOf('cn.progreso'), progress.value));
 
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export function addTime(kind: string, seconds: number) {
@@ -51,8 +77,8 @@ export const addTake = (t: Take) => { progress.value = { ...progress.value, take
 export const finishLesson = (id: string) => { progress.value = { ...progress.value, lessons: { ...progress.value.lessons, [id]: Date.now() } }; };
 
 // Partes A, B, C y D de cada canción: compás donde empieza cada una
-export const cutsBySong = signal<Record<string, number[]>>(typeof localStorage === 'undefined' ? {} : read('cn.partes', {}));
-effect(() => write('cn.partes', cutsBySong.value));
+export const cutsBySong = signal<Record<string, number[]>>(read(keyOf('cn.partes'), {}));
+effect(() => write(keyOf('cn.partes'), cutsBySong.value));
 
 // ───── Biblioteca (IndexedDB) ─────
 export interface Piece {
@@ -77,9 +103,66 @@ export async function savePiece(p: Piece) { await tx('piezas', 'readwrite', (s) 
 export async function deletePiece(id: string) { await tx('piezas', 'readwrite', (s) => s.delete(id)); await refreshLibrary(); }
 export const getPiece = (id: string) => tx('piezas', 'readonly', (s) => s.get(id)) as Promise<Piece | undefined>;
 
-export interface Recording { id: string; at: number; seconds: number; blob: Blob; name: string }
+export interface Recording { id: string; at: number; seconds: number; blob: Blob; name: string; /** usuario que la grabó */ user?: string }
 export const recordings = signal<Recording[]>([]);
-export async function refreshRecordings() { recordings.value = ((await tx('tomas', 'readonly', (s) => s.getAll())) as Recording[]).sort((a, b) => b.at - a.at); }
-export async function saveRecording(r: Recording) { await tx('tomas', 'readwrite', (s) => s.put(r)); await refreshRecordings(); }
+const allRecordings = () => tx('tomas', 'readonly', (s) => s.getAll()) as Promise<Recording[]>;
+export async function refreshRecordings() { recordings.value = (await allRecordings()).filter((r) => (r.user ?? '') === userId.value).sort((a, b) => b.at - a.at); }
+export async function saveRecording(r: Recording) { await tx('tomas', 'readwrite', (s) => s.put({ ...r, user: userId.value })); await refreshRecordings(); }
 export async function deleteRecording(id: string) { await tx('tomas', 'readwrite', (s) => s.delete(id)); await refreshRecordings(); }
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ───── Cambiar de usuario ─────
+/** Lo que depende del equipo y no de quien lo usa. */
+const device = ({ micId, latency, gate, echo, a4 }: Settings) => ({ micId, latency, gate, echo, a4 });
+export const userName = (u = users.value.find((x) => x.id === userId.value)) => u?.name || 'Sin nombre';
+export function useUser(id: string) {
+  if (id === userId.value || !users.value.some((u) => u.id === id)) return;
+  const own = device(settings.value);
+  batch(() => {
+    userId.value = id;
+    settings.value = { ...readSettings(id), ...own };
+    progress.value = read(keyOf('cn.progreso', id), BLANK);
+    cutsBySong.value = read(keyOf('cn.partes', id), {});
+  });
+  void refreshRecordings().catch(() => {});
+}
+export function addUser(name = ''): string {
+  const id = newId();
+  users.value = [...users.value, { id, name }];
+  useUser(id);
+  return id;
+}
+export const renameUser = (id: string, name: string) => { users.value = users.value.map((u) => (u.id === id ? { ...u, name } : u)); };
+/** Lo guardado de un usuario, sin cambiar a él. */
+export const peekUser = (id: string) => (id === userId.value ? { settings: settings.value, progress: progress.value } : { settings: readSettings(id), progress: read(keyOf('cn.progreso', id), BLANK) });
+export async function removeUser(id: string) {
+  if (users.value.length < 2) return;
+  if (id === userId.value) useUser(users.value.find((u) => u.id !== id)!.id);
+  users.value = users.value.filter((u) => u.id !== id);
+  for (const k of KEYS) localStorage.removeItem(keyOf(k, id));
+  for (const r of await allRecordings()) if ((r.user ?? '') === id) await tx('tomas', 'readwrite', (s) => s.delete(r.id));
+}
+
+// ───── Copias ─────
+interface Backup { app: string; user?: string; settings: Settings; progress: Progress; cuts?: Record<string, number[]>; pieces: Piece[] }
+export async function backup(): Promise<string> {
+  await refreshLibrary();
+  const b: Backup = { app: 'cuerdas-novatas', user: users.value.find((u) => u.id === userId.value)?.name, settings: settings.value, progress: progress.value, cuts: cutsBySong.value, pieces: library.value.map(({ photo: _, photos: _f, ...p }) => p) };
+  return JSON.stringify(b);
+}
+/** Trae una copia: la suma a los avances de quien la abre o, con `asNew`, crea un usuario con ella. */
+export async function restore(text: string, asNew = false): Promise<string> {
+  let d: Backup;
+  try { d = JSON.parse(text) as Backup; } catch { throw new Error('Ese archivo no es una copia de Cuerdas Novatas.'); }
+  if (d?.app !== 'cuerdas-novatas' || !d.settings || !d.progress) throw new Error('Ese archivo no es una copia de Cuerdas Novatas.');
+  const own = device(settings.value);
+  if (asNew) addUser(d.user ?? '');
+  const p = progress.value, q = { ...BLANK, ...d.progress };
+  set({ ...d.settings, ...own });
+  progress.value = { days: { ...p.days, ...q.days }, takes: [...q.takes, ...p.takes].filter((t, i, a) => a.findIndex((x) => x.at === t.at) === i).sort((a, b) => b.at - a.at), lessons: { ...p.lessons, ...q.lessons }, ear: { ...p.ear, ...q.ear }, tests: { ...p.tests, ...q.tests } };
+  cutsBySong.value = { ...cutsBySong.value, ...d.cuts };
+  await refreshLibrary();
+  const have = new Set(library.value.map((x) => x.id));
+  for (const x of d.pieces ?? []) if (!have.has(x.id)) await savePiece(x);
+  return d.user ?? '';
+}

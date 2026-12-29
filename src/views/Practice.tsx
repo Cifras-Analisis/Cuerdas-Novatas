@@ -10,7 +10,7 @@ import { now, playNote } from '../core/audio';
 import { Coach } from '../core/practice';
 import { songXml } from '../core/dsl';
 import { fingerScore, options, type Finger } from '../core/fingering';
-import { instrument, INSTRUMENTS } from '../core/instruments';
+import { instrument } from '../core/instruments';
 import { median, summary, type NoteResult } from '../core/judge';
 import { accWord, keyName, nameOf, spell } from '../core/music';
 import { keepAwake } from '../core/platform';
@@ -219,7 +219,6 @@ function Studio({ score: original, piece, id }: Loaded & { id: string }) {
 
     {panel && <Modal title="Opciones de práctica" onClose={() => setPanel(false)}>
       {chords && <div class="field"><span>¿Vas a cantarla?</span><div><button class="btn" onClick={() => { stop(); const m = single.notes.filter((n) => n.staff === 1).map((n) => n.midi); fitting.value = { title: original.title, text: chords, span: { lo: Math.min(...m), hi: Math.max(...m) } }; location.hash = '#/herramientas/tono'; }}><Icon n="mic" />Buscar el tono para mi voz</button></div><small>Usa los acordes y el alcance de esta partitura.</small></div>}
-      <Field label="Instrumento"><select value={ins.id} onChange={(e) => { stop(); set({ instrument: e.currentTarget.value }); }}>{INSTRUMENTS.map((i) => <option value={i.id}>{i.name}</option>)}</select></Field>
       {original.parts.length > 1 && <Field label="Parte que vas a tocar"><select value={part} onChange={(e) => { stop(); setPart(Number(e.currentTarget.value)); }}>{original.parts.map((p, i) => <option value={i}>{p.name}</option>)}</select></Field>}
       <Field label="Octava" hint={`${mine.filter((p) => p.midi < ins.range[0] || p.midi > ins.range[1]).length} notas quedan fuera del alcance de ${ins.name.toLowerCase()}.`}><select value={shift} onChange={(e) => { stop(); const v = Number(e.currentTarget.value); setOctave(v); if (piece) void savePiece({ ...piece, octave: v }); }}>{[-24, -12, 0, 12, 24].map((d) => <option value={d}>{d === 0 ? 'Como está escrita' : `${Math.abs(d / 12)} octava${Math.abs(d) > 12 ? 's' : ''} ${d > 0 ? 'arriba' : 'abajo'}`}</option>)}</select></Field>
       <Field label="Volumen de la guía"><Seg label="Volumen de la guía" value={guide} options={[[0, 'Sin guía'], [1, 'Suave'], [2, 'Fuerte']]} onChange={setGuide} /></Field>

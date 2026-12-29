@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cuerdas Novatas</string>
-    <color name="fondo">#eef2f0</color>
-    <color name="icono_fondo">#12312c</color>
-    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <color name="fondo">#080706</color>
+    <color name="icono_fondo">#0b0907</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:colorAccent">#1d5c50</item>
+        <item name="android:colorAccent">#e9c46a</item>
     </style>
 </resources>

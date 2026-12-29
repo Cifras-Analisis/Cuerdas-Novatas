@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Gauge } from '../components/Gauge';
-import { Field, Head, Icon, Seg, toast, useFrame } from '../components/ui';
+import { Head, Icon, Seg, toast, useFrame } from '../components/ui';
 import { now, playNote, type Voice } from '../core/audio';
-import { instrument, INSTRUMENTS } from '../core/instruments';
+import { instrument } from '../core/instruments';
 import { median } from '../core/judge';
 import { listen } from '../core/mic';
 import { freqOf, midiOfFreq, nameOf, spell } from '../core/music';
@@ -61,7 +61,7 @@ export function Tuner() {
   const live = view.m !== null, far = Math.abs(view.cents) > 50;
   const word = !live ? '' : Math.abs(view.cents) <= 5 ? 'Afinada' : far ? (view.cents < 0 ? 'Muy baja: tensa la cuerda' : 'Muy alta: afloja la cuerda') : view.cents < 0 ? `↓ Baja ${-view.cents} cents: tensa un poco` : `↑ Alta ${view.cents} cents: afloja un poco`;
   return <div class="view">
-    <Head title="Afinador" side={<Field label="Instrumento"><select value={ins.id} onChange={(e) => set({ instrument: e.currentTarget.value })}>{INSTRUMENTS.map((i) => <option value={i.id}>{i.name}</option>)}</select></Field>}>Toca una cuerda al aire. La app reconoce cuál es.</Head>
+    <Head title="Afinador">{ins.strings.length ? `Toca una cuerda al aire de tu ${ins.name.toLowerCase()}. La app reconoce cuál es.` : 'Canta o toca una nota y mira qué tan cerca está.'}</Head>
     <div class="card tuner">
       <div class={`name ${!live ? 'dim' : Math.abs(view.cents) <= 5 ? 'ok' : ''}`}>{live ? <>{base}<sup>{acc}</sup><sub>{n.octave}</sub></> : <span style="opacity:.35">{on ? '–' : nameOf(spell(ins.strings[0] ?? 69), { system: s.names })}</span>}</div>
       <Gauge read={cents} />

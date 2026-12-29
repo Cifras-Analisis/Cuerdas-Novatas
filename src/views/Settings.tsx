@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Field, Head, Icon, Seg, Switch, toast } from '../components/ui';
-import { INSTRUMENTS } from '../core/instruments';
 import { measureLatency } from '../core/latency';
 import { listen } from '../core/mic';
 import { openLink, pickFile, saveFile } from '../core/platform';
-import { library, progress, refreshLibrary, savePiece, set, settings, today, type Piece, type Progress, type Settings } from '../core/store';
+import { backup, restore, set, settings, today, userName } from '../core/store';
 
 export const VERSION = '1.1.0';
 const REPO = 'Cifras-Analisis/Cuerdas-Novatas';
@@ -34,25 +33,14 @@ export function SettingsView() {
     return () => { dead = true; off?.(); };
   }, [testing, s.micId]);
   async function calibrate() { setBusy(true); setTesting(false); try { const ms = await measureLatency(); set({ latency: ms }); toast(`Listo: ${ms} milisegundos de retardo.`); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } }
-  async function backup() {
-    await refreshLibrary();
-    const pieces = library.value.map(({ photo: _, photos: _f, ...p }) => p);
-    await saveFile(`cuerdas-novatas-${today()}.json`, new Blob([JSON.stringify({ app: 'cuerdas-novatas', settings: s, progress: progress.value, pieces })], { type: 'application/json' }));
+  async function save() {
+    await saveFile(`cuerdas-novatas-${userName().toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}-${today()}.json`, new Blob([await backup()], { type: 'application/json' }));
     toast('Copia guardada. Las fotos y grabaciones no se incluyen.');
   }
-  async function restore() {
+  async function load() {
     const f = await pickFile('.json,application/json');
     if (!f) return;
-    try {
-      const d = JSON.parse(await f.text()) as { app: string; settings: Settings; progress: Progress; pieces: Piece[] };
-      if (d.app !== 'cuerdas-novatas') throw new Error();
-      const p = progress.value;
-      set({ ...d.settings, micId: s.micId, latency: s.latency });
-      progress.value = { days: { ...p.days, ...d.progress.days }, takes: [...d.progress.takes, ...p.takes].filter((t, i, a) => a.findIndex((x) => x.at === t.at) === i).sort((a, b) => b.at - a.at), lessons: { ...p.lessons, ...d.progress.lessons }, ear: { ...p.ear, ...d.progress.ear } };
-      const have = new Set(library.value.map((x) => x.id));
-      for (const x of d.pieces) if (!have.has(x.id)) await savePiece(x);
-      toast('Copia recuperada.');
-    } catch { toast('Ese archivo no es una copia de Cuerdas Novatas.'); }
+    try { await restore(await f.text()); toast('Copia recuperada.'); } catch (e) { toast((e as Error).message); }
   }
   async function check() {
     setVer('Buscando…');
@@ -67,8 +55,7 @@ export function SettingsView() {
   return <div class="view" style="max-width:860px">
     <Head title="Ajustes" />
     <div class="stack">
-      {section('Instrumento y notas', <>
-        <Field label="Instrumento"><select value={s.instrument} onChange={(e) => set({ instrument: e.currentTarget.value })}>{INSTRUMENTS.map((i) => <option value={i.id}>{i.name}</option>)}</select></Field>
+      {section('Notas', <>
         <Field label="Nombre de las notas"><Seg label="Nombre de las notas" value={s.names} options={[['letras', 'C D E'], ['solfeo', 'Do Re Mi']]} onChange={(names) => set({ names })} /></Field>
         <Field label="Sostenidos y bemoles junto al nombre" hint="«Solo fuera de la tonalidad» oculta los que ya marca la armadura."><Seg label="Alteraciones" value={s.acc} options={[['siempre', 'Siempre'], ['fuera', 'Solo fuera de la tonalidad'], ['nunca', 'No marcar']]} onChange={(acc) => set({ acc })} /></Field>
         <Field label="Al nombrar teclas negras" hint="Afecta al afinador, los diagramas y el oído. La partitura siempre respeta lo escrito."><Seg label="Ortografía" value={s.spelling} options={[['tonalidad', 'Según la tonalidad'], ['sostenidos', 'Sostenidos ♯'], ['bemoles', 'Bemoles ♭']]} onChange={(spelling) => set({ spelling })} /></Field>
@@ -79,7 +66,7 @@ export function SettingsView() {
         <Switch on={s.labels} onChange={(labels) => set({ labels })}>Mostrar el nombre de las notas</Switch>
         <Switch on={s.tapes} onChange={(tapes) => set({ tapes })}>Mostrar cintas guía en instrumentos de arco</Switch>
         <Switch on={s.leftHanded} onChange={(leftHanded) => set({ leftHanded })}>Instrumento para zurdos</Switch>
-        <Field label="Aspecto"><Seg label="Aspecto" value={s.theme} options={[['auto', 'Como el sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]} onChange={(theme) => set({ theme })} /></Field>
+        <Field label="Aspecto"><Seg label="Aspecto" value={s.theme} options={[['oscuro', 'Negro y oro'], ['claro', 'Claro'], ['auto', 'Como el sistema']]} onChange={(theme) => set({ theme })} /></Field>
       </>)}
       {section('Micrófono y afinación', <>
         {mics.length > 1 && <Field label="Micrófono"><select value={s.micId} onChange={(e) => set({ micId: e.currentTarget.value })}><option value="">El del sistema</option>{mics.map((m) => <option value={m.deviceId}>{m.label}</option>)}</select></Field>}
@@ -94,7 +81,7 @@ export function SettingsView() {
         <Field label={`Meta diaria: ${s.goal} minutos`}><input type="range" min="5" max="90" step="5" value={s.goal} onInput={(e) => set({ goal: Number(e.currentTarget.value) })} /></Field>
         <Field label="Sonido del metrónomo"><Seg label="Metrónomo" value={s.click} options={[['madera', 'Madera'], ['clic', 'Clic'], ['campana', 'Campana']]} onChange={(click) => set({ click })} /></Field>
       </>)}
-      {section('Tus datos', <><p class="dim">Todo está en este equipo. Guarda una copia para pasarlo a otro.</p><div class="row"><button class="btn" onClick={backup}><Icon n="bajar" />Guardar una copia</button><button class="btn" onClick={restore}><Icon n="abrir" />Recuperar una copia</button></div></>)}
+      {section('Tus datos', <><p class="dim">Estás como <b>{userName()}</b>. Todo queda en este equipo: guarda una copia para llevar tus avances y partituras a otro.</p><div class="row"><a class="btn" href="#/usuarios"><Icon n="usuario" />Usuarios</a><button class="btn" onClick={save}><Icon n="bajar" />Guardar una copia</button><button class="btn" onClick={load}><Icon n="abrir" />Recuperar una copia</button></div></>)}
       {section('Acerca de', <>
         <p>Cuerdas Novatas {VERSION}. Software libre con licencia AGPL-3.0.</p>
         <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />Código fuente</button><button class="btn" onClick={check}>Buscar actualizaciones</button>{ver.startsWith('Hay') && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>Descargar</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}

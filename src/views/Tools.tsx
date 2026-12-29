@@ -5,12 +5,12 @@ import { Fingerboard, type Mark } from '../components/Fingerboard';
 import { useEar } from '../components/Listen';
 import { MiniScore } from '../components/MiniScore';
 import { Piano, type KeyMark } from '../components/Piano';
-import { Field, Head, Icon, Seg, Switch, toast, useFrame } from '../components/ui';
+import { Field, Head, Icon, Med, Seg, Switch, toast, useFrame } from '../components/ui';
 import { click, drone, now, playNote, playSequence, type Voice } from '../core/audio';
 import { shapeNotes, shapes } from '../core/chords';
 import type { SongDef } from '../core/dsl';
 import { options } from '../core/fingering';
-import { instrument, type Instrument } from '../core/instruments';
+import { instrument, strums, type Instrument } from '../core/instruments';
 import { centsTo } from '../core/judge';
 import { closeMic, listen, micStream } from '../core/mic';
 import { CHORDS, keyName, LETTERS, majorFifths, midiOf, mod, nameOf, SCALES, spell, type Spelled } from '../core/music';
@@ -25,15 +25,19 @@ const LIST: [string, string, string, string][] = [
   ['escalas', 'Escalas y arpegios', 'escala', 'Quince tipos en cualquier tono, con dedos y partitura.'], ['acordes', 'Diccionario de acordes', 'acorde', 'Posiciones para tu instrumento o el piano.'], ['circulo', 'Círculo de quintas', 'circulo', 'Armaduras, relativas y acordes de cada tonalidad.'],
   ['lectura', 'Lectura de notas', 'leer', 'Lee en el pentagrama y responde tocando.'], ['diapason', 'Conoce el diapasón', 'diapason', 'Encuentra las notas en tu instrumento.'], ['grabadora', 'Grabadora', 'grabar', 'Grábate y escucha tu avance.'],
 ];
+/** Qué herramientas tienen sentido con cada instrumento. */
+const fits = (id: string, ins: Instrument) => id === 'afinador' ? ins.family !== 'teclado' : id === 'acordes' ? strums(ins) || ins.family === 'teclado' : id === 'tono' ? ins.family !== 'arco' && ins.id !== 'bajo' : id === 'diapason' ? ins.family !== 'voz' : true;
+const named = (id: string, t: string, ins: Instrument) => id === 'diapason' && ins.family === 'teclado' ? 'Conoce el teclado' : id === 'afinador' && ins.family === 'voz' ? 'Mira tu nota' : t;
 export function Tools() {
-  return <div class="view"><Head title="Herramientas" /><div class="grid">{LIST.map(([id, t, i, d]) => <a class="tile" href={id === 'afinador' ? '#/afinador' : `#/herramientas/${id}`}><Icon n={i} /><h3>{t}</h3><p>{d}</p></a>)}</div></div>;
+  const ins = ins0();
+  return <div class="view"><Head title="Herramientas">Para {ins.name.toLowerCase()}. El instrumento se cambia en Inicio.</Head><div class="grid">{LIST.filter(([id]) => fits(id, ins)).map(([id, t0, i, d]) => [id, named(id, t0, ins), i, d]).map(([id, t, i, d]) => <a class="tile" href={id === 'afinador' ? '#/afinador' : `#/herramientas/${id}`}><Med n={i} /><h3>{t}</h3><p>{d}</p></a>)}</div></div>;
 }
 export function Tool({ id }: { id: string }) {
   const it = LIST.find((x) => x[0] === id), t0 = useRef(performance.now());
   useEffect(() => () => addTime('herramientas', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   if (!it) return <Tools />;
   const V = { metronomo: Metronome, pedal: Pedal, escalas: Scales, acordes: Chords, circulo: Circle, lectura: Reading, diapason: Finder, grabadora: Recorder, tono: VoiceKey }[id]!;
-  return <div class="view" style="max-width:960px"><Head title={it[1]} back="#/herramientas">{it[3]}</Head><V /></div>;
+  return <div class="view" style="max-width:960px"><Head title={named(id, it[1], ins0())} back="#/herramientas">{it[3]}</Head><V /></div>;
 }
 const VoiceKey = () => { const [song] = useState(fitting.value); useEffect(() => () => { fitting.value = null; }, []); return <>{song?.title && <p class="big" style="margin-bottom:14px">Para <b>{song.title}</b></p>}<KeyFit song={song ?? undefined} /></>; };
 const ins0 = () => instrument(settings.value.instrument);
@@ -116,12 +120,11 @@ function Scales() {
       <div class="row"><button class="btn main" onClick={() => openExercise(def)}><Icon n="play" />Practicar con micrófono</button><button class="btn" onClick={() => void playSequence(ins.sound, [...sc.steps, 12].map((x, i) => ({ midi: base + ins.transpose * (ins.range[0] < 50 ? 1 : 0) + x, at: i * 0.38, dur: 0.42 })), s.a4)}><Icon n="oir" />Escuchar</button></div></div></div>;
 }
 function Chords() {
-  const s = settings.value, mine = ins0(), fret = mine.family === 'traste' && mine.strings.length >= 4, [root, setRoot] = useState(0), [id, setId] = useState('M'), [where, setWhere] = useState<'mio' | 'guitarra' | 'piano'>(fret ? 'mio' : mine.family === 'arco' ? 'guitarra' : 'piano');
-  const c = CHORDS.find((x) => x.id === id)!, ins = where === 'mio' ? mine : instrument('guitarra'), list = where === 'piano' ? [] : shapes(ins, root, id), fifths = majorFifths(root) + (['m', 'm7', 'dim'].includes(id) ? -3 : 0);
+  const s = settings.value, mine = ins0(), fret = mine.family === 'traste' && mine.strings.length >= 4, [root, setRoot] = useState(0), [id, setId] = useState('M'), where = fret ? 'mio' : 'piano';
+  const c = CHORDS.find((x) => x.id === id)!, ins = mine, list = where === 'piano' ? [] : shapes(ins, root, id), fifths = majorFifths(root) + (['m', 'm7', 'dim'].includes(id) ? -3 : 0);
   const sp = c.steps.map((x) => { const f = fifths < -7 ? fifths + 12 : fifths; return nameOf(spell(60 + root + x, f), { system: s.names }); }), sym = nameOf(spell(60 + root, majorFifths(root)), { system: 'letras' }) + c.suffix;
   const strum = (m: number[], sound: string) => void playSequence(sound, m.map((x, i) => ({ midi: x, at: i * 0.045, dur: 2, gain: 0.5 })), s.a4);
-  return <div class="stack"><div class="card stack"><Root value={root} onChange={setRoot} /><div class="answers" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">{CHORDS.map((x) => <button class={`btn small ${x.id === id ? 'on' : ''}`} aria-pressed={x.id === id} onClick={() => setId(x.id)}>{x.name}</button>)}</div>
-    <Seg label="Instrumento" value={where} options={[...(fret && mine.id !== 'guitarra' ? [['mio', mine.name] as ['mio', string]] : []), [fret && mine.id === 'guitarra' ? 'mio' : 'guitarra', 'Guitarra'], ['piano', 'Piano']]} onChange={setWhere} /></div>
+  return <div class="stack"><div class="card stack"><Root value={root} onChange={setRoot} /><div class="answers" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">{CHORDS.map((x) => <button class={`btn small ${x.id === id ? 'on' : ''}`} aria-pressed={x.id === id} onClick={() => setId(x.id)}>{x.name}</button>)}</div></div>
     <div class="card stack"><div class="row" style="align-items:baseline"><h2 style="font-size:2.2rem">{sym}</h2><span class="dim">{sp.join(', ')}</span></div>
       {where === 'piano' ? <><Piano from={59} to={84} marks={c.steps.map((x, i) => ({ midi: 60 + root + x, kind: i ? 'escala' : 'raiz', label: sp[i] }))} fifths={fifths} /><div><button class="btn" onClick={() => strum(c.steps.map((x) => 60 + root + x), 'acoustic_grand_piano')}><Icon n="oir" />Escuchar</button></div></>
         : <><div class="row" style="gap:18px;align-items:flex-start">{list.map((x) => <button class="btn ghost" style="padding:4px;border-radius:12px;display:block" aria-label={`Oír ${sym}`} onClick={() => strum(shapeNotes(ins, x), ins.sound)}><ChordDiagram ins={ins} shape={x} size={148} fifths={fifths} /></button>)}</div><p class="sm dim">{list.length ? 'Toca un diagrama para oírlo. El número del círculo es el dedo.' : 'No encontré una posición cómoda para este acorde.'}</p></>}</div></div>;

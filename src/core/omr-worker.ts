@@ -9,7 +9,7 @@ const get = async (name: string) => {
   return r.arrayBuffer();
 };
 const api = {
-  async init(url: string) { base = url; omr = Omr.create(get); await omr; },
+  async init(url: string, strict = false) { base = url; omr = Omr.create(get, strict); await omr; },
   async load(...names: Model[]) { const o = await omr!; for (const n of names) o.load(n, new Uint8Array(await get(`${n}.onnx`))); },
   async begin(rgba: Uint8Array, w: number, h: number) { return (await omr!).begin(rgba, w, h); },
   async tile(i: number) { return (await omr!).tile(i); },

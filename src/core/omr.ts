@@ -32,7 +32,7 @@ function readers(): number {
   return Math.max(1, Math.min(mem >= 8 ? 4 : mem >= 4 ? 2 : 1, cores - 1));
 }
 
-export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, count = readers()): OmrJob {
+export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, count = readers(), /** fuerza la variante para navegadores antiguos */ strict = false): OmrJob {
   const all: Client[] = [];
   const base = new URL('omr/', document.baseURI).href;
   const open = () => { const c = new Client(); all.push(c); return c; };
@@ -47,7 +47,7 @@ export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, cou
     onProgress({ step: 'modelos', done: 0, total: 1 });
     const page = open();
     const team = Array.from({ length: count }, open);
-    await Promise.all(all.map((c) => c.call('init', base)));
+    await Promise.all(all.map((c) => c.call('init', base, strict)));
     await page.call('load', 'trozos', 'relaciones');
     const tiles = await page.call('begin', new Uint8Array(img.data.buffer.slice(0)), img.width, img.height);
     let done = 0;

@@ -40,6 +40,15 @@ function findLoop(b: AudioBuffer, midi: number): [number, number] | undefined {
   return best > 0.85 ? [start / r, at / r] : undefined;
 }
 
+/** Cents que cada muestra de cuerda frotada se aparta de su nota (media entre el inicio y la nota sostenida).
+ *  Son grabaciones de músicos reales. Como la app las usa de referencia para afinar, se corrigen al tocarlas. */
+const OFF: Record<string, Record<number, number>> = {
+  violin: { 57: 9, 60: -4, 63: -3, 66: -2, 69: 4, 78: -7, 81: -21, 84: 7, 87: 4, 90: 12, 93: 13, 96: -3, 99: 29 },
+  viola: { 48: 5, 51: 5, 54: -4, 57: 5, 60: 9, 63: -3, 66: 2, 78: 13, 81: -6, 84: 9, 87: 5, 90: -3 },
+  cello: { 36: 5, 39: 5, 45: 2, 51: 2, 54: -2, 57: -8, 60: 8, 63: -2, 66: 6, 69: -3, 72: -2, 78: -2 },
+  contrabass: { 27: -2, 30: 6, 42: -2, 45: 5, 48: 4 },
+};
+
 export function loadSound(name: string): Promise<Sample[]> {
   let p = banks.get(name);
   if (!p) {
@@ -69,7 +78,7 @@ export function playLoaded(bank: Sample[], name: string, midi: number, o: PlayOp
   const c = audio();
   const s = bank.reduce((a, b) => (Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a));
   const when = Math.max(o.when ?? c.currentTime, c.currentTime);
-  const src = new AudioBufferSourceNode(c, { buffer: s.buf, playbackRate: 2 ** ((midi - s.midi) / 12) * ((o.a4 ?? 440) / 440) });
+  const src = new AudioBufferSourceNode(c, { buffer: s.buf, playbackRate: 2 ** ((midi - s.midi) / 12 - (OFF[name]?.[s.midi] ?? 0) / 1200) * ((o.a4 ?? 440) / 440) });
   const g = new GainNode(c, { gain: 0 });
   const vol = (o.gain ?? 0.8) * 0.9;
   const sus = SUSTAIN.has(name);

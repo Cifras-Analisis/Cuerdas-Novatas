@@ -14,8 +14,8 @@ export class Omr {
   private constructor(private e: Exports) {}
 
   /** Usa la variante rápida si la CPU funde multiplicación y suma igual que la referencia. */
-  static async create(get: (name: string) => Promise<ArrayBuffer>): Promise<Omr> {
-    try {
+  static async create(get: (name: string) => Promise<ArrayBuffer>, strict = false): Promise<Omr> {
+    if (!strict) try {
       const b = await get('omr-rapida.wasm');
       if (WebAssembly.validate(b)) {
         const { instance } = await WebAssembly.instantiate(b, {});

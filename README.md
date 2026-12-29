@@ -1,0 +1,99 @@
+# Cuerdas Novatas
+
+Aprende violín, guitarra y piano con tu propio instrumento. La app te escucha por el micrófono y te muestra, nota por nota, si estás afinado, alto o bajo, sin detener la canción.
+
+Funciona sin internet en Android, Windows y Linux. Es gratis, no tiene anuncios ni cuentas, y ni tu audio ni tus fotos salen del equipo.
+
+![Práctica con afinación en tiempo real](docs/practica.jpg)
+
+## Descargar
+
+Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas-Novatas/releases/latest).
+
+| Sistema | Archivo | Cómo instalar |
+| --- | --- | --- |
+| Android 8 o superior | `Cuerdas-Novatas-1.0.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.0.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.0.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.0.0-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.0.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+
+Las descargas pesan entre 160 y 270 MB porque incluyen los modelos que leen partituras sin conexión.
+
+## Qué hace
+
+**Afinación en tiempo real.** Tocas junto con la app y cada nota se pinta de verde si está afinada, de naranja con ↑ si está alta y de azul con ↓ si está baja, con los cents exactos. Al terminar ves qué notas te cuestan más y puedes repasar solo esos compases.
+
+**Partitura desde una foto.** Fotografía una hoja impresa y la app la convierte en una partitura que se puede tocar y corregir. Al tocar una nota, te señala en la foto de dónde salió. También abre MusicXML, MXL y MIDI.
+
+**Dónde poner los dedos.** Cada nota lleva un punto con el color del dedo y el número del traste, y debajo su letra. Puedes elegir C D E o Do Re Mi, y mostrar los sostenidos y bemoles siempre, solo cuando se salen de la tonalidad, o nunca.
+
+**Lecciones.** 27 de violín, 26 de guitarra, 6 de piano y 6 de lectura musical. Van desde sostener el instrumento hasta la tercera posición en violín y las cejillas en guitarra. La app comprueba con el micrófono lo que tocas.
+
+**Oído.** Afinación fina, intervalos, acordes, escalas, grados, progresiones, dictado rítmico y melódico, eco con tu instrumento y canto de intervalos.
+
+**Herramientas.** Afinador, metrónomo, nota pedal, escalas y arpegios, diccionario de acordes, círculo de quintas, lectura de notas, diapasón y grabadora.
+
+Instrumentos: violín, viola, violonchelo, contrabajo, guitarra, bajo, ukelele, tiple colombiano, cuatro llanero, mandolina, piano y voz.
+
+| Corregir lo leído en la foto | Practicar en el teléfono |
+| --- | --- |
+| ![Editor con la foto al lado](docs/foto.jpg) | ![Práctica en un teléfono](docs/telefono.jpg) |
+
+## Qué tan bien funciona
+
+Medido con las pruebas de este repositorio, en un computador de 12 hilos:
+
+| Prueba | Resultado |
+| --- | --- |
+| Violín, 126 notas del Minueto en sol con desafinaciones de −26 a +33 cents | 126 calificadas bien, error medio de 1,9 cents |
+| Piano a dos manos, 46 notas | 46 reconocidas |
+| Lectura de foto: Minueto en sol, Greensleeves, Himno a la alegría y Minueto a dos manos | 309 de 309 notas con altura y duración correctas, entre 31 y 39 segundos por hoja |
+
+Hay que leer estas cifras con cuidado. El violín y el piano son grabaciones que entran por un micrófono simulado, y las fotos se generaron por computador con perspectiva, curvatura, sombra y ruido. Con un instrumento en una sala ruidosa o una foto borrosa los resultados bajan.
+
+Límites conocidos:
+
+- La escritura a mano y los números de tablatura no se leen.
+- Con varias notas a la vez, la app comprueba que suenen, pero no mide la afinación de cada una. Tampoco distingue siempre una nota de su octava.
+- Sin audífonos, el micrófono oye también a la app. Hay cancelación de eco, pero con audífonos mide mejor.
+- En un teléfono, leer una foto tarda más que en un computador.
+
+## Desarrollo
+
+Requiere Node 22 o superior.
+
+```bash
+npm install
+npm run modelos    # descarga los modelos del lector (160 MB)
+npm run dev        # http://localhost:5173
+npm test           # pruebas
+```
+
+| Orden | Resultado |
+| --- | --- |
+| `npm run build` | App web en `dist/` |
+| `npm run desktop` | Abre la versión de escritorio |
+| `npm run dist:win` | Instalador de Windows |
+| `npm run dist:linux` | `.deb` y `.tar.gz` |
+| `npm run apk` | APK firmado. Necesita JDK 17 o superior y el SDK de Android; no usa Gradle |
+| `npm run omr` | Recompila el lector de partituras. Necesita Rust con `wasm32-unknown-unknown` |
+
+Hay una sola base de código en TypeScript y Preact. Electron la muestra en el escritorio y un WebView en Android.
+
+- `src/core/` contiene la música: detección de altura, calificación, digitación, MusicXML, reproducción y lector de fotos.
+- `src/views/` y `src/components/` contienen la interfaz.
+- `src/content/` contiene las lecciones y el repertorio.
+- `omr/` contiene el lector en Rust, con [los cambios hechos a homr-rs](omr/homr-rs/CAMBIOS.md).
+- `catalogo/` contiene las piezas que la app ofrece en línea. Puedes proponer más, siempre que sean de dominio público.
+
+Dos pruebas se hacen con la app abierta: `tests/lector.html` lee una foto simulada y la compara con el original, y `tests/simulado.ts` toca por un micrófono simulado con la desafinación que le pidas. `node tests/escritorio.mjs` prueba la app de escritorio completa.
+
+## Licencia y créditos
+
+El código es [AGPL-3.0](LICENSE). Las piezas incluidas son de dominio público o tradicionales.
+
+- Uses [homr](https://github.com/liebharc/homr), licensed under AGPL-3.0. Homr model weights by the homr contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [homr-rs](https://github.com/pzfreo/homr-rs), AGPL-3.0, modificado para funcionar en varios hilos del navegador.
+- [Verovio](https://www.verovio.org), LGPL-3.0, dibuja las partituras.
+- Sonidos FluidR3 GM de Frank Wen, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), a través de [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
+- Tipografías Bodoni Moda y Albert Sans, SIL Open Font License.

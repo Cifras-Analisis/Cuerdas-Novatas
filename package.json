@@ -23,8 +23,8 @@
     "omr": "node tools/build-omr.mjs",
     "apk": "node tools/build-apk.mjs",
     "desktop": "electron .",
-    "dist:win": "electron-builder --win --x64",
-    "dist:linux": "electron-builder --linux --x64"
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux dir --x64 && node tools/pack-linux.mjs"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^6.0.0",

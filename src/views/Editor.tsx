@@ -5,7 +5,7 @@ import { playNote } from '../core/audio';
 import { instrument } from '../core/instruments';
 import { keyName, nameOf } from '../core/music';
 import { timeline } from '../core/player';
-import { insertAfter, movePitch, readScore, removeNote, setDuration, setKey, setTempo, setTime, setTitle, toRest, transpose, xmlOf, type NoteEv, type Score } from '../core/score';
+import { insertAfter, movePitch, readScore, removeNote, setDuration, setComposer, setKey, setTempo, setTime, setTitle, toRest, transpose, xmlOf, type NoteEv, type Score } from '../core/score';
 import { getPiece, photosOf, savePiece, settings, type Piece } from '../core/store';
 
 const FIG: [string, string][] = [['whole', 'Redonda'], ['half', 'Blanca'], ['quarter', 'Negra'], ['eighth', 'Corchea'], ['16th', 'Semicorchea'], ['32nd', 'Fusa']];
@@ -79,6 +79,7 @@ function Desk({ piece }: { piece: Piece }) {
     </> : <p class="dim">{piece.review ? 'Compara con la foto. Toca una nota para ver dónde se leyó y corregirla.' : 'Toca una nota para corregirla.'}</p>}</footer>
     {more && <Modal title="Datos de la partitura" onClose={() => setMore(false)}>
       <Field label="Título"><input type="text" value={score.title} onChange={(e) => { const v = e.currentTarget.value.trim(); if (v) change((x) => setTitle(x, v)); }} /></Field>
+      <Field label="Autor"><input type="text" value={score.composer} onChange={(e) => { const v = e.currentTarget.value.trim(); change((x) => setComposer(x, v)); }} /></Field>
       <Field label="Armadura" hint="Cambia las notas que no llevan alteración escrita."><select value={score.measures[0]?.fifths ?? 0} onChange={(e) => { const v = Number(e.currentTarget.value); change((x) => setKey(x, v)); }}>{Array.from({ length: 15 }, (_, i) => i - 7).map((f) => <option value={f}>{f === 0 ? 'Sin alteraciones' : `${Math.abs(f)} ${f > 0 ? (f === 1 ? 'sostenido' : 'sostenidos') : f === -1 ? 'bemol' : 'bemoles'}`} ({keyName(f, s.names)} o {keyName(f, s.names, true)})</option>)}</select></Field>
       <Field label="Compás"><select value={`${score.measures[0]?.beats}/${score.measures[0]?.beatType}`} onChange={(e) => { const [a, b] = e.currentTarget.value.split('/').map(Number); change((x) => setTime(x, a, b)); }}>{[...new Set([`${score.measures[0]?.beats}/${score.measures[0]?.beatType}`, '2/4', '3/4', '4/4', '2/2', '5/4', '3/8', '6/8', '9/8', '12/8'])].map((t) => <option>{t}</option>)}</select></Field>
       <Field label="Velocidad (negras por minuto)"><input type="number" min="20" max="260" value={Math.round(score.tempo)} onChange={(e) => { const v = Number(e.currentTarget.value); if (v >= 20 && v <= 260) change((x) => setTempo(x, v)); }} /></Field>

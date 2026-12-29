@@ -2,10 +2,10 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { DIV } from './dsl';
 import { LETTERS, spell } from './music';
-import { parseXml, readScore, setTitle, tidy, xmlOf, type Score } from './score';
+import { parseXml, readScore, setComposer, setTitle, tidy, xmlOf, type Score } from './score';
 
 /** Valida y ordena una partitura. Conserva el dibujo original si ya trae barras de corchea. `name` es el título si el archivo no trae uno. */
-export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name?: string } = {}): { xml: string; title: string; composer: string } {
+export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name?: string; composer?: string } = {}): { xml: string; title: string; composer: string } {
   const doc = parseXml(xml);
   const s = readScore(doc);
   if (!s.notes.length) throw new Error('El archivo no contiene notas.');
@@ -14,7 +14,9 @@ export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name
   if (o.photo) doc.querySelectorAll('part-name, part-abbreviation').forEach((e) => { e.textContent = ''; });
   const title = s.title === 'Sin título' && o.name ? o.name : s.title;
   if (title !== s.title) setTitle(s, title);
-  return { xml: xmlOf(s), title, composer: s.composer };
+  const composer = s.composer || o.composer || '';
+  if (composer !== s.composer) setComposer(s, composer);
+  return { xml: xmlOf(s), title, composer };
 }
 
 export async function importFile(f: File): Promise<{ xml: string; title: string; composer: string }> {

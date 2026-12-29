@@ -15,6 +15,7 @@ const api = {
   async tile(i: number) { return (await omr!).tile(i); },
   async setTile(i: number, d: Uint8Array) { (await omr!).setTile(i, d); },
   async analyse() { return (await omr!).analyse(); },
+  async top() { return (await omr!).top(); },
   async staff(i: number) { return (await omr!).staff(i); },
   async setStaff(i: number, d: Uint8Array) { (await omr!).setStaff(i, d); },
   async xml(previous?: string) { const o = await omr!; if (previous) o.follow(previous); return o.xml(); },

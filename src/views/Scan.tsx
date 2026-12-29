@@ -6,9 +6,10 @@ import { readPhoto, type OmrJob, type Progress } from '../core/omr';
 import { isPdf, openPdf, pdfPage, type Pdf } from '../core/pdf';
 import { isMobile, keepAwake, pickFiles } from '../core/platform';
 import { readScore } from '../core/score';
+import { pdfCredits, photoCredits, type Credits } from '../core/title';
 import { getPiece, newId, photosOf, savePiece } from '../core/store';
 
-const TEXT: Record<Progress['step'], string> = { modelos: 'Preparando el lector…', buscando: 'Buscando los pentagramas…', leyendo: 'Leyendo las notas…', uniendo: 'Armando la partitura…' };
+const TEXT: Record<Progress['step'], string> = { modelos: 'Preparando el lector…', buscando: 'Buscando los pentagramas…', leyendo: 'Leyendo las notas…', uniendo: 'Armando la partitura…', titulo: 'Leyendo el título…' };
 const ACCEPT = 'image/*,application/pdf';
 /** Archivos elegidos en otra pantalla, que esperan a que se abra esta. */
 export const incoming: { files: File[] } = { files: [] };
@@ -36,7 +37,7 @@ export function Scan({ to }: { to: string }) {
   const [prog, setProg] = useState<(Progress & { page: number; pages: number }) | null>(null), [ready, setReady] = useState<{ missing: string[]; save: () => Promise<void> } | null>(null);
   const holder = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null), job = useRef<OmrJob | null>(null), t0 = useRef(0), stop = useRef(false);
   // lo ya leído se conserva: si se cancela o falla una hoja, no hay que volver a empezar
-  const read = useRef(new Map<string, { xml: string; photo: Blob }>());
+  const read = useRef(new Map<string, { xml: string; photo: Blob; credits: Credits }>());
   const page = pages[Math.min(at, pages.length - 1)], use = pages.filter((p) => !p.skip);
 
   useEffect(() => () => { stop.current = true; job.current?.cancel(); void keepAwake(false); }, []);
@@ -91,7 +92,7 @@ export function Scan({ to }: { to: string }) {
 
   async function start() {
     const n = use.length, sheets: Sheet[] = base ? [{ xml: base.xml }] : [], photos = base ? photosOf(base) : [], missing: string[] = [];
-    let previous = base?.xml, key = '', last = '';
+    let previous = base?.xml, key = '', last = '', credits: Credits = { title: '', composer: '' };
     setErr(''); stop.current = false; t0.current = performance.now(); void keepAwake(true);
     try {
       for (const [i, p] of use.entries()) {
@@ -103,11 +104,18 @@ export function Scan({ to }: { to: string }) {
             const c = await draw(p, 3000);
             if (stop.current) throw new Error('Lectura cancelada');
             job.current = readPhoto(c.getContext('2d')!.getImageData(0, 0, c.width, c.height), (x) => setProg({ ...x, page: i, pages: n }), { previous });
-            const xml = await job.current.result;
+            const { xml, top } = await job.current.result;
             if (!readScore(xml).notes.length) throw new Error('Encontré los pentagramas, pero no pude leer notas. Prueba con una foto más nítida.');
-            got = { xml, photo: await jpeg(c) };
+            // el título solo está en la primera hoja; sin él la canción se guarda igual
+            let found: Credits = { title: '', composer: '' };
+            if (!base && i === 0) {
+              setProg({ step: 'titulo', done: 0, total: 1, page: i, pages: n });
+              try { if (p.pdf && !p.turn) found = await pdfCredits(p.pdf.doc, p.pdf.n, top / c.height); if (!found.title) found = await photoCredits(c, top); } catch (e) { console.warn('título', e); }
+            }
+            got = { xml, photo: await jpeg(c), credits: found };
             read.current.set(key, got);
           }
+          if (i === 0) credits = got.credits;
           sheets.push({ xml: got.xml, photo: photos.length }); photos.push(got.photo); previous = got.xml;
         } catch (e) {
           last = (e as Error).message;
@@ -117,7 +125,7 @@ export function Scan({ to }: { to: string }) {
       }
       if (missing.length === n) throw new Error(last);
       const doc = use.every((p) => p.name && p.name === use[0].name) ? use[0].name : '';
-      const r = cleanXml(joinSheets(sheets), { photo: !base || base.source === 'foto', tidy: true, name: doc || `Partitura del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' })}` });
+      const r = cleanXml(joinSheets(sheets), { photo: !base || base.source === 'foto', tidy: true, composer: credits.composer, name: credits.title || doc || `Partitura del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' })}` });
       const id = base?.id ?? newId();
       const save = async () => {
         await savePiece({ source: 'foto', added: Date.now(), ...base, id, title: base?.title ?? r.title, composer: base?.composer ?? r.composer, xml: r.xml, photo: undefined, photos, review: true });

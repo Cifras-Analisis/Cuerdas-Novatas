@@ -383,6 +383,15 @@ export function setTitle(s: Score, title: string) {
   if (!t) { t = make(s.doc, 'work-title'); w.append(t); }
   t.textContent = title;
 }
+export function setComposer(s: Score, name: string) {
+  const r = s.doc.documentElement;
+  let id = kid(r, 'identification');
+  if (!id) { id = make(s.doc, 'identification'); const w = kid(r, 'movement-title') ?? kid(r, 'movement-number') ?? kid(r, 'work'); if (w) w.after(id); else r.prepend(id); }
+  let c = kids(id, 'creator').find((x) => x.getAttribute('type') === 'composer');
+  if (!name) { c?.remove(); return; }
+  if (!c) { c = make(s.doc, 'creator'); c.setAttribute('type', 'composer'); id.prepend(c); }
+  c.textContent = name;
+}
 export function setTempo(s: Score, bpm: number) {
   const m = kids(kids(s.doc.documentElement, 'part')[0], 'measure')[0];
   s.doc.querySelectorAll('direction').forEach((d) => { if (d.querySelector('metronome')) d.remove(); });

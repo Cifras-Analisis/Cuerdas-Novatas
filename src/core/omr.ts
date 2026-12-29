@@ -22,8 +22,8 @@ class Client {
   close() { this.w.terminate(); this.wait.forEach((p) => p.no(new Error('Lectura cancelada'))); this.wait.clear(); }
 }
 
-export interface Progress { step: 'modelos' | 'buscando' | 'leyendo' | 'uniendo'; done: number; total: number }
-export interface OmrJob { result: Promise<string>; cancel: () => void }
+export interface Progress { step: 'modelos' | 'buscando' | 'leyendo' | 'uniendo' | 'titulo'; done: number; total: number }
+export interface OmrJob { result: Promise<{ xml: string; /** píxeles desde arriba hasta el primer pentagrama */ top: number }>; cancel: () => void }
 
 /** Cada lector ocupa ~400 MB, así que se usan pocos en equipos modestos. */
 function readers(): number {
@@ -59,7 +59,7 @@ export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, { p
       await page.call('setTile', i, cls);
       onProgress({ step: 'buscando', done: ++done, total: tiles });
     });
-    const staffs = await page.call('analyse');
+    const staffs = await page.call('analyse'), top = await page.call('top');
     done = 0;
     onProgress({ step: 'leyendo', done, total: staffs });
     const crew = team.slice(0, staffs);
@@ -71,10 +71,11 @@ export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, { p
       onProgress({ step: 'leyendo', done: ++done, total: staffs });
     });
     onProgress({ step: 'uniendo', done: 1, total: 1 });
-    return page.call('xml', previous);
+    return { xml: await page.call('xml', previous), top };
   };
   const result = run().catch((e: Error) => {
     if (/No staffs|staff/i.test(e.message)) throw new Error('No encontré pentagramas en la foto. Acércate más, con buena luz y la hoja derecha.');
+    if (/No noteheads|clefs/i.test(e.message)) throw new Error('Encontré líneas, pero no notas ni claves. Prueba con una foto más nítida o más cercana.');
     throw e;
   }).finally(cancel);
   return { result, cancel };

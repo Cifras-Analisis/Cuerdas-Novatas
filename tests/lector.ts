@@ -30,7 +30,7 @@ function compare(a: string[], b: string[]): number {
   const img = await photo(id, level);
   const t0 = performance.now();
   const marks: Record<string, number> = {};
-  const xml = await readPhoto(img, (p) => { marks[p.step] ??= Math.round(performance.now() - t0); log.textContent = `${p.step} ${p.done}/${p.total}`; }, { readers: Number(q.get('n') ?? 2), strict: q.has('estricta') }).result;
+  const { xml } = await readPhoto(img, (p) => { marks[p.step] ??= Math.round(performance.now() - t0); log.textContent = `${p.step} ${p.done}/${p.total}`; }, { readers: Number(q.get('n') ?? 2), strict: q.has('estricta') }).result;
   w.__xml = xml;
   const truth = readScore(songXml(SONGS.find((s) => s.id === id)!)), got = readScore(xml);
   const key = (withDur: boolean) => (n: { midi: number; dur: number }) => (withDur ? `${n.midi}:${n.dur.toFixed(2)}` : String(n.midi));

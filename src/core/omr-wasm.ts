@@ -4,7 +4,7 @@ interface Exports {
   omr_alloc(n: number): number; omr_free(p: number, n: number): void; omr_out_ptr(): number; omr_out_len(): number;
   omr_load(kind: number, p: number, n: number): number; omr_drop_segnet(): void;
   page_begin(p: number, w: number, h: number): number; page_tile(i: number): number; page_set_tile(i: number, p: number, n: number): void;
-  page_analyse(): number; page_staff(i: number): number; page_set_staff(i: number, p: number, n: number): void; page_continue(p: number, n: number): void; page_xml(): number; page_end(): void;
+  page_analyse(): number; page_top(): number; page_staff(i: number): number; page_set_staff(i: number, p: number, n: number): void; page_continue(p: number, n: number): void; page_xml(): number; page_end(): void;
   read_tile(p: number, n: number): number; read_staff(p: number, n: number): number; encoder_fused_simd_supported(): number; encoder_set_unfused(on: number): void;
 }
 export type Model = 'segmentacion' | 'trozos' | 'relaciones' | 'codificador' | 'decodificador';
@@ -45,6 +45,8 @@ export class Omr {
   tile(i: number) { this.e.page_tile(i); return this.out(); }
   setTile(i: number, d: Uint8Array) { this.with(d, (p, n) => this.e.page_set_tile(i, p, n)); }
   analyse() { return this.check(this.e.page_analyse()); }
+  /** píxeles desde arriba hasta el primer pentagrama */
+  top() { return this.e.page_top(); }
   staff(i: number) { this.e.page_staff(i); return this.out(); }
   setStaff(i: number, d: Uint8Array) { this.with(d, (p, n) => this.e.page_set_staff(i, p, n)); }
   /** La hoja sigue a otra ya leída: hereda su compás. */

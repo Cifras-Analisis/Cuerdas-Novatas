@@ -216,6 +216,17 @@ pub extern "C" fn page_analyse() -> i32 {
     })())
 }
 
+/// Dónde empieza el primer pentagrama en la imagen original, en píxeles desde arriba.
+#[no_mangle]
+pub extern "C" fn page_top() -> i32 {
+    let s = st();
+    let top = s.systems.iter().flat_map(|m| &m.staffs).map(|x| x.min_y).fold(f64::INFINITY, f64::min);
+    match &s.mapping {
+        Some(m) if top.is_finite() => m.apply((0.0, top)).1.max(0.0) as i32,
+        _ => 0,
+    }
+}
+
 /// Entrada (f32) del pentagrama `i`, en `omr_out`.
 #[no_mangle]
 pub extern "C" fn page_staff(i: usize) -> i32 {

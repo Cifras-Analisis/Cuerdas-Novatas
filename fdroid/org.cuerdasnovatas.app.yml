@@ -17,8 +17,8 @@ Repo: https://github.com/Cifras-Analisis/Cuerdas-Novatas.git
 Builds:
   - versionName: 1.1.0
     versionCode: 10100
-    # F-Droid pide el hash completo del commit de la etiqueta v1.1.0
-    commit: v1.1.0
+    # etiqueta v1.1.0
+    commit: 954243557a2cc49492c53f1c4c82523009dcdfcf
     sudo:
       - apt-get update
       - apt-get install -y openjdk-21-jdk-headless clang nodejs npm

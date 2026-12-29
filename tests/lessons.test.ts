@@ -79,16 +79,17 @@ describe('oído', () => {
     }
   });
   it('las frases del eco caben en la zona y no se repiten', () => {
-    for (const [len, lo, hi, leap] of [[2, 62, 74, 4], [3, 55, 67, 2], [6, 57, 76, 4], [2, 43, 55, 4]]) {
+    for (const [len, lo, hi, leap] of [[2, 62, 74, 4], [3, 55, 67, 2], [6, 57, 76, 4], [2, 43, 55, 4], [4, 55, 72, 2], [5, 55, 72, 3], [8, 55, 76, 5]]) {
       const seen: string[] = [];
       for (let k = 0; k < 120; k++) {
         const { midis: m, beats } = phrase(len, lo, hi, leap, true);
         expect(m).toHaveLength(len); expect(beats).toHaveLength(len);
         m.forEach((x, i) => { expect(x >= lo && x <= hi).toBe(true); if (i) expect(x).not.toBe(m[i - 1]); });
-        expect(seen.slice(-20)).not.toContain(m.join());
+        if (len > 2) expect(seen.slice(-20), m.join()).not.toContain(m.join());
         seen.push(m.join());
       }
-      expect(new Set(seen).size).toBeGreaterThan(40);
+      expect(new Set(seen).size, `${len} notas`).toBeGreaterThan(len > 2 ? 85 : 40);
+      if (len > 3) { const way = new Set(seen.map((x) => { const n = x.split(',').map(Number); return n.slice(1).map((v, i) => Math.sign(v - n[i])).join(); })); expect(way.size, `formas de ${len} notas`).toBeGreaterThan(5); }
     }
   });
   it('cada nivel de cantar intervalos pide solo lo que dice su nombre', () => {

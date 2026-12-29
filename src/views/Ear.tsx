@@ -173,13 +173,13 @@ function Sing({ level }: { level: number }) {
 }
 
 function Dictation({ level }: { level: number }) {
-  const s = settings.value, ins = instrument(s.instrument), z = zone(ins), len = [3, 4, 5, 6, 8][level], make = () => phrase(len, z.lo, z.hi, level > 3 ? 4 : 2);
+  const s = settings.value, ins = instrument(s.instrument), z = zone(ins), len = [3, 4, 5, 6, 8][level], make = () => phrase(len, z.lo, z.hi, [2, 2, 3, 3, 5][level], true);
   const [q, setQ] = useState(make), notes = q.midis, [i, setI] = useState(1), [bad, setBad] = useState<number | null>(null), [miss, setMiss] = useState(0), board = ins.strings.length ? 'mio' : 'piano';
-  const done = i >= notes.length, play = (n = notes) => void playSequence(ins.sound, n.map((m, k) => ({ midi: m, at: k * 0.62, dur: 0.58 })), s.a4);
+  const done = i >= notes.length, play = (p = q) => { let at = 0; void playSequence(ins.sound, p.midis.map((m, k) => { const d = 0.36 + p.beats[k] * 0.3, e = { midi: m, at, dur: d * 0.94 }; at += d; return e; }), s.a4); };
   const tap = (m: number) => { if (done) return; void playNote(ins.sound, m, { dur: 0.6, a4: s.a4 }); if (m === notes[i]) { setBad(null); setI(i + 1); if (i + 1 >= notes.length) score('melodia', miss <= 1); } else { setBad(m); setMiss(miss + 1); } };
   const last = notes[i - 1], km: KeyMark[] = [{ midi: last, kind: 'bien' }, ...(bad !== null ? [{ midi: bad, kind: 'mal' as const }] : [])];
   const fm = km.flatMap((k) => { const p = place(ins, k.midi); return p ? [{ ...p, kind: k.kind as Mark['kind'] }] : []; });
-  const next = () => { const n = make(); setQ(n); setI(1); setBad(null); setMiss(0); play(n.midis); };
+  const next = () => { const n = make(); setQ(n); setI(1); setBad(null); setMiss(0); play(n); };
   const strip = useMemo(() => notes.map((m) => nameOf(spell(m, q.fifths, s.spelling), { system: s.names })), [q, s.names, s.spelling]);
   return <div class="card stack"><Tally id="melodia" /><div class="row" style="justify-content:space-between"><button class="btn main" onClick={() => play()}><Icon n="oir" />Escuchar</button></div>
     <div class="row" style="justify-content:center;gap:8px">{strip.map((n, k) => <span class="strbtn" style={`width:52px;min-height:52px;font-size:1.05rem;cursor:default;${k < i ? 'border-color:var(--ok)' : k === i ? 'border-color:var(--resin)' : ''}`}>{k < i ? n : '?'}</span>)}</div>

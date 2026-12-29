@@ -94,31 +94,51 @@ export const GAMES: Game[] = [
 ];
 /** Una frase para repetir de oído: notas, cuánto dura cada una en pulsos y las alteraciones de su tonalidad. */
 export interface Phrase { midis: number[]; beats: number[]; fifths: number }
-const KEYS: [number, number][] = [[0, 0], [7, 1], [2, 2], [9, 3], [4, 4], [5, -1], [10, -2]];
-const RHYTHMS: Record<number, number[][]> = { 3: [[1, 1, 2], [2, 1, 1], [0.5, 0.5, 1]], 4: [[1, 1, 1, 2], [0.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1]], 5: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 0.5, 0.5, 2], [1, 1, 0.5, 0.5, 2]], 6: [[0.5, 0.5, 1, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1, 2], [1.5, 0.5, 1, 0.5, 0.5, 2]] };
+const KEYS: [number, number][] = [[0, 0], [7, 1], [2, 2], [9, 3], [4, 4], [5, -1], [10, -2], [3, -3]];
+/** Color de la frase: grados y qué tanto cambia la armadura frente a la mayor del mismo nombre. */
+const MODES: { steps: number[]; shift: number; home: number[] }[] = [
+  { steps: MAJ, shift: 0, home: [0, 4, 7] }, { steps: MAJ, shift: 0, home: [0, 4, 7] }, { steps: [0, 2, 3, 5, 7, 8, 10], shift: -3, home: [0, 3, 7] },
+  { steps: [0, 2, 4, 7, 9], shift: 0, home: [0, 4, 7] }, { steps: [0, 3, 5, 7, 10], shift: -3, home: [0, 3, 7] }, { steps: [0, 2, 3, 5, 7, 9, 10], shift: -2, home: [0, 3, 7] },
+];
+const RHYTHMS: Record<number, number[][]> = {
+  2: [[1, 1], [1, 2], [2, 1], [1.5, 0.5]], 3: [[1, 1, 2], [2, 1, 1], [0.5, 0.5, 1], [1, 0.5, 0.5], [1.5, 0.5, 2]], 4: [[1, 1, 1, 2], [0.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1], [0.5, 1, 0.5, 2]],
+  5: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 0.5, 0.5, 2], [1, 1, 0.5, 0.5, 2], [1.5, 0.5, 0.5, 0.5, 1]], 6: [[0.5, 0.5, 1, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1, 2], [1.5, 0.5, 1, 0.5, 0.5, 2], [0.5, 0.5, 0.5, 0.5, 1, 1]],
+  8: [[0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1], [0.5, 0.5, 1, 0.5, 0.5, 1, 1, 2]],
+};
+/** Formas de una frase, en grados desde el comienzo. `far` es el salto máximo y `s`, si va hacia arriba o hacia abajo. */
+const SHAPES: ((n: number, far: number, s: number) => number[])[] = [
+  // paseo por grados vecinos, con algún salto
+  (n, far) => { const a = [0]; while (a.length < n) a.push(a[a.length - 1] + (rnd(3) ? 1 : 1 + rnd(far)) * pick([-1, 1])); return a; },
+  // escala que da la vuelta
+  (n, _f, s) => { const turn = 1 + rnd(n - 1); return Array.from({ length: n }, (_, i) => s * (i <= turn ? i : 2 * turn - i)); },
+  // arpegio y regreso por grados
+  (n, far, s) => { const a = [0], leap = Math.min(2, far); while (a.length < n) a.push(a[a.length - 1] + s * (a.length < 3 ? leap : -1)); return a; },
+  // salto que se rellena en sentido contrario
+  (n, far, s) => { const a = [0, s * far]; while (a.length < n) a.push(a[a.length - 1] - s); return a.slice(0, n); },
+  // bordadura: sale a la nota vecina y vuelve
+  (n, far, s) => { const a = [0, s, 0]; while (a.length < n) a.push(a[a.length - 1] + (a.length === 3 ? -s * (1 + rnd(far)) : pick([-1, 1]))); return a.slice(0, n); },
+  // un motivo que se repite más arriba o más abajo
+  (n, far, s) => { const k = Math.max(2, Math.ceil(n / 2)), m = [0]; while (m.length < k) m.push(m[m.length - 1] + pick([-1, 1]) * (1 + rnd(Math.min(2, far)))); const d = pick([1, 2]) * s; return Array.from({ length: n }, (_, i) => m[i % k] + d * Math.floor(i / k)); },
+];
 const recent: string[] = [];
-/** Frase corta entre `lo` y `hi`. Cambia de tonalidad, de comienzo, de dirección y de ritmo, y no repite ninguna de las últimas 40.
- *  `leap` es el salto máximo en grados de la escala; casi siempre se mueve por grados vecinos. */
+/** Frase corta entre `lo` y `hi`. Cambia de tonalidad, de modo, de forma, de comienzo y de ritmo, y no repite ninguna de las últimas 60.
+ *  `leap` es el salto máximo en grados de la escala. */
 export function phrase(len: number, lo: number, hi: number, leap: number, rhythm = false): Phrase {
   let out: Phrase = { midis: [], beats: [], fifths: 0 };
-  for (let k = 0; k < 60; k++) {
-    const [root, fifths] = pick(KEYS), scale: number[] = [];
-    for (let m = lo; m <= hi; m++) if (MAJ.includes(mod(m - root, 12))) scale.push(m);
-    // empieza en una nota del acorde principal, y las frases largas también terminan en una
-    const home = (m: number) => [0, 4, 7].includes(mod(m - root, 12));
-    let i = pick(scale.flatMap((m, x) => (home(m) ? [x] : [])));
-    const midis = [scale[i]];
-    for (let g = 0; midis.length < len && g < 80; g++) {
-      const d = (len > 2 && rnd(3) ? 1 : 1 + rnd(leap)) * pick([-1, 1]), m = scale[i + d];
-      // sin vaivenes de ida y vuelta entre dos notas
-      if (m === undefined || (midis.length > 2 && m === midis[midis.length - 2] && midis[midis.length - 1] === midis[midis.length - 3])) continue;
-      i += d; midis.push(m);
-    }
-    out = { midis, beats: rhythm && RHYTHMS[len] ? pick(RHYTHMS[len]) : midis.map(() => 1), fifths };
-    if (midis.length === len && !recent.includes(midis.join()) && (len < 4 || home(midis[len - 1]))) break;
+  for (let k = 0; k < 400; k++) {
+    const [root, sharps] = pick(KEYS), mode = pick(MODES), scale: number[] = [], home = (m: number) => mode.home.includes(mod(m - root, 12));
+    for (let m = lo; m <= hi; m++) if (mode.steps.includes(mod(m - root, 12))) scale.push(m);
+    if (!scale.length) continue;
+    const at = rnd(scale.length), form = pick(SHAPES)(len, leap, pick([-1, 1])), midis = form.map((d) => scale[at + d]);
+    if (midis.length !== len || midis.some((m, i) => m === undefined || (i > 0 && (m === midis[i - 1] || Math.abs(form[i] - form[i - 1]) > leap)))) continue;
+    // sin vaivenes de ida y vuelta entre dos notas, y con un comienzo o un final que descanse
+    if (len > 3 && midis.some((m, i) => i > 2 && m === midis[i - 2] && midis[i - 1] === midis[i - 3])) continue;
+    if (!home(midis[0]) && !home(midis[len - 1])) continue;
+    out = { midis, beats: rhythm && RHYTHMS[len] ? pick(RHYTHMS[len]) : midis.map(() => 1), fifths: Math.max(-6, sharps + mode.shift) };
+    if (!recent.includes(midis.join()) && (len < 4 || home(midis[len - 1]))) break;
   }
   recent.push(out.midis.join());
-  if (recent.length > 40) recent.shift();
+  if (recent.length > 60) recent.shift();
   return out;
 }
 /** Semitonos que pide cada nivel. Deben coincidir con el nombre del nivel. */

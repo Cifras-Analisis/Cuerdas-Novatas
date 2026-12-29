@@ -22,7 +22,7 @@ export function timeline(s: Score, shift = 0, part: number | null = null): Timel
   return { plays: plays.sort((a, b) => a.on - b.on || a.midi - b.midi), bars, length: t };
 }
 
-export interface PlayerOptions { tempo: number; speed: number; sound: string; a4: number; melody: number; metronome: number; countIn: boolean; loop: [number, number] | null }
+export interface PlayerOptions { tempo: number; speed: number; sound: string; a4: number; melody: number; metronome: number; countIn: boolean; loop: [number, number] | null; /** al terminar vuelve a empezar */ repeat?: boolean }
 export type State = 'quieto' | 'cuenta' | 'sonando' | 'espera';
 
 export class Player {
@@ -108,7 +108,7 @@ export class Player {
         this.next++;
         continue;
       }
-      if (this.o.loop) {
+      if (this.o.repeat) {
         this.start = endAt; this.from = a; this.beat = a; this.pass++;
         this.next = this.line.plays.findIndex((x) => x.on >= a - 1e-6);
         const wait = Math.max(0, (endAt - now()) * 1000);
@@ -116,7 +116,7 @@ export class Player {
         continue;
       }
       clearInterval(this.timer);
-      this.timer = setInterval(() => { if (now() >= endAt + 0.15) { this.halt(); this.held = 0; this.set('quieto'); this.onEnd(); } }, 40);
+      this.timer = setInterval(() => { if (now() >= endAt + 0.15) { this.halt(); this.held = a; this.set('quieto'); this.onEnd(); } }, 40);
       return;
     }
   }

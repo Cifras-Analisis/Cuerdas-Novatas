@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Fingerboard, FingerLegend, FINGER_NAMES, type Mark } from '../components/Fingerboard';
 import { Piano, type KeyMark } from '../components/Piano';
+import { Parts } from '../components/Parts';
 import { PitchLane } from '../components/PitchLane';
 import { ScoreView, type ScoreHandle } from '../components/ScoreView';
 import { Field, Icon, Modal, Seg, Switch, toast, useAsync, useFrame } from '../components/ui';
@@ -16,11 +17,13 @@ import { keepAwake } from '../core/platform';
 import { Player, timeline, type State } from '../core/player';
 import { openMxl } from '../core/files';
 import { chordText, onlyPart, readScore, tidy, type NoteEv, type Score } from '../core/score';
-import { addTake, addTime, getPiece, savePiece, set, settings, type Piece } from '../core/store';
+import { PARTS, partsOf, rangeOf, suggest } from '../core/sections';
+import { addTake, addTime, cutsBySong, getPiece, savePiece, set, settings, type Piece } from '../core/store';
 import { SCORES, SONGS } from '../content/songs';
 import { exercise, fitting } from './exercise';
 
 interface Loaded { score: Score; piece?: Piece }
+interface Lap { n: number; score: number | null }
 
 async function load(ref: string): Promise<Loaded> {
   const [kind, id] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
@@ -44,17 +47,17 @@ async function load(ref: string): Promise<Loaded> {
 export function Practice({ id }: { id: string }) {
   const data = useAsync(() => load(id), [id]);
   if (!data) return <div class="view"><p class="dim">Abriendo…</p></div>;
-  return <Studio {...data} />;
+  return <Studio {...data} id={id} />;
 }
 
 const LEVELS = [0, 0.35, 0.8];
 
-function Studio({ score: original, piece }: Loaded) {
+function Studio({ score: original, piece, id }: Loaded & { id: string }) {
   const s = settings.value, ins = instrument(s.instrument);
   const [part, setPart] = useState(0);
   const [octave, setOctave] = useState<number | null>(piece?.octave ?? null);
   const [speed, setSpeed] = useState(1), [guide, setGuide] = useState(1), [metro, setMetro] = useState(true), [mic, setMic] = useState(false), [waitMode, setWaitMode] = useState(false), [countIn, setCountIn] = useState(true);
-  const [loop, setLoop] = useState<[number, number] | null>(null), [picking, setPicking] = useState<null | 'a' | number>(null);
+  const [range, setRange] = useState<[number, number] | null>(null), [again, setAgain] = useState(false), [parts, setParts] = useState(false), [join, setJoin] = useState(false), [lap, setLap] = useState<Lap | null>(null);
   const [state, setState] = useState<State>('quieto'), [panel, setPanel] = useState(false), [report, setReport] = useState<NoteResult[] | null>(null);
   const [note, setNote] = useState<NoteEv | null>(null), [fixed, setFixed] = useState<Record<string, Finger>>(piece?.fingers ?? {});
   const [cur, setCur] = useState<{ ids: string[]; next: string[] }>({ ids: [], next: [] });
@@ -67,6 +70,8 @@ function Studio({ score: original, piece }: Loaded) {
   const line = useMemo(() => timeline(score, score === single ? shift : 0), [score]);
   const mine = useMemo(() => (ins.family === 'teclado' ? line.plays : line.plays.filter((p) => p.note.staff === 1)), [line, ins.family]);
   const fingers = useMemo(() => fingerScore(ins, score.notes.filter((n) => ins.family === 'teclado' || n.staff === 1).map((n) => ({ id: n.id, midi: n.midi + (score === single ? shift : 0), sp: n.written, on: n.on, staff: n.staff })), fixed), [score, ins, fixed]);
+  const last = score.measures.length - 1, cuts = (cutsBySong.value[id] ?? []).filter((c) => c <= last);
+  const loop = useMemo(() => (range ? rangeOf(line, range[0], Math.min(range[1], last)) : null), [line, range]);
   const fifths = score.measures[0]?.fifths ?? 0, chords = useMemo(() => chordText(single), [single]);
 
   const player = useMemo(() => new Player(line, { tempo: score.tempo, speed: 1, sound: ins.sound, a4: s.a4, melody: 0.8, metronome: 0.5, countIn: true, loop: null }), [line, ins.sound]);
@@ -74,8 +79,8 @@ function Studio({ score: original, piece }: Loaded) {
   const trace = useRef<{ q: number; m: number }[]>([]), results = useRef(new Map<string, NoteResult>());
   const started = useRef(0);
 
-  Object.assign(player.o, { speed, a4: s.a4, melody: LEVELS[guide] * (mic && s.echo ? 0.6 : 1), metronome: metro ? 0.55 : 0, countIn, loop });
-  useEffect(() => { player.onState = setState; player.onEnd = finish; player.onLoop = () => { view.current?.clear(); coach.current?.arm(...player.bounds); results.current.clear(); }; });
+  Object.assign(player.o, { speed, a4: s.a4, melody: LEVELS[guide] * (mic && s.echo ? 0.6 : 1), metronome: metro ? 0.55 : 0, countIn, loop, repeat: again });
+  useEffect(() => { player.onState = setState; player.onEnd = finish; player.onLoop = () => { const c = coach.current; c?.flush(); setLap({ n: player.pass, score: c?.all.length ? summary(c.all).score : null }); view.current?.clear(); c?.arm(...player.bounds); results.current.clear(); }; });
   useEffect(() => () => { player.dispose(); coach.current?.stop(); void keepAwake(false); flushTime(); }, [player]);
   const flushTime = () => { if (started.current) { addTime('tocar', now() - started.current); started.current = 0; } };
 
@@ -91,6 +96,7 @@ function Studio({ score: original, piece }: Loaded) {
     }
   }
   async function start(from?: number) {
+    setLap(null);
     try {
       view.current?.clear(); results.current.clear(); trace.current = [];
       const [a, b] = player.bounds;
@@ -135,14 +141,26 @@ function Studio({ score: original, piece }: Loaded) {
     return () => document.removeEventListener('keydown', k);
   });
 
+  const saveCuts = (c: number[]) => { cutsBySong.value = { ...cutsBySong.value, [id]: c }; };
+  /** Elige el tramo que se practica. `null` es toda la canción. */
+  function choose(r: [number, number] | null, repeat = again) {
+    stop(); setRange(r); setAgain(repeat); setLap(null);
+    const q = r ? rangeOf(line, r[0], r[1])[0] : 0;
+    player.seek(q); view.current?.cursor(q);
+  }
+  function openParts() {
+    if (!cutsBySong.value[id] && last > 2) saveCuts(suggest(score));
+    setParts(true);
+  }
+  /** Mueve el comienzo de una parte sin pasar por encima de sus vecinas. */
+  function moveCut(i: number, bar: number) {
+    const c = [...cuts], b = Math.max(c[i - 1] + 1, Math.min((c[i + 1] ?? last + 1) - 1, bar));
+    if (b === c[i]) return;
+    const k = partsOf(c, last + 1).findIndex((p) => range && p[0] === range[0] && p[1] === range[1]);
+    c[i] = b; saveCuts(c);
+    if (k >= 0) choose(partsOf(c, last + 1)[k]);
+  }
   function tapNote(n: NoteEv) {
-    const bar = line.bars.find((b) => b.info.index === n.measure);
-    if (picking !== null && bar) {
-      if (picking === 'a') { setPicking(bar.index); toast('Ahora toca una nota del último compás.'); return; }
-      const [x, y] = [line.bars[picking], bar].sort((a, b) => a.on - b.on);
-      setLoop([x.on, y.on + y.len]); setPicking(null); stop(); player.seek(x.on);
-      return;
-    }
     if (state !== 'quieto' && state !== 'espera') return;
     setNote(n);
     const p = line.plays.find((x) => x.id === n.id);
@@ -171,13 +189,14 @@ function Studio({ score: original, piece }: Loaded) {
   const saveFinger = (n: NoteEv, f: Finger) => { const x = { ...fixed, [n.id]: f }; setFixed(x); if (piece) void savePiece({ ...piece, fingers: x }); };
 
   return <div class={`practice ${mic ? 'hears' : ''}`}>
-    <header class="ptop">
+    <div class="phead"><header class="ptop">
       <a class="btn icon ghost" href="#/tocar" aria-label="Volver a la biblioteca"><Icon n="atras" /></a>
       <div class="grow" style="min-width:0"><h2>{score.title}</h2><p class="sm dim hide-sm">{[score.composer, keyName(fifths, s.names, score.measures[0]?.mode), `${score.measures[0]?.beats}/${score.measures[0]?.beatType}`, `${Math.round(score.tempo * speed)} negras por minuto`].filter(Boolean).join(', ')}</p></div>
       {piece && <a class="btn small" href={`#/editar/${piece.id}`}><Icon n="editar" /><span class="hide-sm">Corregir</span></a>}
       <button class="btn small" onClick={() => setPanel(true)}><Icon n="ajustes" /><span class="hide-sm">Opciones</span></button>
     </header>
-    <div class="pscore" ref={scroller}><ScoreView ref={view} score={score} line={line} ins={ins} fingers={fingers} names={s.labels} scale={s.scoreScale} loop={loop} selected={note?.id} onNote={tapNote} scroller={scroller} /></div>
+    {parts && <Parts cuts={cuts} labels={score.measures.map((m) => m.label)} range={range} again={again} join={join} lap={running ? lap : null} onRange={(r) => choose(r, r ? true : again)} onAgain={(v) => { setAgain(v); }} onJoin={setJoin} onSplit={(k) => { saveCuts(suggest(score, k)); choose(null); }} onClose={() => { setParts(false); choose(null, false); }} />}</div>
+    <div class="pscore" ref={scroller}><ScoreView ref={view} score={score} line={line} ins={ins} fingers={fingers} names={s.labels} scale={s.scoreScale} range={range} cuts={cuts} onRange={parts ? (r) => choose(r, true) : undefined} onCut={parts ? moveCut : undefined} onPart={(i) => choose(partsOf(cuts, last + 1)[i], true)} selected={note?.id} onNote={tapNote} scroller={scroller} /></div>
     <div class="plower">
       <div class="lane"><PitchLane plays={mine} pos={() => player.pos()} trace={trace} results={results} fifths={fifths} quarterSeconds={() => 60 / (score.tempo * speed)} />
         {mic ? <div class={`live ${say?.c ?? 'dim'}`} aria-live="off">{say?.t ?? (running ? 'Te escucho…' : 'Pulsa tocar y sigue la partitura')}</div> : <div class="live dim" style="font-weight:500">Activa el micrófono para ver tu afinación</div>}</div>
@@ -194,7 +213,7 @@ function Studio({ score: original, piece }: Loaded) {
       <label class="speed" title="Velocidad"><input type="range" min="30" max="130" step="5" value={speed * 100} aria-label="Velocidad" onInput={(e) => { const v = Number(e.currentTarget.value) / 100; if (running) stop(); setSpeed(v); }} /><output>{Math.round(speed * 100)} %</output></label>
       <button class={`btn icon ${metro ? 'on' : ''}`} aria-pressed={metro} aria-label="Metrónomo" title="Metrónomo" onClick={() => setMetro(!metro)}><Icon n="metronomo" /></button>
       <button class={`btn icon ${guide ? 'on' : ''}`} aria-pressed={guide > 0} aria-label="La app toca la melodía" title="La app toca la melodía" onClick={() => setGuide(guide ? 0 : 1)}><Icon n="oir" /></button>
-      <button class={`btn icon ${loop || picking !== null ? 'on' : ''}`} aria-pressed={!!loop} aria-label="Repetir un fragmento" title="Repetir un fragmento" onClick={() => { if (loop || picking !== null) { stop(); setLoop(null); setPicking(null); } else { setPicking('a'); toast('Toca una nota del primer compás que quieras repetir.'); } }}><Icon n="bucle" /></button>
+      <button class={`btn icon ${parts || range ? 'on' : ''}`} aria-pressed={parts} aria-label="Practicar por partes" title="Practicar por partes: inicio, final y repetición" onClick={() => (parts ? setParts(false) : openParts())}><Icon n="bucle" /></button>
     </footer>
 
     {panel && <Modal title="Opciones de práctica" onClose={() => setPanel(false)}>
@@ -210,7 +229,8 @@ function Studio({ score: original, piece }: Loaded) {
       <Switch on={s.labels} onChange={(v) => set({ labels: v })}>Mostrar el nombre de las notas</Switch>
       <Field label="Sostenidos y bemoles en los nombres"><Seg label="Alteraciones" value={s.acc} options={[['siempre', 'Marcar siempre'], ['fuera', 'Solo fuera de la tonalidad'], ['nunca', 'No marcar']]} onChange={(acc) => set({ acc })} /></Field>
       <Field label="Nombre de las notas"><Seg label="Nombres" value={s.names} options={[['letras', 'C D E'], ['solfeo', 'Do Re Mi']]} onChange={(names) => set({ names })} /></Field>
-      <Field label="Número dentro del punto"><Seg label="Número" value={s.dot} options={[['traste', 'Traste'], ['dedo', 'Dedo'], ['nota', 'Nota']]} onChange={(dot) => set({ dot })} /></Field>
+      <Field label="Dentro del punto del diapasón"><Seg label="Dentro del punto" value={s.dot} options={[['dedo', 'Dedo'], ['nota', 'Nombre de la nota']]} onChange={(dot) => set({ dot })} /></Field>
+      <Field label="Número bajo las notas de la partitura"><Seg label="Número bajo las notas" value={s.under} options={[['dedo', 'Dedo'], ['traste', 'Traste']]} onChange={(under) => set({ under })} /></Field>
       <Field label="Tamaño de la partitura"><input type="range" min="28" max="80" value={s.scoreScale} onChange={(e) => set({ scoreScale: Number(e.currentTarget.value) })} /></Field>
     </Modal>}
 
@@ -219,15 +239,19 @@ function Studio({ score: original, piece }: Loaded) {
       const alts = options(ins, m, note.written).filter((o) => ins.family !== 'traste' || o.finger === Math.min(4, Math.max(1, o.fret - Math.max(1, o.fret - 3) + 1)) || o.fret === 0 || o.string === f?.string).slice(0, 12);
       return <Modal title={`${nameOf(note.written, { system: s.names, octave: true })}, ${accWord(note.written.alter)}`} onClose={() => setNote(null)}>
         <p>{Math.round(note.dur * 100) / 100} {note.dur === 1 ? 'tiempo' : 'tiempos'} de negra, compás {score.measures[note.measure]?.label}. {f && f.string >= 0 ? `Cuerda ${nameOf(spell(ins.strings[f.string]), { system: s.names })}, ${f.finger ? `dedo ${f.finger}, ${ins.family === 'arco' ? 'semitono' : 'traste'} ${f.fret}` : 'al aire'}.` : ''}</p>
-        {alts.length > 1 && <div class="stack"><b class="sm">Tocarla de otra forma</b><div class="row">{alts.map((o) => <button class={`btn small ${f && f.string === o.string && f.finger === o.finger ? 'on' : ''}`} onClick={() => saveFinger(note, o)}><span class={`dot f${o.finger}`}>{o.finger}</span>cuerda {nameOf(spell(ins.strings[o.string]), { system: s.names })}, {o.fret ? `${ins.family === 'arco' ? 'semitono' : 'traste'} ${o.fret}` : 'al aire'}</button>)}</div></div>}
+        <div class="stack"><b class="sm">Practicar por partes</b><div class="row">
+          <button class="btn small" onClick={() => { setNote(null); openParts(); choose([note.measure, Math.max(note.measure, range?.[1] ?? last)], true); }}>Inicio en este compás</button>
+          <button class="btn small" onClick={() => { setNote(null); openParts(); choose([Math.min(note.measure, range?.[0] ?? 0), note.measure], true); }}>Final en este compás</button>
+          {note.measure > 0 && !cuts.includes(note.measure) && Math.max(1, cuts.length) < 4 && <button class="btn small" onClick={() => { const c = [...new Set([0, ...cuts, note.measure])].sort((a, b) => a - b); setNote(null); saveCuts(c); setParts(true); toast(`Aquí empieza la parte ${PARTS[c.indexOf(note.measure)]}.`); }}>Cortar una parte aquí</button>}</div></div>
         <div class="row end"><button class="btn" onClick={() => void playNote(ins.sound, m, { dur: 1.2, a4: s.a4 })}><Icon n="oir" />Oír</button><button class="btn main" onClick={() => { const q = p?.on ?? 0; setNote(null); player.seek(q); view.current?.cursor(q); void start(q); }}><Icon n="play" />Empezar aquí</button></div>
+        {alts.length > 1 && <div class="stack"><b class="sm">Tocarla de otra forma</b><div class="row">{alts.map((o) => <button class={`btn small ${f && f.string === o.string && f.finger === o.finger ? 'on' : ''}`} onClick={() => saveFinger(note, o)}><span class={`dot f${o.finger}`}>{o.finger}</span>cuerda {nameOf(spell(ins.strings[o.string]), { system: s.names })}, {o.fret ? `${ins.family === 'arco' ? 'semitono' : 'traste'} ${o.fret}` : 'al aire'}</button>)}</div></div>}
       </Modal>;
     })()}
-    {report && <Report family={ins.family} results={report} plays={line.plays} onClose={() => setReport(null)} onAgain={() => { setReport(null); restart(); void start(player.bounds[0]); }} onHard={(a, b) => { setReport(null); setLoop([a, b]); setSpeed(Math.max(0.5, Math.round((speed - 0.15) * 20) / 20)); player.seek(a); }} bars={line.bars} />}
+    {report && <Report family={ins.family} results={report} plays={line.plays} onClose={() => setReport(null)} onAgain={() => { setReport(null); restart(); void start(player.bounds[0]); }} onHard={(a, b) => { setReport(null); setParts(true); setSpeed(Math.max(0.5, Math.round((speed - 0.15) * 20) / 20)); choose([Math.min(a, b), Math.max(a, b)], true); }} bars={line.bars} />}
   </div>;
 }
 
-function Report({ family, results, plays, bars, onClose, onAgain, onHard }: { family: string; results: NoteResult[]; plays: { key: string; on: number; midi: number }[]; bars: { on: number; len: number; info: { label: string } }[]; onClose: () => void; onAgain: () => void; onHard: (a: number, b: number) => void }) {
+function Report({ family, results, plays, bars, onClose, onAgain, onHard }: { family: string; results: NoteResult[]; plays: { key: string; on: number; midi: number }[]; bars: { on: number; len: number; info: { label: string; index: number } }[]; onClose: () => void; onAgain: () => void; onHard: (a: number, b: number) => void }) {
   const s = settings.value, r = summary(results), at = new Map(plays.map((p) => [p.key, p]));
   const byPitch = new Map<number, NoteResult[]>();
   results.forEach((n) => byPitch.set(n.midi, [...(byPitch.get(n.midi) ?? []), n]));
@@ -243,6 +267,6 @@ function Report({ family, results, plays, bars, onClose, onAgain, onHard }: { fa
     {Math.abs(r.tendency) >= 4 && family !== 'teclado' && <p>En general tocas {Math.abs(r.tendency)} cents por {r.tendency > 0 ? 'encima' : 'debajo'}{family === 'arco' ? (r.tendency > 0 ? ': acerca los dedos a la cejuela' : ': acerca los dedos al puente') : ''}. Revisa antes que el instrumento esté afinado.</p>}
     {Math.abs(avg) > 0.09 && <p>Entras {avg > 0 ? 'un poco tarde' : 'un poco antes'}, unos {Math.round(Math.abs(avg) * 1000)} milisegundos.</p>}
     {rows.length > 0 && <table><thead><tr><th>Nota</th><th>Afinadas</th><th>Tendencia</th></tr></thead><tbody>{rows.map((x) => <tr><td><b>{nameOf(spell(x.m, 0, s.spelling), { system: s.names, octave: true })}</b></td><td class="num">{x.ok} de {x.n}</td><td class={x.c > 0 ? 'high' : x.c < 0 ? 'low' : 'dim'}>{x.c > 0 ? `↑ ${x.c}` : x.c < 0 ? `↓ ${-x.c}` : '0'} cents</td></tr>)}</tbody></table>}
-    <div class="row end">{worst?.miss > 0 && bars.length > 3 && <button class="btn" onClick={() => onHard(a.on, z.on + z.len)}>Repasar compases {a.info.label} a {z.info.label}</button>}<button class="btn main" onClick={onAgain}>Repetir</button></div>
+    <div class="row end">{worst?.miss > 0 && bars.length > 3 && <button class="btn" onClick={() => onHard(a.info.index, z.info.index)}>Repasar compases {a.info.label} a {z.info.label}</button>}<button class="btn main" onClick={onAgain}>Repetir</button></div>
   </Modal>;
 }

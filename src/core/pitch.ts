@@ -1,6 +1,6 @@
 // Detector de altura: correlación cruzada normalizada (método McLeod) con refinado por
 // varios periodos, que da precisión de ~1 cent también en las notas agudas.
-export interface Frame { /** segundos del reloj de audio */ t: number; f: number; clarity: number; rms: number }
+export interface Frame { /** segundos del reloj de audio */ t: number; f: number; clarity: number; rms: number; /** la nota podría sonar en realidad una octava más abajo */ low?: boolean; /** volumen mínimo para no confundirla con el ruido del cuarto */ gate?: number }
 
 export class PitchDetector {
   private buf: Float32Array;
@@ -37,7 +37,7 @@ export class PitchDetector {
     return s / (Math.sqrt(e0 * e1) + 1e-12);
   }
 
-  detect(): { f: number; clarity: number; rms: number } {
+  detect(): { f: number; clarity: number; rms: number; low?: boolean } {
     const b = this.buf, w = this.win, ncc = this.ncc;
     let e = 0;
     for (let i = 0; i < this.size; i++) e += b[i] * b[i];
@@ -82,7 +82,10 @@ export class PitchDetector {
       if (y1 < y0 || y1 < y2 || y1 - (d ? (y0 - y2) ** 2 / (8 * d) : 0) < 0.75 * height) break;
       tau = parabola(y0, y1, y2, p) / k;
     }
-    return { f: this.rate / tau, clarity: Math.min(1, height), rms };
+    // Si a dos periodos se parece bastante más que a uno, el armónico 2 tapó a la fundamental. Con las muestras de
+    // nueve instrumentos, así son casi todos los errores de octava, y en las notas bien leídas la diferencia no pasa de 0,02.
+    const two = Math.round(tau * 2), low = two + 1 < top && Math.max(ncc[two - 1], ncc[two], ncc[two + 1]) - height > 0.025;
+    return { f: this.rate / tau, clarity: Math.min(1, height), rms, low };
   }
 }
 

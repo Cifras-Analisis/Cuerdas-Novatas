@@ -11,7 +11,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
 const pick = <T>(a: T[]) => a[rnd(a.length)];
 export const shuffle = <T>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-const IV_LEVELS = [[3, 4, 7], [2, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 8, 9, 12], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]];
+const IV_LEVELS = [[3, 4, 7], [3, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 8, 9, 12], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]];
 const CH_LEVELS = [['M', 'm'], ['M', 'm', 'dim'], ['M', 'm', 'dim', 'aug'], ['M', 'm', '7', 'maj7'], ['M', 'm', '7', 'm7', 'maj7', 'dim', 'aug', 'sus4']];
 const SC_LEVELS = [['mayor', 'menor'], ['mayor', 'menor', 'armonica'], ['mayor', 'menor', 'pentamayor', 'pentamenor'], ['mayor', 'menor', 'dorica', 'mixolidia'], ['mayor', 'armonica', 'dorica', 'frigia', 'lidia', 'mixolidia', 'blues']];
 const DEG = ['1 (tónica)', '2', '3', '4', '5 (dominante)', '6', '7 (sensible)'];
@@ -92,14 +92,35 @@ export const GAMES: Game[] = [
       return { seq: rhythmSeq(ok, q, beats * q), clicks, answers: opts, ok: '0', explain: 'Los primeros cuatro golpes son la cuenta de entrada.', hear: (id) => rhythmSeq(all[Number(id)], q, 0) };
     } },
 ];
-/** Melodía corta por grados cercanos dentro de una escala mayor, sin notas repetidas seguidas. */
-export function melody(tonic: number, len: number, lo: number, hi: number, leap = 2): number[] {
-  const scale: number[] = [];
-  for (let m = lo; m <= hi; m++) if (MAJ.includes(mod(m - tonic, 12))) scale.push(m);
-  let i = scale.indexOf(tonic);
-  if (i < 0) i = 0;
-  const out = [scale[i]];
-  while (out.length < len) { const d = (1 + rnd(leap)) * pick([-1, 1]); if (scale[i + d] !== undefined) { i += d; out.push(scale[i]); } }
+/** Una frase para repetir de oído: notas, cuánto dura cada una en pulsos y las alteraciones de su tonalidad. */
+export interface Phrase { midis: number[]; beats: number[]; fifths: number }
+const KEYS: [number, number][] = [[0, 0], [7, 1], [2, 2], [9, 3], [4, 4], [5, -1], [10, -2]];
+const RHYTHMS: Record<number, number[][]> = { 3: [[1, 1, 2], [2, 1, 1], [0.5, 0.5, 1]], 4: [[1, 1, 1, 2], [0.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1]], 5: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 0.5, 0.5, 2], [1, 1, 0.5, 0.5, 2]], 6: [[0.5, 0.5, 1, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1, 2], [1.5, 0.5, 1, 0.5, 0.5, 2]] };
+const recent: string[] = [];
+/** Frase corta entre `lo` y `hi`. Cambia de tonalidad, de comienzo, de dirección y de ritmo, y no repite ninguna de las últimas 40.
+ *  `leap` es el salto máximo en grados de la escala; casi siempre se mueve por grados vecinos. */
+export function phrase(len: number, lo: number, hi: number, leap: number, rhythm = false): Phrase {
+  let out: Phrase = { midis: [], beats: [], fifths: 0 };
+  for (let k = 0; k < 60; k++) {
+    const [root, fifths] = pick(KEYS), scale: number[] = [];
+    for (let m = lo; m <= hi; m++) if (MAJ.includes(mod(m - root, 12))) scale.push(m);
+    // empieza en una nota del acorde principal, y las frases largas también terminan en una
+    const home = (m: number) => [0, 4, 7].includes(mod(m - root, 12));
+    let i = pick(scale.flatMap((m, x) => (home(m) ? [x] : [])));
+    const midis = [scale[i]];
+    for (let g = 0; midis.length < len && g < 80; g++) {
+      const d = (len > 2 && rnd(3) ? 1 : 1 + rnd(leap)) * pick([-1, 1]), m = scale[i + d];
+      // sin vaivenes de ida y vuelta entre dos notas
+      if (m === undefined || (midis.length > 2 && m === midis[midis.length - 2] && midis[midis.length - 1] === midis[midis.length - 3])) continue;
+      i += d; midis.push(m);
+    }
+    out = { midis, beats: rhythm && RHYTHMS[len] ? pick(RHYTHMS[len]) : midis.map(() => 1), fifths };
+    if (midis.length === len && !recent.includes(midis.join()) && (len < 4 || home(midis[len - 1]))) break;
+  }
+  recent.push(out.midis.join());
+  if (recent.length > 40) recent.shift();
   return out;
 }
+/** Semitonos que pide cada nivel. Deben coincidir con el nombre del nivel. */
+export const SING = [[0, 12], [4, 7], [3, 4, 5, 7], [2, 3, 4, 5, 7, 9], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]];
 export const validDef = (d: SongDef) => !!songXml(d);

@@ -17,7 +17,7 @@ export function usePitch(on: boolean, detect: [number, number]) {
     let off: (() => void) | undefined, dead = false;
     listen((f) => {
       const s = st.current;
-      if (f.f && f.clarity > 0.86 && f.rms > settings.value.gate * 0.5) {
+      if (f.f && f.clarity > 0.86 && f.rms > (f.gate ?? settings.value.gate) * 0.5) {
         s.buf.push({ t: f.t, m: midiOfFreq(f.f, settings.value.a4) });
         s.buf = s.buf.filter((x) => x.t > f.t - 0.14);
         const m = median(s.buf.map((x) => x.m));

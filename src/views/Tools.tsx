@@ -147,7 +147,7 @@ function Reading() {
   const [q, setQ] = useState(make), held = useRef(0), lock = useRef(0), oct = ins.transpose === -12 && clef === 'G';
   useEffect(() => { setQ(make()); setBad(null); }, [clef, mode, lv]);
   const right = () => { setN((x) => ({ ...x, ok: x.ok + 1 })); setBad(null); setQ((p) => make(p)); };
-  useEar(mode === 'tocar', ins, (m, _r, t) => { if (m === null || t < lock.current) { held.current = 0; return; } const c = Math.abs(centsTo(m, midiOf(q) + ins.transpose)); held.current = c < 45 ? held.current + 1 : 0; if (held.current > 9) { held.current = 0; lock.current = t + 0.45; right(); } });
+  useEar(mode === 'tocar', ins, (m, _r, t, low) => { if (m === null || t < lock.current) { held.current = 0; return; } const c = Math.abs(centsTo(m, midiOf(q) + ins.transpose, low)); held.current = c < 45 ? held.current + 1 : 0; if (held.current > 9) { held.current = 0; lock.current = t + 0.45; right(); } });
   const def = useMemo<SongDef>(() => ({ id: 'l', title: '', fifths: 0, beats: 4, beatType: 4, tempo: 80, clef, octaveDown: oct, notes: `${LETTERS[q.step]}${q.octave}w |` }), [q, clef, oct]);
   return <div class="card stack"><div class="row"><Seg label="Clave" value={clef} options={[['G', 'Clave de sol'], ['F', 'De fa'], ['C', 'De do']]} onChange={setClef} /><Seg label="Respuesta" value={mode} options={[['botones', 'Con botones'], ['tocar', 'Tocando']]} onChange={setMode} /><Seg label="Alcance" value={lv} options={[[0, 'Pentagrama'], [1, 'Un poco más'], [2, 'Líneas adicionales']]} onChange={setLv} /></div>
     <div style="max-width:420px;width:100%;margin:0 auto"><MiniScore def={def} scale={84} /></div>

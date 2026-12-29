@@ -33,7 +33,7 @@ async function open(): Promise<Mic> {
   // salida muda: mantiene vivo el nodo en todos los navegadores
   node.connect(new GainNode(c, { gain: 0 })).connect(c.destination);
   node.port.postMessage({ min: range[0], max: range[1] });
-  node.port.onmessage = (e: MessageEvent<Frame>) => listeners.forEach((l) => l(e.data));
+  node.port.onmessage = (e: MessageEvent<Frame>) => hear(e.data);
   return { stream, src, node, spectrum };
 }
 
@@ -54,6 +54,15 @@ export function closeMic() {
   mic.stream.getTracks().forEach((t) => t.stop());
   mic.src.disconnect(); mic.node.disconnect();
   mic = null;
+}
+/** Volumen mínimo para tomar algo por una nota. Sigue al ruido del cuarto, porque una guitarra a medio metro de un teléfono
+ *  llega muy débil; el ajuste de sensibilidad lo escala y pone el máximo. */
+let floor = 1;
+export const threshold = () => { const g = settings.value.gate, k = g / 0.006; return Math.min(g, k * Math.max(0.0004, floor * 3)); };
+function hear(f: Frame) {
+  floor = Math.min(floor * 1.002, Math.max(f.rms, 1e-5));
+  f.gate = threshold();
+  listeners.forEach((l) => l(f));
 }
 export const micStream = () => mic?.stream ?? null;
 

@@ -6,7 +6,7 @@ import { SONGS } from '../src/content/songs';
 import { parseChord, shapeNotes, shapes } from '../src/core/chords';
 import { DIV, parseTokens, songXml } from '../src/core/dsl';
 import { fingerScore } from '../src/core/fingering';
-import { GAMES, melody } from '../src/core/games';
+import { GAMES, phrase, SING } from '../src/core/games';
 import { instrument } from '../src/core/instruments';
 import { agree, barsOf } from '../src/components/Accompany';
 import { chordsIn, readChord } from '../src/core/harmony';
@@ -78,5 +78,22 @@ describe('oído', () => {
       }
     }
   });
-  it('las frases del eco no repiten notas y caben en la zona', () => { for (let k = 0; k < 200; k++) { const m = melody(62, 6, 62, 74, 4); expect(m).toHaveLength(6); m.forEach((x, i) => { expect(x >= 62 && x <= 74).toBe(true); if (i) expect(x).not.toBe(m[i - 1]); }); } });
+  it('las frases del eco caben en la zona y no se repiten', () => {
+    for (const [len, lo, hi, leap] of [[2, 62, 74, 4], [3, 55, 67, 2], [6, 57, 76, 4], [2, 43, 55, 4]]) {
+      const seen: string[] = [];
+      for (let k = 0; k < 120; k++) {
+        const { midis: m, beats } = phrase(len, lo, hi, leap, true);
+        expect(m).toHaveLength(len); expect(beats).toHaveLength(len);
+        m.forEach((x, i) => { expect(x >= lo && x <= hi).toBe(true); if (i) expect(x).not.toBe(m[i - 1]); });
+        expect(seen.slice(-20)).not.toContain(m.join());
+        seen.push(m.join());
+      }
+      expect(new Set(seen).size).toBeGreaterThan(40);
+    }
+  });
+  it('cada nivel de cantar intervalos pide solo lo que dice su nombre', () => {
+    expect(SING[0]).toEqual([0, 12]);
+    expect(SING[1]).toEqual([4, 7]);
+    for (const l of SING.slice(1, 4)) expect(l).not.toContain(12);
+  });
 });

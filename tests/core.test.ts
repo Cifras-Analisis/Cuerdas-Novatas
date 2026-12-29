@@ -93,6 +93,12 @@ describe('juez', () => {
     expect(play(68.7)).toMatchObject({ verdict: 'bajo' });
     expect(play(71)).toMatchObject({ verdict: 'otra', played: 71 });
     expect(play(69, 0).verdict).toBe('falta');
-    expect(play(81.02).verdict).toBe('bien');
+    expect(play(81.02).verdict).toBe('otra');
+    expect(play(57.02).verdict).toBe('otra');
+  });
+  it('perdona la octava solo cuando el detector duda de ella', () => {
+    const j = new Judge(440, 15, 0.005);
+    for (let i = 0; i < 40; i++) j.accept({ t: 1 + i * 0.0125, f: 880, clarity: 0.95, rms: 0.1, low: true });
+    expect(j.grade({ id: 'a', midi: 69, from: 1, to: 1.5 }).verdict).toBe('bien');
   });
 });

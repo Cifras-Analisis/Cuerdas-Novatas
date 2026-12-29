@@ -74,7 +74,8 @@ export function SettingsView() {
         <Field label="Al nombrar teclas negras" hint="Afecta al afinador, los diagramas y el oído. La partitura siempre respeta lo escrito."><Seg label="Ortografía" value={s.spelling} options={[['tonalidad', 'Según la tonalidad'], ['sostenidos', 'Sostenidos ♯'], ['bemoles', 'Bemoles ♭']]} onChange={(spelling) => set({ spelling })} /></Field>
       </>)}
       {section('Partitura y diapasón', <>
-        <Field label="Número dentro del punto de color"><Seg label="Número" value={s.dot} options={[['traste', 'Traste'], ['dedo', 'Dedo'], ['nota', 'Nombre de la nota']]} onChange={(dot) => set({ dot })} /></Field>
+        <Field label="Dentro del punto del diapasón"><Seg label="Dentro del punto" value={s.dot} options={[['dedo', 'Dedo'], ['nota', 'Nombre de la nota']]} onChange={(dot) => set({ dot })} /></Field>
+      <Field label="Número bajo las notas de la partitura"><Seg label="Número bajo las notas" value={s.under} options={[['dedo', 'Dedo'], ['traste', 'Traste']]} onChange={(under) => set({ under })} /></Field>
         <Switch on={s.labels} onChange={(labels) => set({ labels })}>Mostrar el nombre de las notas</Switch>
         <Switch on={s.tapes} onChange={(tapes) => set({ tapes })}>Mostrar cintas guía en instrumentos de arco</Switch>
         <Switch on={s.leftHanded} onChange={(leftHanded) => set({ leftHanded })}>Instrumento para zurdos</Switch>

@@ -7,18 +7,20 @@ import type { ClickSound } from './audio';
 export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; echo: boolean; micId: string; gate: number;
-  dot: 'traste' | 'dedo' | 'nota'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
+  /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
   onboarded: boolean; name: string; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
   instrument: 'violin', theme: 'auto', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
-  latency: 60, echo: false, micId: '', gate: 0.006, dot: 'traste', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
+  latency: 60, echo: false, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
   onboarded: false, name: '', voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio */ } };
 
 export const settings = signal<Settings>(typeof localStorage === 'undefined' ? DEFAULTS : read('cn.ajustes', DEFAULTS));
+// hasta la versión 1.0 el diapasón mostraba el traste, que ahora solo va escrito en su borde
+if ((settings.value.dot as string) === 'traste') settings.value = { ...settings.value, dot: 'dedo' };
 export const set = (p: Partial<Settings>) => { settings.value = { ...settings.value, ...p }; };
 effect(() => write('cn.ajustes', settings.value));
 
@@ -47,6 +49,10 @@ export function streak(): number {
 }
 export const addTake = (t: Take) => { progress.value = { ...progress.value, takes: [t, ...progress.value.takes].slice(0, 200) }; };
 export const finishLesson = (id: string) => { progress.value = { ...progress.value, lessons: { ...progress.value.lessons, [id]: Date.now() } }; };
+
+// Partes A, B, C y D de cada canción: compás donde empieza cada una
+export const cutsBySong = signal<Record<string, number[]>>(typeof localStorage === 'undefined' ? {} : read('cn.partes', {}));
+effect(() => write('cn.partes', cutsBySong.value));
 
 // ───── Biblioteca (IndexedDB) ─────
 export interface Piece {

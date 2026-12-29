@@ -6,6 +6,7 @@ import { nameOf } from '../core/music';
 import { engrave } from '../core/engrave';
 import type { Timeline } from '../core/player';
 import { xmlOf, type NoteEv, type Score } from '../core/score';
+import { PARTS } from '../core/sections';
 import { settings } from '../core/store';
 import type { Verdict } from '../core/judge';
 
@@ -17,11 +18,15 @@ export interface ScoreHandle {
 }
 interface Props {
   score: Score; line: Timeline; ins: Instrument; fingers: Map<string, Finger>; names: boolean; scale: number; selected?: string | null;
-  loop?: [number, number] | null; onNote?: (n: NoteEv, el: Element) => void; scroller?: { current: HTMLElement | null };
+  /** compases elegidos para practicar */ range?: [number, number] | null; /** compás donde empieza cada parte */ cuts?: number[];
+  /** si se dan, los límites se pueden arrastrar */ onRange?: (r: [number, number]) => void; onCut?: (i: number, bar: number) => void; onPart?: (i: number) => void;
+  onNote?: (n: NoteEv, el: Element) => void; scroller?: { current: HTMLElement | null };
 }
+/** Un compás dibujado: dónde empieza y termina, y su sistema. */
+interface Box { x0: number; x1: number; top: number; height: number }
 interface Spot { q: number; x: number; top: number; height: number; sys: number }
 
-export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ score, line, ins, fingers, names, scale, selected, loop, onNote, scroller }, ref) {
+export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ score, line, ins, fingers, names, scale, selected, range, cuts, onRange, onCut, onPart, onNote, scroller }, ref) {
   const box = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), cur = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
   const spots = useRef<Spot[]>([]);
   const [width, setWidth] = useState(0);
@@ -29,7 +34,10 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   const [error, setError] = useState('');
   const lastSys = useRef(-1), lastQ = useRef(0), below = useRef(0), tagged = names || fingers.size > 0;
   const place = useRef<Map<string, { x: number; y: number; bottom: number; sys: number }>>(new Map());
-  const [bands, setBands] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  // mientras se arrastra un límite la hoja no persigue al cursor, y se usan siempre los datos del último dibujo
+  const dragging = useRef(false), live = useRef({ onRange, onCut });
+  live.current = { onRange, onCut };
 
   useLayoutEffect(() => {
     const e = box.current!;
@@ -66,6 +74,11 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
       const r = sys[a.sys];
       seen.set(n.on, { q: n.on, x: a.x, top: r ? r.top - o.top : a.y - 40, height: r ? r.height : 80, sys: a.sys });
     }
+    // el ancho de un compás es el de su pentagrama; las ligaduras y matices que sobresalen no cuentan
+    setBoxes([...page.current!.querySelectorAll('g.measure')].map((m) => {
+      const l = (m.querySelector('g.staff > path') ?? m).getBoundingClientRect(), y = l.top + l.height / 2, r = sys.find((x) => y >= x.top - 4 && y <= x.bottom + 4) ?? l;
+      return { x0: l.left - o.left, x1: l.right - o.left, top: r.top - o.top, height: r.height };
+    }));
     spots.current = [...seen.values()].sort((a, b) => a.q - b.q);
     lastSys.current = -1;
     api.current.cursor(spots.current[0]?.q ?? 0);
@@ -85,22 +98,51 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
       if (!a) return [];
       const f = ins.family === 'voz' ? undefined : fingers.get(n.id);
       if (!names && !f) return [];
-      return [{ x: a.x, y: (bottoms.current[a.sys] ?? a.y) + 5 + (n.staff - 1) * 32, label: !names ? '' : nameOf(n.written, { system: s.names, acc: s.acc, fifths: score.measures[n.measure]?.fifths ?? 0, octave: s.octaves }), finger: f?.finger, num: f && String(ins.family === 'teclado' || s.dot === 'dedo' ? f.finger : f.fret) }];
+      return [{ x: a.x, y: (bottoms.current[a.sys] ?? a.y) + 5 + (n.staff - 1) * 32, label: !names ? '' : nameOf(n.written, { system: s.names, acc: s.acc, fifths: score.measures[n.measure]?.fifths ?? 0, octave: s.octaves }), finger: f?.finger, num: f && String(ins.family === 'teclado' || s.under === 'dedo' ? f.finger : f.fret) }];
     }));
   }
-  useEffect(() => { if (drawn) drawTags(); }, [names, fingers, s.names, s.acc, s.octaves, s.dot]);
+  useEffect(() => { if (drawn) drawTags(); }, [names, fingers, s.names, s.acc, s.octaves, s.under]);
 
   useEffect(() => {
     page.current?.querySelectorAll('.sel').forEach((e) => e.classList.remove('sel'));
     if (selected) page.current?.querySelector(`[id="${CSS.escape(selected)}"]`)?.classList.add('sel');
   }, [selected, drawn]);
 
-  useEffect(() => {
-    if (!loop || !drawn) { setBands([]); return; }
-    const by = new Map<number, Spot[]>();
-    spots.current.filter((x) => x.q >= loop[0] - 1e-6 && x.q < loop[1] - 1e-6).forEach((x) => by.set(x.sys, [...(by.get(x.sys) ?? []), x]));
-    setBands([...by.values()].map((g) => { const xs = g.map((x) => x.x); return { x: Math.min(...xs) - 16, y: g[0].top - 6, w: Math.max(...xs) - Math.min(...xs) + 32, h: g[0].height + 12 }; }));
-  }, [loop?.[0], loop?.[1], drawn]);
+  // Franjas del tramo elegido, una por sistema
+  const bands: { x: number; y: number; w: number; h: number }[] = [];
+  if (range) for (const b of boxes.slice(range[0], range[1] + 1)) {
+    const l = bands[bands.length - 1];
+    if (l && l.y === b.top - 6 && b.x0 >= l.x) l.w = b.x1 - l.x; else bands.push({ x: b.x0, y: b.top - 6, w: b.x1 - b.x0, h: b.height + 12 });
+  }
+  /** Compás más cercano a un punto de la pantalla. */
+  const barAt = (cx: number, cy: number, edge: 'x0' | 'x1') => {
+    const o = box.current!.getBoundingClientRect(), x = cx - o.left, y = cy - o.top;
+    let best = 0, d = Infinity;
+    boxes.forEach((b, i) => { const v = Math.max(0, b.top - y, y - b.top - b.height) * 4 + Math.abs(b[edge] - x); if (v < d) { d = v; best = i; } });
+    return best;
+  };
+  /** Arrastra un límite con el dedo o el ratón, o lo mueve con las flechas. Cerca del borde, la hoja avanza sola. */
+  const grip = (at: number, edge: 'x0' | 'x1', move: (bar: number) => void, tap?: () => void) => ({
+    onPointerDown: (e: PointerEvent) => {
+      e.preventDefault(); e.stopPropagation();
+      const el = e.currentTarget as HTMLElement, sc = scroller?.current;
+      let x = e.clientX, y = e.clientY, last = at, moved = false, frame = 0;
+      dragging.current = true;
+      try { el.setPointerCapture(e.pointerId); } catch { /* el puntero ya se soltó */ }
+      const go = () => {
+        if (sc) { const r = sc.getBoundingClientRect(), v = y > r.bottom - 34 ? 7 : y < r.top + 34 ? -7 : 0; if (v && moved) sc.scrollTo({ top: sc.scrollTop + v, behavior: 'instant' }); }
+        if (moved) { const b = barAt(x, y, edge); if (b !== last) { last = b; move(b); } }
+        frame = requestAnimationFrame(go);
+      };
+      frame = requestAnimationFrame(go);
+      const step = (v: PointerEvent) => { if (Math.hypot(v.clientX - e.clientX, v.clientY - e.clientY) > 6) moved = true; x = v.clientX; y = v.clientY; };
+      const end = () => { dragging.current = false; cancelAnimationFrame(frame); el.removeEventListener('pointermove', step); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end); if (!moved) tap?.(); };
+      el.addEventListener('pointermove', step); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    },
+    onClick: (e: MouseEvent) => e.stopPropagation(),
+    onKeyDown: (e: KeyboardEvent) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); move(Math.max(0, Math.min(boxes.length - 1, at + d))); } else if (e.key === 'Enter') tap?.(); },
+  });
+  const [r0, r1] = range ?? [0, boxes.length - 1], from = boxes[r0], to = boxes[r1];
 
   const api = useRef<ScoreHandle>({
     cursor(q) {
@@ -118,7 +160,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
         lastSys.current = c.sys;
         const sc = scroller?.current;
         // el pentagrama con los dedos y nombres que lleva debajo; si no cabe entero, lo que se recorta es el margen de arriba
-        if (sc) { const free = sc.clientHeight - c.height - below.current; sc.scrollTo({ top: Math.max(0, free > 0 ? c.top - Math.min(60, free / 2) : c.top - free), behavior: 'smooth' }); }
+        if (sc && !dragging.current) { const free = sc.clientHeight - c.height - below.current; sc.scrollTo({ top: Math.max(0, free > 0 ? c.top - Math.min(60, free / 2) : c.top - free), behavior: 'smooth' }); }
       }
     },
     mark(ids, v, cents) {
@@ -166,6 +208,11 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
     <div ref={page} />
     {tags.map((t) => <span class="tag" style={`left:${t.x}px;top:${t.y}px`}>{t.finger !== undefined && <i class={`dot f${t.finger}`} style="font-style:normal">{t.num}</i>}{t.label}</span>)}
     <div ref={marks} />
+    {onCut && cuts && cuts.length > 1 && cuts.map((c, i) => boxes[c] && <button class="letter" key={`p${i}`} style={`left:${Math.max(0, boxes[c].x0 - 24)}px;top:${Math.max(0, boxes[c].top - 6)}px`} aria-label={`Parte ${PARTS[i]}: empieza en el compás ${score.measures[c]?.label}${i ? '. Arrástrala para moverla' : ''}`} {...grip(c, 'x0', (b) => { if (i) live.current.onCut?.(i, b); }, () => onPart?.(i))}>{PARTS[i]}</button>)}
+    {onRange && from && to && <>
+      <button class="grip" style={`left:${from.x0}px;top:${from.top - 6}px;height:${from.height + 12}px`} aria-label={`Inicio: compás ${score.measures[r0]?.label}. Arrástralo para cambiarlo`} {...grip(r0, 'x0', (b) => live.current.onRange?.([Math.min(b, r1), r1]))}><i>Inicio</i></button>
+      <button class="grip end" style={`left:${to.x1}px;top:${to.top - 6}px;height:${to.height + 12}px`} aria-label={`Final: compás ${score.measures[r1]?.label}. Arrástralo para cambiarlo`} {...grip(r1, 'x1', (b) => live.current.onRange?.([r0, Math.max(b, r0)]))}><i>Final</i></button>
+    </>}
     {!drawn && !error && <p class="dim" style="padding:28px">{score.notes.length > 1500 ? 'Dibujando la partitura. Es larga: tarda unos segundos…' : 'Dibujando la partitura…'}</p>}
     {error && <p class="err" style="padding:28px">{error}</p>}
   </div>;

@@ -10,23 +10,24 @@ import { shapeNotes, type Shape } from '../core/chords';
 import { fingerScore, type Finger } from '../core/fingering';
 import type { Instrument } from '../core/instruments';
 import { centsTo, Judge } from '../core/judge';
-import { chordPresence, listen } from '../core/mic';
+import { chordPresence, listen, threshold } from '../core/mic';
 import { midiOf, nameOf, spell, type Spelled } from '../core/music';
 import { settings } from '../core/store';
 
-/** Micrófono con lectura limpia: avisa de cada altura estable y de cada silencio. */
-export function useEar(on: boolean, ins: Instrument, fn: (m: number | null, rms: number, t: number) => void) {
+/** Micrófono con lectura limpia: avisa de cada altura estable y de cada silencio. `low`: la altura podría ser una octava más grave. */
+export function useEar(on: boolean, ins: Instrument, fn: (m: number | null, rms: number, t: number, low: boolean) => void, clear?: number) {
   const f = useRef(fn);
   f.current = fn;
   useEffect(() => {
     if (!on) return;
     const s = settings.value, j = new Judge(s.a4, s.tolerance, s.gate);
     let off: (() => void) | undefined, dead = false;
-    listen((x) => f.current(j.accept(x), x.rms, x.t), ins.detect).then((o) => { if (dead) o(); else off = o; }).catch((e: Error) => toast(e.message));
+    listen((x) => { const m = j.accept(x, clear); f.current(m, x.rms, x.t, j.low); }, ins.detect).then((o) => { if (dead) o(); else off = o; }).catch((e: Error) => toast(e.message));
     return () => { dead = true; off?.(); };
   }, [on, ins.id]);
 }
 const word = (c: number, tol: number, ins: Instrument) => Math.abs(c) <= tol ? { c: 'ok', t: 'Afinada' }
+  : Math.abs(Math.abs(c) - 1200) < 60 ? { c: 'miss', t: `Es la misma nota, pero una octava más ${c > 0 ? 'aguda' : 'grave'}` }
   : Math.abs(c) > 100 ? { c: 'miss', t: c > 0 ? 'Es otra nota, más aguda' : 'Es otra nota, más grave' }
     : c > 0 ? { c: 'high', t: ins.family === 'arco' ? '↑ Alta: acerca el dedo a la cejuela' : '↑ Alta: afloja la presión o revisa la afinación' } : { c: 'low', t: ins.family === 'arco' ? '↓ Baja: acerca el dedo al puente' : '↓ Baja: revisa la afinación' };
 
@@ -37,16 +38,18 @@ export function NoteCheck({ ins, notes, fixed, fifths = 0, onDone }: { ins: Inst
   const st = useRef({ i: 0, held: 0, last: 0, quiet: true, low: 1, cents: null as number | null, at: 0, tone: 0 });
   const tol = ins.family === 'arco' || ins.family === 'voz' ? Math.max(20, s.tolerance) : 35, need = ins.family === 'arco' || ins.family === 'voz' ? 0.35 : 0.09;
   const done = i >= notes.length;
-  useEar(on && !done, ins, (m, rms, t) => {
+  useEar(on && !done, ins, (m, rms, t, low) => {
     const x = st.current;
     x.low = Math.min(x.low * 1.02, rms);
     if (t < x.tone) return;
     if (m === null) { if (t - x.last > 0.18) { x.quiet = true; x.held = 0; x.cents = null; } return; }
     const dt = Math.min(0.05, t - x.last); x.last = t;
-    const c = ins.family === 'voz' ? ((((m - midis[x.i]) * 100 + 600) % 1200) + 1200) % 1200 - 600 : centsTo(m, midis[x.i]);
+    const c = ins.family === 'voz' ? ((((m - midis[x.i]) * 100 + 600) % 1200) + 1200) % 1200 - 600 : centsTo(m, midis[x.i], low);
     x.cents = c; x.at = t;
     // si se repite la nota hay que volver a atacarla
     if (!x.quiet && x.i > 0 && midis[x.i] === midis[x.i - 1]) { if (rms > x.low * 1.6) x.quiet = true; else return; }
+    // duda entre esta nota y su octava grave: ese instante no cuenta
+    if (low && Math.abs((m - midis[x.i]) * 100) < 50) return;
     x.held = Math.abs(c) <= tol ? x.held + dt : Math.max(0, x.held - dt * 2);
     if (x.held >= need) { x.held = 0; x.quiet = false; x.low = rms; x.i++; setI(x.i); if (x.i >= midis.length) { setOn(false); setSay({ c: 'ok', t: 'Muy bien' }); onDone(); } }
   });
@@ -71,11 +74,11 @@ export function LongNote({ ins, note, seconds, onDone }: { ins: Instrument; note
   const s = settings.value, m0 = midiOf(note), [on, setOn] = useState(false), [view, setView] = useState({ held: 0, say: '', c: 'dim' }), [best, setBest] = useState(0);
   const st = useRef({ held: 0, last: 0, cents: null as number | null, mid: 0, hist: [] as [number, number][] }), tol = Math.max(15, s.tolerance), done = best >= seconds;
   const f = fingerScore(ins, [{ id: 'a', midi: m0, sp: note, on: 0 }]).get('a');
-  useEar(on, ins, (m, _r, t) => {
+  useEar(on, ins, (m, _r, t, low) => {
     const x = st.current;
     if (m === null) { if (t - x.last > 0.3) { x.held = 0; x.cents = null; x.hist = []; } return; }
     const dt = Math.min(0.05, t - x.last); x.last = t;
-    const c = centsTo(m, m0); x.cents = c;
+    const c = centsTo(m, m0, low); x.cents = c;
     // el vibrato oscila alrededor de la nota: cuenta su centro, como lo percibe el oído (media de 0,35 s, unos dos ciclos)
     x.hist.push([t, c]); while (x.hist[0][0] < t - 0.35) x.hist.shift();
     x.mid = x.hist.reduce((a, h) => a + h[1], 0) / x.hist.length;
@@ -97,10 +100,11 @@ export function ChordCheck({ ins, chords, onDone }: { ins: Instrument; chords: {
   const s = settings.value, [i, setI] = useState(0), [on, setOn] = useState(false), [heard, setHeard] = useState<(boolean | null)[]>([]), [done, setDone] = useState(false);
   const good = useRef(0), next = useRef(0), idx = useRef(0), loud = useRef(0), env = useRef<[number, number][]>([]), hit = useRef(0), c = chords[i % chords.length];
   useEar(on, ins, (_m, rms, t) => {
-    if (rms > s.gate * 1.5) loud.current = t;
+    const min = threshold() * 1.5;
+    if (rms > min) loud.current = t;
     // golpe nuevo: el volumen sube frente a los últimos 250 ms. Un acorde que sigue sonando no cuenta dos veces
     const e = env.current; while (e.length && e[0][0] < t - 0.25) e.shift();
-    if (rms > s.gate * 1.5 && rms > 1.35 * Math.min(...e.map((x) => x[1]), e.length ? Infinity : 0)) hit.current = t;
+    if (rms > min && rms > 1.35 * Math.min(...e.map((x) => x[1]), e.length ? Infinity : 0)) hit.current = t;
     e.push([t, rms]);
   });
   useEffect(() => {

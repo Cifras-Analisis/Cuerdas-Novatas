@@ -56,12 +56,12 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
       const c = k.kind === 'bien' ? 'var(--ok)' : k.kind === 'mal' ? 'var(--high)' : k.finger === undefined ? (k.kind === 'raiz' ? 'var(--resin)' : 'var(--primary)') : FC[k.finger];
       const next = k.kind === 'sigue', big = k.kind === 'ahora' || k.kind === 'bien' || k.kind === 'mal';
       const label = k.label ?? nameOf(spell(ins.strings[k.string] + k.fret, fifths, s.spelling), { system: s.names, acc: s.acc, fifths });
-      const inside = k.text ?? (s.dot === 'nota' ? label : s.dot === 'dedo' && k.finger !== undefined ? String(k.finger) : String(k.fret));
+      const named = s.dot === 'nota' || k.finger === undefined, inside = k.text ?? (named ? label : String(k.finger));
       const r = big ? 15.5 : 13;
       return <g pointer-events="none" opacity={next ? 0.75 : 1}>
         <circle cx={x} cy={y} r={r} fill={next ? 'var(--surface)' : c} stroke={next ? c : 'var(--surface)'} stroke-width={next ? 3 : 2} />
         <text x={x} y={y + 5} text-anchor="middle" font-size={inside.length > 2 ? 11 : 14.5} font-weight="750" fill={next ? 'var(--ink)' : 'var(--surface)'}>{inside}</text>
-        {names && k.fret > 0 && s.dot !== 'nota' && (big || !next) && <text x={x + r + 4} y={y - 6} font-size="14" font-weight="750" fill="var(--ink)" stroke="var(--raised)" stroke-width="4" paint-order="stroke">{label}</text>}
+        {names && k.fret > 0 && inside !== label && (big || !next) && <text x={x + r + 4} y={y - 6} font-size="14" font-weight="750" fill="var(--ink)" stroke="var(--raised)" stroke-width="4" paint-order="stroke">{label}</text>}
       </g>;
     })}
     {live && live.fret > -0.8 && live.fret <= frets + 0.4 && (() => {
@@ -73,4 +73,4 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
 }
 
 export const FingerLegend = ({ ins }: { ins: Instrument }) => (ins.family === 'teclado' || ins.family === 'voz' ? null :
-  <div class="legend">{(ins.id === 'contrabajo' ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]).map((f) => <span><i class={`dot f${f}`} style="font-style:normal">{f}</i>{FINGER_NAMES[f]}</span>)}<span>El número del punto es el {settings.value.dot === 'dedo' ? 'dedo' : ins.family === 'arco' ? 'traste (semitono)' : 'traste'}.</span></div>);
+  <div class="legend">{(ins.id === 'contrabajo' ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]).map((f) => <span><i class={`dot f${f}`} style="font-style:normal">{f}</i>{FINGER_NAMES[f]}</span>)}<span>{ins.family === 'arco' ? 'Abajo, los semitonos desde la cuerda al aire.' : 'Abajo, el número de cada traste.'}</span></div>);

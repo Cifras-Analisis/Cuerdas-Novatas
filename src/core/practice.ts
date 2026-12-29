@@ -70,7 +70,7 @@ export class Coach {
     const q = this.player.pos(t);
     const tgt = playing ? this.target(q) : null;
     if (m === null) { if (now() - f.t > 0.02) this.live = this.live && now() - f.t < 0.2 ? this.live : null; return; }
-    const cents = tgt ? centsTo(m, tgt.midi) : null;
+    const cents = tgt ? centsTo(m, tgt.midi, this.judge.low) : null;
     const shown = tgt && cents !== null && Math.abs(cents) < 100 ? tgt.midi + cents / 100 : m;
     this.live = { midi: m, cents, target: tgt };
     if (playing && q >= 0) { this.trace.push({ q, m: shown }); if (this.trace.length > 6000) this.trace.splice(0, 2000); }
@@ -118,17 +118,17 @@ export class Coach {
     const g = w.groups[w.at];
     if (!g) return;
     const top = g[g.length - 1];
-    if (m !== null) this.live = { midi: m, cents: centsTo(m, top.midi), target: top };
+    if (m !== null) this.live = { midi: m, cents: centsTo(m, top.midi, this.judge.low), target: top };
     else if (this.live && !this.judge.now(t, 0.2)) { this.live = null; w.rearm = false; }
     let ok = false;
     if (g.length > 1) ok = chordPresence(g.map((x) => x.midi), this.judge.a4).filter((x) => x >= 0.5).length >= Math.ceil(g.length * 0.7);
-    else if (m !== null) ok = Math.abs(centsTo(m, top.midi)) <= Math.max(30, this.judge.tolerance);
+    else if (m !== null) ok = Math.abs(centsTo(m, top.midi, this.judge.low)) <= Math.max(30, this.judge.tolerance);
     if (w.rearm) { if (!ok) w.rearm = false; else if (!this.attack()) return; }
     w.good = ok ? w.good + 1 : Math.max(0, w.good - 2);
     if (w.good < 9) return;
     const med = this.judge.now(t, 0.12);
     for (const p of g) {
-      const cents = g.length === 1 && med !== null ? Math.round(centsTo(med, p.midi)) : 0;
+      const cents = g.length === 1 && med !== null ? Math.round(centsTo(med, p.midi, true)) : 0;
       const r: NoteResult = { id: p.key, midi: p.midi, verdict: Math.abs(cents) <= this.judge.tolerance ? 'bien' : cents > 0 ? 'alto' : 'bajo', cents, inTune: 100 };
       this.results.set(p.key, r); this.all.push(r); this.onResult(p, r);
     }

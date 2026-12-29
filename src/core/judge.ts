@@ -17,22 +17,24 @@ export const median = (a: number[]) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-/** Cents respecto a la nota pedida. Corrige el error típico de octava del detector. */
-export function centsTo(midi: number, target: number): number {
-  let c = (midi - target) * 100;
-  if (Math.abs(Math.abs(c) - 1200) < 60) c -= Math.sign(c) * 1200;
-  return c;
+/** Cents respecto a la nota pedida. La octava cuenta como otra nota, salvo que el propio detector dude de ella (`low`). */
+export function centsTo(midi: number, target: number, low = false): number {
+  const c = (midi - target) * 100;
+  return low && Math.abs(c - 1200) < 60 ? c - 1200 : c;
 }
 
 export class Judge {
-  private frames: { t: number; m: number }[] = [];
+  private frames: { t: number; m: number; low: boolean }[] = [];
+  /** la última altura aceptada podría estar una octava más abajo */
+  low = false;
   constructor(public a4: number, public tolerance: number, public gate: number) {}
 
   /** Filtra ruido. Devuelve la altura MIDI (con decimales) o null. */
-  accept(f: Frame): number | null {
-    if (!f.f || f.clarity < 0.8 || f.rms < this.gate) return null;
+  accept(f: Frame, clear = 0.8): number | null {
+    if (!f.f || f.clarity < clear || f.rms < (f.gate ?? this.gate)) return null;
     const m = midiOfFreq(f.f, this.a4);
-    this.frames.push({ t: f.t, m });
+    this.low = !!f.low;
+    this.frames.push({ t: f.t, m, low: this.low });
     if (this.frames.length > 4000) this.frames.splice(0, 2000);
     return m;
   }
@@ -52,7 +54,7 @@ export class Judge {
     const inside = this.frames.filter((x) => x.t >= n.from + skip && x.t <= n.to - Math.min(0.03, len * 0.1));
     const need = Math.max(2, ((len - skip) / hop) * 0.15);
     if (inside.length < need) return { id: n.id, midi: n.midi, verdict: 'falta', cents: 0, inTune: 0 };
-    const dev = inside.map((x) => centsTo(x.m, n.midi));
+    const dev = inside.map((x) => centsTo(x.m, n.midi, x.low));
     const near = dev.filter((c) => Math.abs(c) <= 75);
     if (near.length < Math.max(2, inside.length * 0.35)) {
       const played = Math.round(median(inside.map((x) => x.m)));
@@ -60,7 +62,7 @@ export class Judge {
     }
     const cents = median(near);
     const inTune = Math.round((near.filter((c) => Math.abs(c) <= this.tolerance).length / inside.length) * 100);
-    const first = this.frames.find((x) => x.t > n.from - 0.25 && x.t < n.to && Math.abs(centsTo(x.m, n.midi)) <= 60);
+    const first = this.frames.find((x) => x.t > n.from - 0.25 && x.t < n.to && Math.abs(centsTo(x.m, n.midi, x.low)) <= 60);
     const verdict: Verdict = Math.abs(cents) <= this.tolerance ? 'bien' : cents > 0 ? 'alto' : 'bajo';
     return { id: n.id, midi: n.midi, verdict, cents: Math.round(cents), inTune, late: first ? first.t - n.from : undefined };
   }

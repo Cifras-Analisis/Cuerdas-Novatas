@@ -69,17 +69,20 @@ export function NoteCheck({ ins, notes, fixed, fifths = 0, onDone }: { ins: Inst
 
 export function LongNote({ ins, note, seconds, onDone }: { ins: Instrument; note: Spelled; seconds: number; onDone: () => void }) {
   const s = settings.value, m0 = midiOf(note), [on, setOn] = useState(false), [view, setView] = useState({ held: 0, say: '', c: 'dim' }), [best, setBest] = useState(0);
-  const st = useRef({ held: 0, last: 0, cents: null as number | null, hist: [] as number[] }), tol = Math.max(15, s.tolerance), done = best >= seconds;
+  const st = useRef({ held: 0, last: 0, cents: null as number | null, mid: 0, hist: [] as [number, number][] }), tol = Math.max(15, s.tolerance), done = best >= seconds;
   const f = fingerScore(ins, [{ id: 'a', midi: m0, sp: note, on: 0 }]).get('a');
   useEar(on, ins, (m, _r, t) => {
     const x = st.current;
     if (m === null) { if (t - x.last > 0.3) { x.held = 0; x.cents = null; x.hist = []; } return; }
     const dt = Math.min(0.05, t - x.last); x.last = t;
     const c = centsTo(m, m0); x.cents = c;
-    if (Math.abs(c) <= tol) { x.held += dt; x.hist.push(c); } else x.held = Math.max(0, x.held - dt * 3);
+    // el vibrato oscila alrededor de la nota: cuenta su centro, como lo percibe el oído (media de 0,35 s, unos dos ciclos)
+    x.hist.push([t, c]); while (x.hist[0][0] < t - 0.35) x.hist.shift();
+    x.mid = x.hist.reduce((a, h) => a + h[1], 0) / x.hist.length;
+    if (Math.abs(x.mid) <= tol) x.held += dt; else x.held = Math.max(0, x.held - dt * 3);
     if (x.held >= seconds && best < seconds) { setBest(x.held); onDone(); }
   });
-  useFrame(() => { const x = st.current, w = x.cents === null ? { t: 'Te escucho…', c: 'dim' } : word(x.cents, tol, ins); if (w.t !== view.say || Math.abs(x.held - view.held) > 0.05) setView({ held: x.held, say: w.t, c: w.c }); }, on);
+  useFrame(() => { const x = st.current, w = x.cents === null ? { t: 'Te escucho…', c: 'dim' } : word(x.mid, tol, ins); if (w.t !== view.say || Math.abs(x.held - view.held) > 0.05) setView({ held: x.held, say: w.t, c: w.c }); }, on);
   return <div class="card stack">
     <div class="row" style="justify-content:space-between"><b style="font:560 2.6rem/1 var(--display)">{nameOf(note, { system: s.names })}</b><span class="dim">{f && f.string >= 0 ? `${f.finger ? `dedo ${f.finger}, ` : 'al aire, '}cuerda ${nameOf(spell(ins.strings[f.string]), { system: s.names })}` : ''}</span></div>
     <Gauge read={() => (on ? st.current.cents : null)} />

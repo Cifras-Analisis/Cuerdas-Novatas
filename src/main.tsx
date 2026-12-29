@@ -72,3 +72,5 @@ function App() {
   </div>;
 }
 render(<App />, document.getElementById('app')!);
+// El dibujante de partituras tarda unos segundos en cargar: se adelanta para que ya esté listo al usarlo.
+setTimeout(() => { void import('./core/engrave').then((m) => m.verovio()).catch(() => { /* se reintenta al abrir una partitura */ }); }, 1200);

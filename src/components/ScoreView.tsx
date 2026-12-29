@@ -27,7 +27,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   const [width, setWidth] = useState(0);
   const [drawn, setDrawn] = useState(0);
   const [error, setError] = useState('');
-  const lastSys = useRef(-1);
+  const lastSys = useRef(-1), tagged = names || fingers.size > 0;
   const place = useRef<Map<string, { x: number; y: number; bottom: number; sys: number }>>(new Map());
   const [bands, setBands] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
 
@@ -41,9 +41,9 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   useEffect(() => {
     if (!width) return;
     let live = true;
-    engrave(xmlOf(score), { width, scale }).then((svg) => { if (live) { page.current!.innerHTML = svg; setError(''); setDrawn((d) => d + 1); } }).catch((e: Error) => live && setError(e.message));
+    engrave(xmlOf(score), { width, scale, below: tagged ? 40 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 0 }).then((svg) => { if (live) { page.current!.innerHTML = svg; setError(''); setDrawn((d) => d + 1); } }).catch((e: Error) => live && setError(e.message));
     return () => { live = false; };
-  }, [score, width, scale]);
+  }, [score, width, scale, tagged]);
 
   // Mapa de posiciones: dónde está cada nota en la hoja ya dibujada
   useLayoutEffect(() => {
@@ -73,22 +73,22 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   }, [drawn, line]);
 
   // Nombres y dedos bajo cada sistema
-  const [tags, setTags] = useState<{ x: number; y: number; label: string; finger?: number }[]>([]);
+  const [tags, setTags] = useState<{ x: number; y: number; label: string; finger?: number; num?: string }[]>([]);
   const bottoms = useRef<number[]>([]);
   const s = settings.value;
   function drawTags(b?: number[]) {
     if (b) bottoms.current = b;
-    if (!names) { setTags([]); return; }
     const top = new Map<string, NoteEv>();
     for (const n of score.notes) if (!n.grace) { const k = `${n.on.toFixed(3)}/${n.part}/${n.staff}`; const e = top.get(k); if (!e || n.midi > e.midi) top.set(k, n); }
     setTags([...top.values()].flatMap((n) => {
       const a = place.current.get(n.id);
       if (!a) return [];
-      const f = fingers.get(n.id);
-      return [{ x: a.x, y: (bottoms.current[a.sys] ?? a.y) + 5 + (n.staff - 1) * 32, label: nameOf(n.written, { system: s.names, acc: s.acc, fifths: score.measures[n.measure]?.fifths ?? 0, octave: s.octaves }), finger: f?.finger }];
+      const f = ins.family === 'voz' ? undefined : fingers.get(n.id);
+      if (!names && !f) return [];
+      return [{ x: a.x, y: (bottoms.current[a.sys] ?? a.y) + 5 + (n.staff - 1) * 32, label: !names ? '' : nameOf(n.written, { system: s.names, acc: s.acc, fifths: score.measures[n.measure]?.fifths ?? 0, octave: s.octaves }), finger: f?.finger, num: f && String(ins.family === 'teclado' || s.dot === 'dedo' ? f.finger : f.fret) }];
     }));
   }
-  useEffect(() => { if (drawn) drawTags(); }, [names, fingers, s.names, s.acc, s.octaves]);
+  useEffect(() => { if (drawn) drawTags(); }, [names, fingers, s.names, s.acc, s.octaves, s.dot]);
 
   useEffect(() => {
     page.current?.querySelectorAll('.sel').forEach((e) => e.classList.remove('sel'));
@@ -148,12 +148,12 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
     const n = g && score.notes.find((x) => x.ids.includes(g.id));
     if (g && n) onNote?.(n, g);
   };
-  const extra = names ? 36 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 8;
+  const extra = tagged ? 36 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 8;
   return <div class="score" ref={box} onClick={click} style={`padding-bottom:${extra}px`}>
     {bands.map((b) => <div class="loopband" style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`} />)}
     <div class="cursor" ref={cur} />
     <div ref={page} />
-    {tags.map((t) => <span class="tag" style={`left:${t.x}px;top:${t.y}px`}>{t.finger !== undefined && ins.family !== 'voz' && <i class={`dot f${t.finger}`} style="font-style:normal">{t.finger}</i>}{t.label}</span>)}
+    {tags.map((t) => <span class="tag" style={`left:${t.x}px;top:${t.y}px`}>{t.finger !== undefined && <i class={`dot f${t.finger}`} style="font-style:normal">{t.num}</i>}{t.label}</span>)}
     <div ref={marks} />
     {!drawn && !error && <p class="dim" style="padding:28px">Dibujando la partitura…</p>}
     {error && <p class="err" style="padding:28px">{error}</p>}

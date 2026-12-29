@@ -58,7 +58,10 @@ export class Coach {
     return best;
   }
 
+  private lastUpdate = 0;
   private hear(f: Frame) {
+    // la calificación sigue al micrófono y no a la pantalla, que puede ir lenta o estar tapada
+    if (now() - this.lastUpdate > 0.035) { this.lastUpdate = now(); this.update(); }
     this.level = this.level * 0.7 + f.rms * 0.3;
     const m = this.judge.accept(f);
     const t = f.t - this.lat;
@@ -73,28 +76,30 @@ export class Coach {
     if (playing && q >= 0) { this.trace.push({ q, m: shown }); if (this.trace.length > 6000) this.trace.splice(0, 2000); }
   }
 
-  /** Revisa qué notas ya terminaron. Se llama en cada cuadro. */
-  update() {
+  /** Revisa qué notas ya terminaron. */
+  private update() {
     if (this.wait || this.player.state !== 'sonando') return;
     const t = now();
+    const seen = new Set<number>();
     if (this.poly) for (const p of this.pending) {
+      if (seen.has(p.on)) continue;
+      seen.add(p.on);
       const at = this.player.timeOf(p.on) + this.lat;
       const d = t - at;
       if (d < 0.1) break;
-      if (d > 0.1 && d < 0.42) {
+      if (d < Math.max(0.42, Math.min(0.7, p.dur * this.player.secondsPerQuarter))) {
         const g = this.groups.get(p.on)!;
         const pr = chordPresence(g.map((x) => x.midi), this.judge.a4);
         g.forEach((x, i) => this.presence.set(x.key, Math.max(this.presence.get(x.key) ?? 0, pr[i])));
       }
     }
-    while (this.pending.length) {
-      const p = this.pending[0];
-      // en acordes cada nota se cierra a la vez
+    // una nota larga no retrasa a las cortas que terminan antes
+    const open: Play[] = [];
+    for (const p of this.pending) {
       const from = this.player.timeOf(p.on) + this.lat, to = this.player.timeOf(p.on + p.dur) + this.lat;
-      if (t < to + 0.09) break;
-      this.pending.shift();
-      this.grade(p, from, to);
+      if (t < to + 0.09) open.push(p); else this.grade(p, from, to);
     }
+    this.pending = open;
   }
   /** Al terminar la canción cierra las notas que falten. */
   flush() {
@@ -103,7 +108,7 @@ export class Coach {
   }
   private grade(p: Play, from: number, to: number) {
     let r = this.judge.grade({ id: p.key, midi: p.midi, from, to });
-    if (this.poly && (r.verdict === 'falta' || r.verdict === 'otra') && (this.presence.get(p.key) ?? 0) >= 0.6) r = { ...r, verdict: 'bien', cents: 0, inTune: 100 };
+    if (this.poly && (r.verdict === 'falta' || r.verdict === 'otra') && (this.presence.get(p.key) ?? 0) >= 0.5) r = { ...r, verdict: 'bien', cents: 0, inTune: 100 };
     this.results.set(p.key, r); this.all.push(r);
     this.onResult(p, r);
   }
@@ -116,7 +121,7 @@ export class Coach {
     if (m !== null) this.live = { midi: m, cents: centsTo(m, top.midi), target: top };
     else if (this.live && !this.judge.now(t, 0.2)) { this.live = null; w.rearm = false; }
     let ok = false;
-    if (g.length > 1) ok = chordPresence(g.map((x) => x.midi), this.judge.a4).filter((x) => x >= 0.6).length >= Math.ceil(g.length * 0.7);
+    if (g.length > 1) ok = chordPresence(g.map((x) => x.midi), this.judge.a4).filter((x) => x >= 0.5).length >= Math.ceil(g.length * 0.7);
     else if (m !== null) ok = Math.abs(centsTo(m, top.midi)) <= Math.max(30, this.judge.tolerance);
     if (w.rearm) { if (!ok) w.rearm = false; else if (!this.attack()) return; }
     w.good = ok ? w.good + 1 : Math.max(0, w.good - 2);

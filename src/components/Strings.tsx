@@ -36,12 +36,12 @@ export function Strings({ ins }: { ins: Instrument }) {
     setMoving(true);
   }
   const find = (e: PointerEvent) => { const b = (e.currentTarget as Element).getBoundingClientRect(); const i = Math.round((H - gap / 2 - 7 - ((e.clientY - b.top) / b.height) * H) / gap); return [Math.max(0, Math.min(notes.length - 1, i)), (e.clientX - b.left) / b.width]; };
-  return <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={`height:${H}px`} role="group" aria-label={`Cuerdas al aire de ${ins.name}`}
+  return <div class="plucks"><svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={`height:${H}px`} role="group" aria-label={`Cuerdas al aire de ${ins.name}`}
     onPointerDown={(e) => { const [i, x] = find(e); last.current = i; pluck(i, x); }} onPointerEnter={() => void loadSound(ins.sound)}
     onPointerMove={(e) => { if (!e.buttons) return; const [i, x] = find(e); if (i !== last.current) { last.current = i; pluck(i, x); } }}>
     {notes.map((m, i) => <g class="sline" role="button" tabIndex={0} aria-label={`Oír ${nameOf(spell(m), { system: s.names })}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pluck(i); } }}>
       <rect x="0" y={y(i) - gap / 2} width={W} height={gap} fill="transparent" />
       <path ref={(p) => { paths.current[i] = p; }} d={`M0 ${y(i)}H${W}`} fill="none" stroke={i < notes.length / 2 ? 'var(--resin)' : 'var(--dim)'} vector-effect="non-scaling-stroke" stroke-width={1.3 + ((hi - m) / Math.max(12, hi - lo)) * 2.6} />
     </g>)}
-  </svg>;
+  </svg>{notes.map((m, i) => <span aria-hidden="true" style={`top:${y(i)}px`}>{nameOf(spell(m), { system: s.names })}</span>)}</div>;
 }

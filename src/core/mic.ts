@@ -1,7 +1,7 @@
 // Micrófono compartido por toda la app. El audio se analiza en memoria y nunca sale del equipo.
-import workletUrl from './pitch-worklet.ts?worker&url';
 import { audio } from './audio';
 import type { Frame } from './pitch';
+import { presence, spectrum, WINDOW } from './poly';
 import { settings } from './store';
 
 type Listener = (f: Frame) => void;
@@ -25,10 +25,10 @@ async function open(): Promise<Mic> {
       : n === 'NotFoundError' ? 'No encontré ningún micrófono conectado.' : 'No pude abrir el micrófono. Cierra otras apps que lo estén usando.');
   }
   const c = audio();
-  await c.audioWorklet.addModule(workletUrl);
+  await c.audioWorklet.addModule(new URL('detector.js', document.baseURI));
   const src = new MediaStreamAudioSourceNode(c, { mediaStream: stream });
   const node = new AudioWorkletNode(c, 'detector', { numberOfInputs: 1, numberOfOutputs: 1 });
-  const spectrum = new AnalyserNode(c, { fftSize: 16384, smoothingTimeConstant: 0 });
+  const spectrum = new AnalyserNode(c, { fftSize: WINDOW });
   src.connect(node); src.connect(spectrum);
   // salida muda: mantiene vivo el nodo en todos los navegadores
   node.connect(new GainNode(c, { gain: 0 })).connect(c.destination);
@@ -57,25 +57,12 @@ export function closeMic() {
 }
 export const micStream = () => mic?.stream ?? null;
 
-/** Comprueba en el espectro si suenan las notas de un acorde. Devuelve 0..1 por nota. */
+let last: { t: number; db: Float32Array } = { t: -1, db: new Float32Array(0) };
+const buf: Float32Array<ArrayBuffer> = new Float32Array(WINDOW);
+/** Comprueba en el espectro si suenan estas notas a la vez. Devuelve 0..1 por nota; desde 0.5 cuenta como tocada. */
 export function chordPresence(midis: number[], a4: number): number[] {
   if (!mic) return midis.map(() => 0);
-  const an = mic.spectrum, n = an.frequencyBinCount, db = new Float32Array(n);
-  an.getFloatFrequencyData(db);
-  const hz = an.context.sampleRate / an.fftSize;
-  const peak = (f: number, cents: number) => {
-    const a = Math.max(1, Math.floor((f * 2 ** (-cents / 1200)) / hz)), b = Math.min(n - 1, Math.ceil((f * 2 ** (cents / 1200)) / hz));
-    let m = -200; for (let i = a; i <= b; i++) m = Math.max(m, db[i]); return m;
-  };
-  const floor = [...db.subarray(0, Math.floor(4000 / hz))].sort((x, y) => x - y)[Math.floor(2000 / hz)] ?? -120;
-  return midis.map((m) => {
-    const f = a4 * 2 ** ((m - 69) / 12);
-    let got = 0;
-    for (const k of [1, 2, 3]) {
-      // el semitono vecino sirve de referencia: si suena igual de fuerte, no es esta nota
-      const on = peak(f * k, 30), side = Math.max(peak(f * k * 2 ** (1.5 / 12), 25), peak(f * k * 2 ** (-1.5 / 12), 25));
-      if (on > -75 && on - floor > 18 && on - side > 6) got += k === 1 ? 0.6 : 0.3;
-    }
-    return Math.min(1, got);
-  });
+  const t = mic.spectrum.context.currentTime;
+  if (t !== last.t) { mic.spectrum.getFloatTimeDomainData(buf); last = { t, db: spectrum(buf) }; }
+  return presence(last.db, mic.spectrum.context.sampleRate, midis, a4);
 }

@@ -4,6 +4,8 @@ Aprende violín, guitarra y piano con tu propio instrumento. La app te escucha p
 
 Funciona sin internet en Android, Windows y Linux, en español y en inglés. Es gratis, no tiene anuncios ni cuentas, y ni tu audio ni tus fotos salen del equipo ([privacidad](PRIVACIDAD.md)).
 
+**Página de la app:** https://cifras-analisis.github.io/Cuerdas-Novatas/ ([in English](https://cifras-analisis.github.io/Cuerdas-Novatas/en/))
+
 *Cuerdas Novatas teaches violin, guitar and piano with live pitch feedback. It works offline and is free. The app opens in Spanish: tap EN on the first screen, or in Ajustes, to switch it to English.*
 
 ![Práctica con afinación en tiempo real](docs/practica.jpg)
@@ -107,6 +109,7 @@ npm test           # pruebas
 | --- | --- |
 | `npm run build` | App web en `dist/` |
 | `npm run desktop` | Abre la versión de escritorio |
+| `npm run pagina` | Página web en `docs/`. Se corre al cambiar de versión |
 | `npm run dist:win` | Instalador de Windows |
 | `npm run dist:linux` | `.deb` y `.tar.gz` |
 | `npm run apk` | APK firmado. Necesita JDK 17 o superior y el SDK de Android; no usa Gradle |

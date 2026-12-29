@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
     private static final String CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
-    private static final int PICK = 1, SAVE = 2, MIC = 3;
+    private static final int PICK = 1, SAVE = 2, MIC = 3, NOTICE = 4;
     private static final int MIN_WEBVIEW = 111;
     private static final Map<String, String> TYPES = new HashMap<>();
     static {
@@ -79,10 +79,11 @@ public class MainActivity extends Activity {
         try { version = Integer.parseInt(engine.versionName.split("\\.")[0]); } catch (RuntimeException e) { /* versión desconocida: se intenta igual */ }
         if (version > 0 && version < MIN_WEBVIEW) {
             String pack = engine.packageName;
-            new AlertDialog.Builder(this).setTitle("Actualiza el navegador del sistema")
-                .setMessage("Cuerdas Novatas necesita una versión más nueva de Android System WebView (tienes la " + version + " y hace falta la " + MIN_WEBVIEW + ").")
-                .setPositiveButton("Actualizar", (d, w) -> { update(pack); finish(); })
-                .setNegativeButton("Intentar así", (d, w) -> start(null)).setCancelable(false).show();
+            new AlertDialog.Builder(this).setTitle(say("Actualiza el navegador del sistema", "Update the system web view"))
+                .setMessage(say("Cuerdas Novatas necesita una versión más nueva de Android System WebView (tienes la " + version + " y hace falta la " + MIN_WEBVIEW + ").",
+                    "Cuerdas Novatas needs a newer version of Android System WebView (you have " + version + " and it needs " + MIN_WEBVIEW + ")."))
+                .setPositiveButton(say("Actualizar", "Update"), (d, w) -> { update(pack); finish(); })
+                .setNegativeButton(say("Intentar así", "Try anyway"), (d, w) -> start(null)).setCancelable(false).show();
         } else start(state);
     }
 
@@ -129,7 +130,7 @@ public class MainActivity extends Activity {
 
     private void browse(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, "No hay un navegador instalado.", Toast.LENGTH_LONG).show(); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, say("No hay un navegador instalado.", "There is no browser installed."), Toast.LENGTH_LONG).show(); }
     }
 
     private class Client extends WebViewClient {
@@ -163,7 +164,7 @@ public class MainActivity extends Activity {
             v.destroy();
             picking = null; asking = null;
             start(null);
-            Toast.makeText(MainActivity.this, "Faltó memoria y la app se reinició.", Toast.LENGTH_LONG).show();
+            Toast.makeText(MainActivity.this, say("Faltó memoria y la app se reinició.", "The phone ran out of memory and the app restarted."), Toast.LENGTH_LONG).show();
             return true;
         }
     }
@@ -200,13 +201,14 @@ public class MainActivity extends Activity {
             } catch (ActivityNotFoundException e) {
                 picking = null;
                 done.onReceiveValue(null);
-                Toast.makeText(MainActivity.this, "No encontré una app para eso.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, say("No encontré una app para eso.", "I couldn’t find an app for that."), Toast.LENGTH_LONG).show();
             }
             return true;
         }
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == NOTICE) { noticed(); return; }
         if (code != MIC || asking == null) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) asking.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else asking.deny();
         asking = null;
@@ -229,12 +231,17 @@ public class MainActivity extends Activity {
             if (result == RESULT_OK && data != null && data.getData() != null) {
                 try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
                     o.write(saving);
-                    Toast.makeText(this, "Guardado", Toast.LENGTH_SHORT).show();
-                } catch (IOException | RuntimeException e) { Toast.makeText(this, "No pude guardar el archivo.", Toast.LENGTH_LONG).show(); }
+                    Toast.makeText(this, say("Guardado", "Saved"), Toast.LENGTH_SHORT).show();
+                } catch (IOException | RuntimeException e) { Toast.makeText(this, say("No pude guardar el archivo.", "I couldn’t save the file."), Toast.LENGTH_LONG).show(); }
             }
             saving = null;
         }
     }
+
+    /** Textos propios de Android en el idioma elegido en la app. Español mientras no se elija otro. */
+    private String say(String es, String en) { return "en".equals(getPreferences(MODE_PRIVATE).getString("idioma", "es")) ? en : es; }
+    /** Le cuenta a la página si el teléfono dejará ver los recordatorios. */
+    private void noticed() { if (web != null) web.evaluateJavascript("dispatchEvent(new CustomEvent('avisos', {detail: " + Reminders.allowed(this) + "}))", null); }
 
     /** Lo que la app web no puede hacer sola. Solo la usa nuestra página: ninguna otra se carga aquí. */
     private class Bridge {
@@ -244,7 +251,7 @@ public class MainActivity extends Activity {
                 saving = bytes;
                 String type = MimeTypeMap.getSingleton().hasMimeType(mime) ? mime : "application/octet-stream";
                 try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), SAVE); }
-                catch (ActivityNotFoundException e) { saving = null; Toast.makeText(MainActivity.this, "No encontré dónde guardar.", Toast.LENGTH_LONG).show(); }
+                catch (ActivityNotFoundException e) { saving = null; Toast.makeText(MainActivity.this, say("No encontré dónde guardar.", "I couldn’t find where to save it."), Toast.LENGTH_LONG).show(); }
             });
         }
         @JavascriptInterface public void keepAwake(boolean on) {
@@ -253,6 +260,19 @@ public class MainActivity extends Activity {
         /** Entrega una sola vez el texto que otra app compartió. */
         @JavascriptInterface public String shared() { synchronized (MainActivity.this) { String t = shared; shared = null; return t == null ? "" : t; } }
         @JavascriptInterface public void open(String url) { if (url.startsWith("https://")) runOnUiThread(() -> browse(url)); }
+        @JavascriptInterface public void lang(String l) { getPreferences(MODE_PRIVATE).edit().putString("idioma", "en".equals(l) ? "en" : "es").apply(); }
+        @JavascriptInterface public void remind(String json) { if (json.length() < 60000) Reminders.save(MainActivity.this, json); }
+        @JavascriptInterface public void tryNotice(String title, String text) { Reminders.show(MainActivity.this, "prueba", title, text); }
+        /** Desde Android 13 hay que pedir permiso para avisar. Si ya se negó, el sistema no vuelve a preguntar. */
+        @JavascriptInterface public void askNotices() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTICE);
+                else noticed();
+            });
+        }
+        @JavascriptInterface public void noticeSettings() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (ActivityNotFoundException e) { /* sin esa pantalla */ } });
+        }
         /** Pone las barras del sistema del color de la app. */
         @JavascriptInterface public void theme(boolean dark, String color) {
             runOnUiThread(() -> {

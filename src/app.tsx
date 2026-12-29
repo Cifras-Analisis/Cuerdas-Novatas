@@ -17,7 +17,9 @@ import { Lessons } from './views/Lessons';
 import { Lesson } from './views/Lesson';
 import { Library } from './views/Library';
 import { Placement } from './views/Placement';
-import { onShared } from './core/platform';
+import { onShared, sendReminders } from './core/platform';
+import { reminderList } from './core/remind';
+import { Plan } from './views/Plan';
 import { tabSource } from './views/exercise';
 import { Practice } from './views/Practice';
 import { Scan } from './views/Scan';
@@ -26,7 +28,7 @@ import { TabImport, TabReader } from './views/Tabs';
 import { Tool, Tools } from './views/Tools';
 import { Tuner } from './views/Tuner';
 import { Users } from './views/Users';
-import { tr } from './i18n';
+import { lang, tr } from './i18n';
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const paint = () => {
@@ -38,6 +40,11 @@ const paint = () => {
 effect(paint);
 effect(() => { if (micTrouble.value) { toast(micTrouble.value); micTrouble.value = ''; } });
 dark.addEventListener('change', paint);
+
+// el sistema recibe los recordatorios cada vez que cambian; al cumplir la meta del día deja de avisar
+let told = '';
+effect(() => { const l = reminderList(); if (l !== told) sendReminders(told = l); });
+window.Android?.lang?.(lang);
 
 const NAV: [string, string, string][] = [['', tr('Inicio'), 'inicio'], ['lecciones', tr('Lecciones'), 'lecciones'], ['tocar', tr('Tocar'), 'tocar'], ['oido', tr('Oído'), 'oido'], ['herramientas', tr('Herramientas'), 'herramientas']];
 const parse = (): [string, string] => { const h = clean(location.hash), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
@@ -59,6 +66,7 @@ function Route({ page, arg }: { page: string; arg: string }) {
     case 'afinador': return <Tuner />;
     case 'diario': return <Diary />;
     case 'usuarios': return <Users />;
+    case 'plan': return <Plan />;
     case 'prueba': return <Placement />;
     case 'ajustes': return <SettingsView />;
     default: return <Home />;

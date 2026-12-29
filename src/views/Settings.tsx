@@ -5,6 +5,9 @@ import { measureLatency } from '../core/latency';
 import { openLink, pickFile, saveFile } from '../core/platform';
 import { backup, restore, set, settings, today, userName } from '../core/store';
 import { tr } from '../i18n';
+import { Languages } from '../components/Flags';
+import { cleanTime } from '../core/remind';
+import { planText } from './Plan';
 
 export const VERSION = '1.2.0';
 const REPO = 'Cifras-Analisis/Cuerdas-Novatas';
@@ -28,7 +31,7 @@ const CREDITS: [string, string, string][] = [
 export function SettingsView() {
   const s = settings.value;
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [busy, setBusy] = useState(false);
-  const [ver, setVer] = useState('');
+  const [ver, setVer] = useState(''), [newer, setNewer] = useState(false);
   const devices = () => navigator.mediaDevices?.enumerateDevices().then((d) => setMics(d.filter((x) => x.kind === 'audioinput' && x.label))).catch(() => {});
   useEffect(() => { void devices(); navigator.mediaDevices?.addEventListener('devicechange', devices); return () => navigator.mediaDevices?.removeEventListener('devicechange', devices); }, []);
   async function calibrate() { setBusy(true); try { const ms = await measureLatency(); set({ latency: ms }); toast(tr`Listo: ${ms} milisegundos de retardo.`); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } }
@@ -47,6 +50,7 @@ export function SettingsView() {
       const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
       if (!r.ok) throw new Error();
       const tag = String((await r.json() as { tag_name: string }).tag_name).replace(/^v/, '');
+      setNewer(tag !== VERSION);
       setVer(tag === VERSION ? tr('Tienes la última versión.') : tr`Hay una versión nueva: ${tag}.`);
     } catch { setVer(tr('No pude consultar. Revisa tu conexión.')); }
   }
@@ -54,6 +58,7 @@ export function SettingsView() {
   return <div class="view" style="max-width:860px">
     <Head title={tr('Ajustes')} />
     <div class="stack">
+      {section(tr('Idioma'), <Languages />)}
       {section(tr('Notas'), <>
         <Field label={tr('Nombre de las notas')}><Seg label={tr('Nombre de las notas')} value={s.names} options={[['letras', 'C D E'], ['solfeo', tr('Do Re Mi')]]} onChange={(names) => set({ names })} /></Field>
         <Field label={tr('Sostenidos y bemoles junto al nombre')} hint={tr('«Solo fuera de la tonalidad» oculta los que ya marca la armadura.')}><Seg label={tr('Alteraciones')} value={s.acc} options={[['siempre', tr('Siempre')], ['fuera', tr('Solo fuera de la tonalidad')], ['nunca', tr('No marcar')]]} onChange={(acc) => set({ acc })} /></Field>
@@ -77,7 +82,7 @@ export function SettingsView() {
         <div class="stack"><div class="row"><div class="grow"><b class="sm">{tr`Retardo del sonido: ${s.latency} ms`}</b><p class="sm dim">{tr('Alinea lo que tocas con la partitura. Mídelo sin audífonos, con volumen medio y en silencio. Suenan seis pitidos.')}</p></div><button class="btn" disabled={busy} onClick={calibrate}>{busy ? tr('Midiendo…') : tr('Medir')}</button></div><input type="range" min="0" max="400" step="5" aria-label={tr('Retardo en milisegundos')} value={s.latency} onInput={(e) => set({ latency: Number(e.currentTarget.value) })} /></div>
       </>)}
       {section(tr('Práctica'), <>
-        <Field label={tr`Meta diaria: ${s.goal} minutos`}><input type="range" min="5" max="90" step="5" value={s.goal} onInput={(e) => set({ goal: Number(e.currentTarget.value) })} /></Field>
+        <p>{planText(s.goal)}. {s.remind ? tr`Te aviso a las ${cleanTime(s.remindAt)}.` : tr('Sin recordatorios.')}</p><div><a class="btn" href="#/plan"><Icon n="diario" />{tr('Cambiar mi plan')}</a></div>
         <Field label={tr('Sonido del metrónomo')}><Seg label={tr('Metrónomo')} value={s.click} options={[['madera', tr('Madera')], ['clic', tr('Clic')], ['campana', tr('Campana')]]} onChange={(click) => set({ click })} /></Field>
       </>)}
       {section(tr('Tus datos'), <><p class="dim">{tr('Estás como ')}<b>{userName()}</b>{tr('. Todo queda en este equipo: guarda una copia para llevar tus avances y partituras a otro.')}</p><div class="row"><a class="btn" href="#/usuarios"><Icon n="usuario" />{tr('Usuarios')}</a><button class="btn" onClick={save}><Icon n="bajar" />{tr('Guardar una copia')}</button><button class="btn" onClick={load}><Icon n="abrir" />{tr('Recuperar una copia')}</button></div></>)}
@@ -85,7 +90,7 @@ export function SettingsView() {
       {section(tr('Acerca de'), <>
         <p>{tr`Cuerdas Novatas ${VERSION}. Software libre con licencia AGPL-3.0.`}</p>
         <p class="dim">{tr('Sin cuentas, anuncios ni rastreadores. El micrófono y las fotos se procesan en este equipo. Solo se conecta cuando buscas partituras en la pestaña Internet, traes un enlace o buscas actualizaciones. Las tablaturas que pegas se quedan aquí.')}</p>
-        <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />{tr('Código fuente')}</button>{import.meta.env.VITE_TIENDA !== 'fdroid' && <button class="btn" onClick={check}>{tr('Buscar actualizaciones')}</button>}{ver.startsWith('Hay') && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>{tr('Descargar')}</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}
+        <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />{tr('Código fuente')}</button>{import.meta.env.VITE_TIENDA !== 'fdroid' && <button class="btn" onClick={check}>{tr('Buscar actualizaciones')}</button>}{newer && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>{tr('Descargar')}</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}
         <h3>{tr('Hecho con')}</h3><div class="stack">{CREDITS.map(([n, t, u]) => <div><button class="btn small ghost" style="padding:0;min-height:0;color:var(--primary)" onClick={() => openLink(u)}>{n}</button><p class="sm dim">{t}</p></div>)}</div>
       </>)}
     </div>

@@ -1,9 +1,10 @@
 // Ventana de escritorio (Windows y Linux). La app se sirve desde un origen propio y seguro, sin servidor ni puertos.
-const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, protocol, session, shell } = require('electron');
 const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
 const path = require('node:path');
 const { Readable } = require('node:stream');
+const reminders = require('./avisos.cjs');
 
 const ROOT = path.join(__dirname, '..', 'dist');
 const ORIGIN = 'app://cuerdas';
@@ -29,10 +30,11 @@ async function serve(request) {
 
 let win = null;
 function open() {
+  if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); return; }
   win = new BrowserWindow({
     width: 1240, height: 840, minWidth: 380, minHeight: 560, show: false, autoHideMenuBar: true, title: 'Cuerdas Novatas',
     icon: path.join(__dirname, 'icono.png'), backgroundColor: '#080706',
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
   });
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
@@ -44,7 +46,9 @@ function open() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.setAppUserModelId('org.cuerdasnovatas.app'); // sin esto Windows no muestra los avisos
+  // al encender el equipo se abre con --recordatorio: eso no trae la ventana
+  app.on('second-instance', (_e, argv) => { if (!argv.includes(reminders.FLAG)) open(); });
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     protocol.handle('app', serve);
@@ -53,8 +57,14 @@ else {
     const mine = (o) => o === ORIGIN || String(o ?? '').startsWith(`${ORIGIN}/`);
     session.defaultSession.setPermissionRequestHandler((wc, permission, done, d) => done(allowed.has(permission) && mine(d.requestingUrl ?? wc?.getURL())));
     session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => allowed.has(permission) && mine(origin || wc?.getURL()));
-    open();
-    app.on('activate', () => { if (!win) open(); });
+    // recordatorios: solo atiende a la página de la app
+    const ours = (e) => String(e.senderFrame?.url ?? '').startsWith(`${ORIGIN}/`);
+    ipcMain.on('recordar', (e, json) => { if (ours(e)) reminders.take(json); });
+    ipcMain.on('probar', (e, title, text) => { if (ours(e)) reminders.test(title, text); });
+    ipcMain.handle('fondo', (e, on) => (ours(e) ? reminders.background(on) : false));
+    reminders.start(open);
+    if (!process.argv.includes(reminders.FLAG)) open(); else if (!reminders.stays()) app.quit();
+    app.on('activate', open);
   });
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => { if (!reminders.stays()) app.quit(); });
 }

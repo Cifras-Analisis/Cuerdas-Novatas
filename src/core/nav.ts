@@ -5,8 +5,8 @@ import { tr } from '../i18n';
 
 const ROOTS = ['', 'lecciones', 'tocar', 'oido', 'herramientas', 'ajustes'];
 /** Sección de una pantalla cuando se abre sin venir de otra, o desde Inicio. */
-const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', tutorial: 'tocar', tablatura: 'tocar', leer: 'tocar', buscar: 'tocar', diario: '', usuarios: '', afinador: 'herramientas' };
-const NAMES: Record<string, string> = { '': tr('Inicio'), lecciones: tr('Lecciones'), leccion: tr('la lección'), prueba: tr('el test de nivel'), practicar: tr('la partitura'), acordes: tr('los acordes'), editar: tr('la corrección'), foto: tr('las hojas'), tablatura: tr('las tablaturas'), leer: tr('el texto'), buscar: tr('la búsqueda'), tutorial: tr('el tutorial'), tocar: tr('Tocar'), oido: tr('Oído'), herramientas: tr('Herramientas'), ajustes: tr('Ajustes'), diario: tr('el diario'), usuarios: tr('Usuarios'), afinador: tr('el afinador') };
+const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', tutorial: 'tocar', tablatura: 'tocar', leer: 'tocar', buscar: 'tocar', diario: '', usuarios: '', plan: '', afinador: 'herramientas' };
+const NAMES: Record<string, string> = { '': tr('Inicio'), lecciones: tr('Lecciones'), leccion: tr('la lección'), prueba: tr('el test de nivel'), practicar: tr('la partitura'), acordes: tr('los acordes'), editar: tr('la corrección'), foto: tr('las hojas'), tablatura: tr('las tablaturas'), leer: tr('el texto'), buscar: tr('la búsqueda'), tutorial: tr('el tutorial'), tocar: tr('Tocar'), oido: tr('Oído'), herramientas: tr('Herramientas'), ajustes: tr('Ajustes'), diario: tr('el diario'), usuarios: tr('Usuarios'), plan: tr('tu plan'), afinador: tr('el afinador') };
 
 export const clean = (hash: string) => hash.replace(/^#?\/?/, '');
 export const pageOf = (h: string) => { const i = h.indexOf('/'); return i < 0 ? h : h.slice(0, i); };

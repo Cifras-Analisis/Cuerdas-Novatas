@@ -26,7 +26,7 @@ import { placesIn, tuned, tuningIn, type Sheet } from '../core/tabview';
 import { addTake, addTime, cutsBySong, progress, getPiece, savePiece, set, settings, type Piece } from '../core/store';
 import { SCORES, SONGS } from '../content/songs';
 import { exercise, fitting } from './exercise';
-import { low, tr } from '../i18n';
+import { low, pct, tr } from '../i18n';
 
 const PART_NAME: Record<string, RegExp> = { violin: /viol[ií]n(?!c)/i, viola: /\bviola\b/i, violonchelo: /cello|violonc/i, contrabajo: /contrab|double ?bass|kontrab/i, guitarra: /guit/i, bajo: /\bbass\b|\bbajo\b/i, ukelele: /ukel|ukul/i, mandolina: /mandol/i, piano: /piano/i, voz: /voice|voz|voc|canto|soprano|tenor/i };
 const SHEETS: [Sheet, string][] = [['partitura', tr('Partitura')], ['tablatura', tr('Tablatura')], ['ambas', tr('Las dos')]];
@@ -300,7 +300,7 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
       </div>
       <div class="keys2">
         <button class={`btn ${mic ? 'on' : ''} ${aim('mic')}`} aria-pressed={mic} onClick={() => change(() => setMic(!mic))}><Icon n="mic" /><span>{tr('Escucharme')}</span></button>
-        <label class={`speed ${aim('speed')}`} title={tr('Velocidad')}><input type="range" min="30" max="130" step="5" value={speed * 100} aria-label={tr('Velocidad')} onInput={(e) => { const v = Number(e.currentTarget.value) / 100; change(() => setSpeed(v), 400); }} /><output>{Math.round(speed * 100)} %</output></label>
+        <label class={`speed ${aim('speed')}`} title={tr('Velocidad')}><input type="range" min="30" max="130" step="5" value={speed * 100} aria-label={tr('Velocidad')} onInput={(e) => { const v = Number(e.currentTarget.value) / 100; change(() => setSpeed(v), 400); }} /><output>{pct(Math.round(speed * 100))}</output></label>
       </div>
     </footer>
 
@@ -359,7 +359,7 @@ function Report({ exit, family, results, plays, bars, onClose, onAgain, onHard }
   const late = results.map((x) => x.late).filter((x): x is number => x !== undefined && Math.abs(x) < 0.5);
   const avg = late.length ? late.reduce((p, x) => p + x, 0) / late.length : 0;
   return <Modal title={r.score >= 90 ? tr('Muy afinado') : r.score >= 65 ? tr('Buen avance') : tr('Vamos por partes')} onClose={onClose}>
-    <div class="row" style="align-items:baseline"><span class="bpm" style="font-size:4rem">{r.score} %</span><span class="dim">{r.bien}{tr` de ${r.total} notas afinadas`}</span></div>
+    <div class="row" style="align-items:baseline"><span class="bpm" style="font-size:4rem">{pct(r.score)}</span><span class="dim">{r.bien}{tr` de ${r.total} notas afinadas`}</span></div>
     <div class="row sm" style="gap:18px"><span class="high">{tr`↑ ${r.alto} altas`}</span><span class="low">{tr`↓ ${r.bajo} bajas`}</span><span class="miss">{tr`✕ ${r.otra} con otra nota`}</span><span class="miss">{r.falta}{tr(' sin sonar')}</span></div>
     {Math.abs(r.tendency) >= 4 && family !== 'teclado' && <p>{tr`En general tocas ${Math.abs(r.tendency)} cents por ${r.tendency > 0 ? tr('encima') : tr('debajo')}${family === 'arco' ? (r.tendency > 0 ? tr(': acerca los dedos a la cejuela') : tr(': acerca los dedos al puente')) : ''}. Revisa antes que el instrumento esté afinado.`}</p>}
     {Math.abs(avg) > 0.09 && <p>{tr`Entras ${avg > 0 ? tr('un poco tarde') : tr('un poco antes')}, unos ${Math.round(Math.abs(avg) * 1000)} milisegundos.`}</p>}

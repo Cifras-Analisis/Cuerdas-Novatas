@@ -10,13 +10,13 @@ import { tr } from '../i18n';
 export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; /** quitar del micrófono el sonido de la propia app */ ignore: boolean; micId: string; gate: number;
-  /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; /** cómo se ve la música en guitarra, bajo y parecidos */ sheet: Sheet; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
+  /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; /** cómo se ve la música en guitarra, bajo y parecidos */ sheet: Sheet; tapes: boolean; click: ClickSound; /** minutos por día */ goal: number; /** avisar a la hora de practicar, a qué hora y qué días (0 es domingo) */ remind: boolean; remindAt: string; days: number[]; leftHanded: boolean; scoreScale: number;
   /** pulso, volumen de la melodía (0 a 2) y cuenta previa al practicar */ metro: boolean; guide: number; countIn: boolean;
   onboarded: boolean; /** ya vio el tutorial de la partitura, o lo descartó */ toured: boolean; /** versión de los ajustes guardados */ v: number; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
   instrument: 'violin', theme: 'oscuro', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
-  latency: 60, ignore: true, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, sheet: 'partitura', tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
+  latency: 60, ignore: true, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, sheet: 'partitura', tapes: true, click: 'madera', goal: 15, remind: false, remindAt: '18:00', days: [1, 2, 3, 4, 5, 6, 0], leftHanded: false, scoreScale: 46,
   metro: true, guide: 1, countIn: true, onboarded: false, toured: false, v: 2, voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
@@ -72,9 +72,10 @@ export function addTime(kind: string, seconds: number) {
 export const secondsOn = (day: string) => Object.values(progress.value.days[day] ?? {}).reduce((a, b) => a + b, 0);
 export function streak(): number {
   let n = 0;
-  const d = new Date();
+  const d = new Date(), plan = settings.value.days;
   if (secondsOn(today(d)) < 60) d.setDate(d.getDate() - 1);
-  while (secondsOn(today(d)) >= 60) { n++; d.setDate(d.getDate() - 1); }
+  // un día de descanso del plan no suma ni corta la racha
+  for (let rest = 0; rest < 7; d.setDate(d.getDate() - 1)) if (secondsOn(today(d)) >= 60) { n++; rest = 0; } else if (Array.isArray(plan) && plan.length && !plan.includes(d.getDay())) rest++; else break;
   return n;
 }
 export const addTake = (t: Take) => { progress.value = { ...progress.value, takes: [t, ...progress.value.takes].slice(0, 200) }; };

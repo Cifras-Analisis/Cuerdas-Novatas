@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Languages } from '../components/Flags';
 import { Ribbons } from '../components/Ribbons';
 import { Strings } from '../components/Strings';
 import { Icon, Med, Modal, Seg } from '../components/ui';
@@ -7,6 +8,7 @@ import { nameOf, spell } from '../core/music';
 import { progress, renameUser, secondsOn, set, settings, streak, today, userId, userName, users } from '../core/store';
 import { courseFor, nextLesson } from '../content/lessons';
 import { lang, low, tr } from '../i18n';
+import { Advice, PlanEditor } from './Plan';
 
 export function Week() {
   const goal = settings.value.goal * 60, days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, s: secondsOn(today(d)) }; });
@@ -41,7 +43,7 @@ export function Home() {
         <a class="tile" href="#/herramientas"><Med n="herramientas" /><h3>{tr('Herramientas')}</h3><p>{tr('Metrónomo, escalas, lectura y más.')}</p></a>
       </div>
       <section class="card stack">
-        <div class="row between"><h3>{min}{tr` de ${s.goal} minutos hoy`}</h3><a class="sm" href="#/diario">{tr('Ver diario')}</a></div>
+        <div class="row between"><h3>{min}{tr` de ${s.goal} minutos hoy`}</h3><span class="row tight sm" style="gap:16px"><a href="#/plan">{tr('Mi plan')}</a><a href="#/diario">{tr('Ver diario')}</a></span></div>
         <div class="bar"><i style={`width:${Math.min(100, (min / s.goal) * 100)}%`} /></div>
         <Week />
         <p class="sm dim">{days > 1 ? tr`${days} días seguidos tocando.` : days === 1 ? tr('Ya tocaste. Mañana sumas otro día.') : tr('Un minuto basta para que cuente el día.')}</p>
@@ -52,16 +54,21 @@ export function Home() {
 }
 
 function Welcome() {
+  const [plan, setPlan] = useState(false);
   const s = settings.value, first = users.value.length < 2, [ins, setIns] = useState(s.instrument), [name, setName] = useState(users.value.find((u) => u.id === userId.value)?.name ?? '');
-  const go = (to: string) => { renameUser(userId.value, name.trim()); set({ instrument: ins, onboarded: true }); location.hash = to; };
+  const keep = () => { renameUser(userId.value, name.trim()); set({ instrument: ins }); };
+  const done = () => set({ onboarded: true }), go = (to: string) => { done(); location.hash = to; };
+  if (plan) return <div class="view" style="max-width:860px"><header class="head"><div><button class="row tight sm dim back" onClick={() => setPlan(false)}><Icon n="atras" />{tr('Atrás')}</button><h1>{tr('Tu plan de práctica')}</h1><p>{tr('Elige cuánto quieres tocar. Podrás cambiarlo desde Inicio.')}</p></div></header>
+    <div class="stack lg"><Advice ins={instrument(ins)} onTest={done} /><PlanEditor ins={instrument(ins)} />
+      <div class="stack" style="gap:10px"><div class="row"><button class="btn main" onClick={() => go('#/tutorial')}>{tr('Empezar')}</button><button class="btn ghost" onClick={() => go('#/')}>{tr('Entrar sin tutorial')}</button></div><p class="sm dim">{tr('Primero practicas un minuto cómo se maneja una partitura.')}</p></div></div></div>;
   return <div class="view home" style="max-width:900px">
-    <section class="hero night"><Ribbons /><div class="top"><h1 class="goldtext" style="margin-top:8px">{first ? 'Cuerdas Novatas' : tr('Un usuario nuevo')}</h1><p class="dim" style="max-width:34ch">{tr('Aprende con un afinador que te escucha mientras tocas.')}</p></div><div style="margin-top:18px"><Strings ins={instrument(ins)} /></div></section>
+    <section class="hero night"><Ribbons /><div class="top"><Languages before={keep} /><h1 class="goldtext" style="margin-top:18px">{first ? 'Cuerdas Novatas' : tr('Un usuario nuevo')}</h1><p class="dim" style="max-width:34ch">{tr('Aprende con un afinador que te escucha mientras tocas.')}</p></div><div style="margin-top:18px"><Strings ins={instrument(ins)} /></div></section>
     <div class="stack lg" style="margin-top:24px">
       <label class="field"><span>{tr('¿Cómo te llamas?')}</span><input type="text" maxLength={24} placeholder={tr('Puedes dejarlo en blanco')} value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
       <div class="stack"><h2>{tr('¿Qué vas a tocar?')}</h2><p class="dim">{tr('Podrás cambiarlo desde Inicio.')}</p><Instruments value={ins} onPick={setIns} /></div>
       <div class="stack"><b>{tr('¿Cómo llamas a las notas?')}</b><Seg label={tr('Nombre de las notas')} value={s.names} options={[['letras', 'C D E F G A B'], ['solfeo', tr('Do Re Mi Fa Sol')]]} onChange={(names) => set({ names })} /></div>
       <p class="dim">{tr('Tus grabaciones, fotos y progreso se guardan solo en este equipo. El micrófono se usa cuando tú lo activas.')}</p>
-      <div class="stack" style="gap:10px"><div class="row"><button class="btn main" onClick={() => go('#/tutorial')}>{tr('Empezar')}</button><button class="btn ghost" onClick={() => go('#/')}>{tr('Entrar sin tutorial')}</button></div><p class="sm dim">{tr('Primero practicas un minuto cómo se maneja una partitura.')}</p></div>
+      <div><button class="btn main" onClick={() => { keep(); setPlan(true); scrollTo(0, 0); }}>{tr('Continuar')}</button></div>
     </div>
   </div>;
 }

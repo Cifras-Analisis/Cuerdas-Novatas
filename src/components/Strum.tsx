@@ -48,7 +48,7 @@ export function useBacking({ ins, chords, pattern, bpm, capo = 0, bars = 1 }: Ba
 const NAMES: Record<string, string> = { D: tr('abajo'), d: tr('abajo, cuerdas delgadas'), U: tr('arriba'), '-': tr('sin tocar'), x: tr('apagado'), B: tr('bajo'), b: tr('bajo alterno') };
 const SIGN: Record<string, string> = { D: '↓', d: '↓', U: '↑', '-': '·', x: '×', B: '●', b: '○' };
 /** Dibujo del patrón, con el golpe que suena resaltado. */
-export const PatternView = ({ pattern, stroke = -1 }: { pattern: string; stroke?: number }) => { const p = [...pattern.replace(/\s/g, '')]; return <div class="strum" role="img" aria-label={tr`Patrón: ${p.map((k) => NAMES[k]).join(', ')}`}>{p.map((k, i) => <div class={stroke === i ? 'hit' : ''}><b>{SIGN[k]}</b><span>{i % 2 ? 'y' : i / 2 + 1}</span></div>)}</div>; };
+export const PatternView = ({ pattern, stroke = -1 }: { pattern: string; stroke?: number }) => { const p = [...pattern.replace(/\s/g, '')]; return <div class="strum" role="img" aria-label={tr`Patrón: ${p.map((k) => NAMES[k]).join(', ')}`}>{p.map((k, i) => <div class={stroke === i ? 'hit' : ''}><b>{SIGN[k]}</b><span>{i % 2 ? tr('y¦cuenta') : i / 2 + 1}</span></div>)}</div>; };
 
 /** Patrón de rasgueo para tocar junto a la app. */
 export function Strum({ ins, chords, pattern, bpm: b0, capo, small }: Backing & { /** solo los nombres de los acordes */ small?: boolean }) {

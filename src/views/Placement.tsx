@@ -18,6 +18,7 @@ import { Player, timeline } from '../core/player';
 import { Coach } from '../core/practice';
 import { readScore, tidy, xmlOf } from '../core/score';
 import { addTime, progress, settings, type TestResult } from '../core/store';
+import { Advice } from './Plan';
 import { tok } from '../content/basics';
 import { rich } from './Lesson';
 import { Tuner } from './Tuner';
@@ -47,7 +48,7 @@ export function Placement() {
   if (step === 'teoria') return <Shell title={tr('Teoría')} text={tr('Responde lo que sabes. Si no sabes, dilo: adivinar solo te manda más adelante de lo que te conviene.')}><Theory ins={ins} onDone={done} /></Shell>;
   if (step === 'inicio' || step === 'fin') return <div class="view" style="max-width:760px"><Head title={tr('Test de nivel')} back="#/lecciones">{tr`Para saber desde dónde empezar con ${ins.family === 'voz' ? tr('tu voz') : tr`tu ${low(ins.name)}`}.`}</Head><div class="stack lg">
     <div class="list">{[['mic', tr('Tocas'), tr('Notas, escalas, lectura con pulso') + (ins.family === 'arco' || ins.family === 'voz' ? '' : tr(' y acordes')) + tr('. La app mide cada nota y se detiene cuando encuentra tu nivel.')], ['leer', tr('Respondes'), tr('Hasta seis temas de teoría. Las preguntas cambian cada vez.')], ['prueba', tr('Recibes un punto de partida'), tr('Ves qué salió bien, qué falta y tu primera lección. Puedes repetirlo cuando quieras.')]].map(([i, t, d]) => <div class="item"><Med n={i} /><div class="t"><b>{t}</b><span>{d}</span></div></div>)}</div>
-    <p class="note">{tr('Busca un lugar tranquilo')}{ins.strings.length ? <> y <a href="#/afinador">{tr('afina antes de empezar')}</a></> : ''}{tr('. Dura entre tres y ocho minutos.')}</p>
+    <p class="note">{tr('Busca un lugar tranquilo')}{ins.strings.length ? <>{tr(' y ')}<a href="#/afinador">{tr('afina antes de empezar')}</a></> : ''}{tr('. Dura entre tres y ocho minutos.')}</p>
     <div class="row"><button class="btn main" onClick={() => begin('tocar')}><Icon n="play" />{tr('Empezar')}</button><button class="btn" onClick={() => begin('teoria')}>{ins.family === 'voz' ? tr('Nunca he cantado') : tr('Nunca he tocado')}{tr(': ir a la teoría')}</button></div></div></div>;
   const s = stages[k];
   return <Shell title={s.title} text={s.text} at={k} of={stages.length}>
@@ -185,6 +186,7 @@ function Result({ ins, r, again }: { ins: Instrument; r: TestResult; again: () =
   const table = (t: string, rows: Row[]) => <section class="stack"><h2>{t}</h2><div class="list">{rows.map((x) => <div class="item"><span class={`lnum ${x.ok ? 'done' : ''}`}>{x.ok === null ? '–' : <Icon n={x.ok ? 'ok' : 'cerrar'} />}</span><div class="t"><b>{rich(x.title)}</b><span>{x.ok === null ? tr('No hizo falta evaluarla.') : x.detail}</span></div></div>)}</div></section>;
   return <div class="view" style="max-width:860px"><Head title={tr('Tu punto de partida')} back="#/lecciones">{ins.name}{tr`, ${new Date(r.at).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}. Es una aproximación: si una lección te queda fácil, salta a la siguiente.`}</Head><div class="stack lg">
     {r.start ? <a class="feature" href={`#/leccion/${r.start}`}><div class="stack" style="gap:6px"><span class="dim sm">{course.title}{tr`, lección ${at + 1} de `}{l.length}</span><h2>{rich(l[at].title)}</h2><p>{rich(l[at].goal)}</p></div><Med n="play" gold /></a> : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{tr('Ya dominas este curso')}</h2><p>{tr('Lo que sigue es repertorio. Busca las partituras avanzadas.')}</p></div><Med n="tocar" gold /></a>}
+    <div class="stack"><Advice ins={ins} /><div><a class="btn" href="#/plan"><Icon n="diario" />{tr('Ajustar mi plan y los recordatorios')}</a></div></div>
     {read.length > 0 && <section class="stack"><h2>{tr('Para reforzar en teoría')}</h2><div class="list">{read.map((id) => { const x = ALL.find((y) => y.lesson.id === id)!.lesson; return <a class="item" href={`#/leccion/${id}`}><Med n="leer" /><div class="t"><b>{rich(x.title)}</b><span>{rich(x.goal)}</span></div><Icon n="sigue" /></a>; })}</div></section>}
     <div class="split">{table(ins.family === 'voz' ? tr('Voz') : tr('Instrumento'), r.skill)}{table(tr('Teoría'), r.theory)}</div>
     <div><button class="btn" onClick={again}><Icon n="bucle" />{tr('Repetir el test de nivel')}</button></div></div></div>;

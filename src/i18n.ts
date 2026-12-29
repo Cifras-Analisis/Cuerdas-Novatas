@@ -37,5 +37,7 @@ export function trAll<T>(x: T, fields: ReadonlySet<string>, inside = false): T {
   if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, trAll(y as unknown, fields, fields.has(k))])) as T;
   return x;
 }
+/** «80 %» en español, “80%” en inglés. */
+export const pct = (n: number) => `${n}${lang === 'en' ? '' : ' '}%`;
 /** El nombre de un instrumento dentro de una frase: «tu violín», “your Colombian tiple”. */
 export const low = (name: string) => (/^(Colombian|Venezuelan)/.test(name) ? name : name.toLowerCase());

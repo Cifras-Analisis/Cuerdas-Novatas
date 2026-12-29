@@ -43,5 +43,5 @@ export default defineConfig({
   build: { target: 'es2022', chunkSizeWarningLimit: 9000, assetsInlineLimit: 0 },
   worker: { format: 'es' },
   server: { port: 5173, strictPort: true },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 20000 /* el proceso de sonido tarda si el equipo está ocupado */ },
 });

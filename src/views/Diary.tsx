@@ -5,7 +5,7 @@ import { nameOf, spell } from '../core/music';
 import { saveFile } from '../core/platform';
 import { deleteRecording, progress, recordings, refreshRecordings, settings, streak, today, type Recording } from '../core/store';
 import { Week } from './Home';
-import { comma, lang, low, tr } from '../i18n';
+import { comma, lang, low, pct, tr } from '../i18n';
 
 const KIND: Record<string, string> = { tocar: tr('Partituras'), oido: tr('Oído'), lecciones: tr('Lecciones'), herramientas: tr('Herramientas') };
 export function Diary() {
@@ -22,9 +22,9 @@ export function Diary() {
     <Head title={tr('Diario')} back="#/">{tr`Llevas ${total >= 3600 ? tr`${(total / 3600).toFixed(1).replace('.', comma)} horas` : tr`${Math.round(total / 60)} minutos`} de práctica${streak() > 1 ? tr` y ${streak()} días seguidos` : ''}.`}</Head>
     <div class="split">
       <div class="card stack"><h3>{tr('Últimos siete días')}</h3><Week />{by.length > 0 && <table><thead><tr><th>{tr('Últimos 30 días')}</th><th>{tr('Minutos')}</th></tr></thead><tbody>{by.map((x) => <tr><td>{KIND[x.k]}</td><td class="num">{x.m}</td></tr>)}</tbody></table>}</div>
-      <div class="card stack"><h3>{tr('Notas que más te cuestan')}</h3>{hard.length ? <table><thead><tr><th>{tr('Nota')}</th><th>{tr('Afinadas')}</th><th>{tr('Sueles tocarla')}</th></tr></thead><tbody>{hard.map(([m, x]) => { const c = x.c.length ? Math.round(x.c.reduce((a, b) => a + b, 0) / x.c.length) : 0; return <tr><td><b>{nameOf(spell(m, 0, s.spelling), { system: s.names, octave: true })}</b></td><td class="num">{Math.round((x.ok / x.n) * 100)} %</td><td class={c > 2 ? 'high' : c < -2 ? 'low' : 'dim'}>{c > 2 ? tr`↑ alta, ${c} cents` : c < -2 ? tr`↓ baja, ${-c} cents` : tr('centrada')}</td></tr>; })}</tbody></table> : <p class="dim">{tr('Toca varias partituras con «Escucharme» activado y aquí verás qué notas repasar.')}</p>}</div>
+      <div class="card stack"><h3>{tr('Notas que más te cuestan')}</h3>{hard.length ? <table><thead><tr><th>{tr('Nota')}</th><th>{tr('Afinadas')}</th><th>{tr('Sueles tocarla')}</th></tr></thead><tbody>{hard.map(([m, x]) => { const c = x.c.length ? Math.round(x.c.reduce((a, b) => a + b, 0) / x.c.length) : 0; return <tr><td><b>{nameOf(spell(m, 0, s.spelling), { system: s.names, octave: true })}</b></td><td class="num">{pct(Math.round((x.ok / x.n) * 100))}</td><td class={c > 2 ? 'high' : c < -2 ? 'low' : 'dim'}>{c > 2 ? tr`↑ alta, ${c} cents` : c < -2 ? tr`↓ baja, ${-c} cents` : tr('centrada')}</td></tr>; })}</tbody></table> : <p class="dim">{tr('Toca varias partituras con «Escucharme» activado y aquí verás qué notas repasar.')}</p>}</div>
     </div>
-    <div class="stack" style="margin-top:26px"><h2>{tr('Tomas')}</h2>{p.takes.length ? <div class="list">{p.takes.slice(0, 30).map((t) => <a class="item" href={t.song.startsWith('#/practicar/ejercicio') ? '#/diario' : t.song}><div class="t"><b>{t.title}</b><span>{new Date(t.at).toLocaleDateString(lang, { day: 'numeric', month: 'long' })}{tr`, ${low(instrument(t.instrument).name)}, al ${Math.round(t.speed * 100)} %`}</span></div><b class={`num ${t.score >= 85 ? 'ok' : ''}`}>{t.score} %</b></a>)}</div> : <p class="dim">{tr('Todavía no hay tomas calificadas.')}</p>}</div>
+    <div class="stack" style="margin-top:26px"><h2>{tr('Tomas')}</h2>{p.takes.length ? <div class="list">{p.takes.slice(0, 30).map((t) => <a class="item" href={t.song.startsWith('#/practicar/ejercicio') ? '#/diario' : t.song}><div class="t"><b>{t.title}</b><span>{new Date(t.at).toLocaleDateString(lang, { day: 'numeric', month: 'long' })}{tr`, ${low(instrument(t.instrument).name)}, al ${Math.round(t.speed * 100)} %`}</span></div><b class={`num ${t.score >= 85 ? 'ok' : ''}`}>{pct(t.score)}</b></a>)}</div> : <p class="dim">{tr('Todavía no hay tomas calificadas.')}</p>}</div>
     <div class="stack" style="margin-top:26px"><h2>{tr('Grabaciones')}</h2>{recordings.value.length ? <div class="list">{recordings.value.map((r) => <Rec r={r} key={r.id} />)}</div> : <p class="dim">{tr('Graba desde ')}<a href="#/herramientas/grabadora">{tr('la grabadora')}</a>{tr(' para comparar cómo suenas con el tiempo.')}</p>}</div>
   </div>;
 }

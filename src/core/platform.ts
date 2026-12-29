@@ -1,6 +1,12 @@
 // Diferencias entre Android, escritorio y navegador.
-interface Bridge { save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void; theme(dark: boolean, color: string): void; /** texto compartido desde otra app; falta en versiones anteriores */ shared?(): string }
-declare global { interface Window { Android?: Bridge; escritorio?: { plataforma: string } } }
+interface Bridge {
+  save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void; theme(dark: boolean, color: string): void;
+  /** texto compartido desde otra app */ shared?(): string; /** idioma de los avisos propios de Android */ lang?(l: string): void;
+  /** guarda los recordatorios y programa el siguiente */ remind?(json: string): void; /** pide permiso para avisar; responde con el evento «avisos» */ askNotices?(): void; /** ajustes de notificaciones del teléfono */ noticeSettings?(): void; tryNotice?(title: string, text: string): void;
+}
+/** Ventana de Windows y Linux (electron/preload.cjs). */
+interface Desk { recordar(json: string): void; /** seguir avisando con la ventana cerrada; sin valor, pregunta cómo está */ fondo(on?: boolean): Promise<boolean>; probar(title: string, text: string): void }
+declare global { interface Window { Android?: Bridge; escritorio?: Desk } }
 
 export const isAndroid = () => !!window.Android;
 export const isMobile = () => isAndroid() || matchMedia('(max-width: 820px)').matches;
@@ -39,4 +45,17 @@ export function onShared(fn: (text: string) => void) {
   addEventListener('compartido', take);
   take();
 }
+
+// ───── Avisos para practicar ─────
+/** Quién puede avisar con la app cerrada. En un navegador, nadie. */
+export const noticesBy = (): 'android' | 'escritorio' | '' => (window.Android?.remind ? 'android' : window.escritorio ? 'escritorio' : '');
+/** Pide permiso para mostrar notificaciones. Android 13 lo pregunta; en los demás ya está dado o se cambia en los ajustes. */
+export function allowNotices(): Promise<boolean> {
+  const a = window.Android;
+  if (!a?.askNotices) return Promise.resolve(!!window.escritorio);
+  return new Promise((ok) => { addEventListener('avisos', (e) => ok((e as CustomEvent<boolean>).detail), { once: true }); a.askNotices!(); });
+}
+export const sendReminders = (json: string) => { window.Android?.remind?.(json); window.escritorio?.recordar(json); };
+export const tryNotice = (title: string, text: string) => { window.Android?.tryNotice?.(title, text); window.escritorio?.probar(title, text); };
+
 export const openLink = (url: string) => { if (window.Android) window.Android.open(url); else window.open(url, '_blank', 'noopener'); };

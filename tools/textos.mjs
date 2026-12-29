@@ -22,7 +22,7 @@ export function codeKeys(src, worker = false) {
   return out;
 }
 export async function allKeys(root = '.') {
-  const keys = new Map(), add = (k, f) => { if (/\p{L}{2}/u.test(k) && !keys.has(k)) keys.set(k, f); };
+  const keys = new Map(), add = (k, f) => { if (/\p{L}{2}|(^|\s)[aeoy](\s|$)/u.test(k) && !keys.has(k)) keys.set(k, f); };
   for (const f of readdirSync(join(root, 'src'), { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/i18n\.ts$/.test(f))) codeKeys(readFileSync(join(root, 'src', f), 'utf8'), /worker|omr-wasm/.test(f)).forEach((k) => add(k, f.replaceAll('\\', '/')));
   const dir = mkdtempSync(join(tmpdir(), 'textos-')), file = join(dir, 'c.mjs');
   try {

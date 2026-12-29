@@ -2,7 +2,7 @@ appId: org.cuerdasnovatas.app
 productName: Cuerdas Novatas
 copyright: AGPL-3.0-only
 directories: { output: release, buildResources: electron }
-files: [dist/**, electron/main.cjs, electron/icono.png, LICENSE, '!node_modules']
+files: [dist/**, electron/main.cjs, electron/avisos.cjs, electron/preload.cjs, electron/icono.png, LICENSE, '!node_modules']
 electronLanguages: [es, es-419, en-US]
 npmRebuild: false
 # El ejecutable solo sirve para abrir esta app: no acepta código por variables ni argumentos, y comprueba que no la cambiaron.
@@ -21,8 +21,8 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
-  installerLanguages: [es_ES]
-  language: '3082'
+  installerLanguages: [es_ES, en_US]
+  include: electron/installer.nsh
   artifactName: Cuerdas-Novatas-${version}-Windows-instalador.${ext}
 linux:
   icon: electron/iconos

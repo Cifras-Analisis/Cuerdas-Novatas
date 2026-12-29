@@ -6,14 +6,15 @@ import { iconOf, instrument, INSTRUMENTS } from '../core/instruments';
 import { nameOf, spell } from '../core/music';
 import { progress, renameUser, secondsOn, set, settings, streak, today, userId, userName, users } from '../core/store';
 import { courseFor, nextLesson } from '../content/lessons';
+import { lang, low, tr } from '../i18n';
 
 export function Week() {
   const goal = settings.value.goal * 60, days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, s: secondsOn(today(d)) }; });
   const top = Math.max(goal, ...days.map((x) => x.s), 60);
-  return <div class="week" role="img" aria-label={`Minutos por día en la última semana: ${days.map((x) => Math.round(x.s / 60)).join(', ')}`}>{days.map((x, i) => <div class={i === 6 ? 'now' : ''}><span class="num">{x.s ? Math.max(1, Math.round(x.s / 60)) : ''}</span><i style={`height:${(x.s / top) * 64}px`} /><span>{x.d.toLocaleDateString('es', { weekday: 'short' }).slice(0, 2)}</span></div>)}</div>;
+  return <div class="week" role="img" aria-label={tr`Minutos por día en la última semana: ${days.map((x) => Math.round(x.s / 60)).join(', ')}`}>{days.map((x, i) => <div class={i === 6 ? 'now' : ''}><span class="num">{x.s ? Math.max(1, Math.round(x.s / 60)) : ''}</span><i style={`height:${(x.s / top) * 64}px`} /><span>{x.d.toLocaleDateString(lang, { weekday: 'short' }).slice(0, 2)}</span></div>)}</div>;
 }
 export const Face = ({ name, big }: { name: string; big?: boolean }) => <span class={`face ${big ? 'big' : ''}`} aria-hidden="true">{name ? [...name][0].toUpperCase() : <Icon n="usuario" />}</span>;
-const Instruments = ({ value, onPick }: { value: string; onPick: (id: string) => void }) => <div class="inslist" role="group" aria-label="Instrumento">{INSTRUMENTS.map((i) => <button aria-pressed={i.id === value} onClick={() => onPick(i.id)}><Med n={iconOf(i)} />{i.name}</button>)}</div>;
+const Instruments = ({ value, onPick }: { value: string; onPick: (id: string) => void }) => <div class="inslist" role="group" aria-label={tr('Instrumento')}>{INSTRUMENTS.map((i) => <button aria-pressed={i.id === value} onClick={() => onPick(i.id)}><Med n={iconOf(i)} />{i.name}</button>)}</div>;
 
 export function Home() {
   const s = settings.value, ins = instrument(s.instrument), [choose, setChoose] = useState(false);
@@ -22,31 +23,31 @@ export function Home() {
   const test = !p.tests[ins.id] && !(next?.done);
   return <div class="view home">
     <section class="hero night"><Ribbons />
-      <div class="top"><div class="row between" style="flex-wrap:nowrap"><a class="who" href="#/usuarios" aria-label={`Usuario: ${userName()}. Cambiar`}><Face name={me} />{me || 'Usuario'}</a>
-        <a class="btn icon only-sm" style="background:#14110dcc" href="#/ajustes" aria-label="Ajustes"><Icon n="ajustes" /></a></div>
-        <h1 class="goldtext">{min >= s.goal ? 'Meta de hoy cumplida' : ins.family === 'voz' ? 'Hoy cantamos' : `Tu ${ins.name.toLowerCase()} te espera`}</h1>
-        <button class="pickins" onClick={() => setChoose(true)} aria-haspopup="dialog"><Med n={iconOf(ins)} gold /><span style="text-align:left"><small>Instrumento</small>{ins.name}</span><Icon n="sigue" /></button></div>
+      <div class="top"><div class="row between" style="flex-wrap:nowrap"><a class="who" href="#/usuarios" aria-label={tr`Usuario: ${userName()}. Cambiar`}><Face name={me} />{me || tr('Usuario')}</a>
+        <a class="btn icon only-sm" style="background:#14110dcc" href="#/ajustes" aria-label={tr('Ajustes')}><Icon n="ajustes" /></a></div>
+        <h1 class="goldtext">{min >= s.goal ? tr('Meta de hoy cumplida') : ins.family === 'voz' ? tr('Hoy cantamos') : tr`Tu ${low(ins.name)} te espera`}</h1>
+        <button class="pickins" onClick={() => setChoose(true)} aria-haspopup="dialog"><Med n={iconOf(ins)} gold /><span style="text-align:left"><small>{tr('Instrumento')}</small>{ins.name}</span><Icon n="sigue" /></button></div>
       <div style="margin-top:16px"><Strings ins={ins} /></div>
-      <div class="cap"><span class="dim sm">{ins.strings.length ? `Púlsalas: ${ins.strings.map((m) => nameOf(spell(m), { system: s.names })).join(', ')}` : 'Pulsa las líneas para oírlas'}</span>{ins.family !== 'teclado' && <a class="btn small" href="#/afinador"><Icon n="afinar" />{ins.family === 'voz' ? 'Ver mi nota' : 'Afinar'}</a>}</div>
+      <div class="cap"><span class="dim sm">{ins.strings.length ? tr`Púlsalas: ${ins.strings.map((m) => nameOf(spell(m), { system: s.names })).join(', ')}` : tr('Pulsa las líneas para oírlas')}</span>{ins.family !== 'teclado' && <a class="btn small" href="#/afinador"><Icon n="afinar" />{ins.family === 'voz' ? tr('Ver mi nota') : tr('Afinar')}</a>}</div>
     </section>
     <div class="stack" style="margin-top:18px;gap:18px">
-      {test ? <a class="feature" href="#/prueba"><div class="stack" style="gap:6px"><h2>¿Desde dónde empiezas?</h2><p>Un test de nivel corto, de {ins.name.toLowerCase()} y teoría, elige tu primera lección.</p></div><Med n="prueba" gold /></a>
-        : next ? <a class="feature" href={`#/leccion/${next.lesson.id}`}><div class="stack" style="gap:6px"><span class="dim sm">{next.course.title}, lección {next.at} de {next.total}</span><h2>{next.lesson.title.replace(/[{}]/g, '')}</h2><p>{next.lesson.goal.replace(/[{}]/g, '')}</p></div><Med n="play" gold /></a>
-        : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{courseFor(ins.id).title}: completo</h2><p>Sigue con el repertorio.</p></div><Med n="tocar" gold /></a>}
+      {test ? <a class="feature" href="#/prueba"><div class="stack" style="gap:6px"><h2>{tr('¿Desde dónde empiezas?')}</h2><p>{tr`Un test de nivel corto, de ${low(ins.name)} y teoría, elige tu primera lección.`}</p></div><Med n="prueba" gold /></a>
+        : next ? <a class="feature" href={`#/leccion/${next.lesson.id}`}><div class="stack" style="gap:6px"><span class="dim sm">{next.course.title}{tr`, lección ${next.at} de `}{next.total}</span><h2>{next.lesson.title.replace(/[{}]/g, '')}</h2><p>{next.lesson.goal.replace(/[{}]/g, '')}</p></div><Med n="play" gold /></a>
+        : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{courseFor(ins.id).title}{tr(': completo')}</h2><p>{tr('Sigue con el repertorio.')}</p></div><Med n="tocar" gold /></a>}
       <div class="grid quick two">
-        <a class="tile" href={last ? last.song : '#/tocar'}><Med n="tocar" /><h3>{last ? last.title : 'Tocar una canción'}</h3><p>{last ? `Lo último que tocaste: ${last.score} % afinado al ${Math.round(last.speed * 100)} % de velocidad.` : 'La app marca los dedos y te dice si vas alto o bajo.'}</p></a>
-        <a class="tile" href="#/oido"><Med n="oido" /><h3>Entrenar el oído</h3><p>Intervalos, acordes, dictados y afinación fina.</p></a>
-        <a class="tile" href="#/foto"><Med n="camara" /><h3>Partitura desde fotos o PDF</h3><p>Agrega todas las hojas y practícala aquí.</p></a>
-        <a class="tile" href="#/herramientas"><Med n="herramientas" /><h3>Herramientas</h3><p>Metrónomo, escalas, lectura y más.</p></a>
+        <a class="tile" href={last ? last.song : '#/tocar'}><Med n="tocar" /><h3>{last ? last.title : tr('Tocar una canción')}</h3><p>{last ? tr`Lo último que tocaste: ${last.score} % afinado al ${Math.round(last.speed * 100)} % de velocidad.` : tr('La app marca los dedos y te dice si vas alto o bajo.')}</p></a>
+        <a class="tile" href="#/oido"><Med n="oido" /><h3>{tr('Entrenar el oído')}</h3><p>{tr('Intervalos, acordes, dictados y afinación fina.')}</p></a>
+        <a class="tile" href="#/foto"><Med n="camara" /><h3>{tr('Partitura desde fotos o PDF')}</h3><p>{tr('Agrega todas las hojas y practícala aquí.')}</p></a>
+        <a class="tile" href="#/herramientas"><Med n="herramientas" /><h3>{tr('Herramientas')}</h3><p>{tr('Metrónomo, escalas, lectura y más.')}</p></a>
       </div>
       <section class="card stack">
-        <div class="row between"><h3>{min} de {s.goal} minutos hoy</h3><a class="sm" href="#/diario">Ver diario</a></div>
+        <div class="row between"><h3>{min}{tr` de ${s.goal} minutos hoy`}</h3><a class="sm" href="#/diario">{tr('Ver diario')}</a></div>
         <div class="bar"><i style={`width:${Math.min(100, (min / s.goal) * 100)}%`} /></div>
         <Week />
-        <p class="sm dim">{days > 1 ? `${days} días seguidos tocando.` : days === 1 ? 'Ya tocaste. Mañana sumas otro día.' : 'Un minuto basta para que cuente el día.'}</p>
+        <p class="sm dim">{days > 1 ? tr`${days} días seguidos tocando.` : days === 1 ? tr('Ya tocaste. Mañana sumas otro día.') : tr('Un minuto basta para que cuente el día.')}</p>
       </section>
     </div>
-    {choose && <Modal title="¿Qué vas a tocar?" onClose={() => setChoose(false)}><p class="dim">Lecciones, ejercicios, partituras y herramientas se ajustan al instrumento que elijas.</p><Instruments value={ins.id} onPick={(id) => { set({ instrument: id }); setChoose(false); }} /></Modal>}
+    {choose && <Modal title={tr('¿Qué vas a tocar?')} onClose={() => setChoose(false)}><p class="dim">{tr('Lecciones, ejercicios, partituras y herramientas se ajustan al instrumento que elijas.')}</p><Instruments value={ins.id} onPick={(id) => { set({ instrument: id }); setChoose(false); }} /></Modal>}
   </div>;
 }
 
@@ -54,13 +55,13 @@ function Welcome() {
   const s = settings.value, first = users.value.length < 2, [ins, setIns] = useState(s.instrument), [name, setName] = useState(users.value.find((u) => u.id === userId.value)?.name ?? '');
   const go = (to: string) => { renameUser(userId.value, name.trim()); set({ instrument: ins, onboarded: true }); location.hash = to; };
   return <div class="view home" style="max-width:900px">
-    <section class="hero night"><Ribbons /><div class="top"><h1 class="goldtext" style="margin-top:8px">{first ? 'Cuerdas Novatas' : 'Un usuario nuevo'}</h1><p class="dim" style="max-width:34ch">Aprende con un afinador que te escucha mientras tocas.</p></div><div style="margin-top:18px"><Strings ins={instrument(ins)} /></div></section>
+    <section class="hero night"><Ribbons /><div class="top"><h1 class="goldtext" style="margin-top:8px">{first ? 'Cuerdas Novatas' : tr('Un usuario nuevo')}</h1><p class="dim" style="max-width:34ch">{tr('Aprende con un afinador que te escucha mientras tocas.')}</p></div><div style="margin-top:18px"><Strings ins={instrument(ins)} /></div></section>
     <div class="stack lg" style="margin-top:24px">
-      <label class="field"><span>¿Cómo te llamas?</span><input type="text" maxLength={24} placeholder="Puedes dejarlo en blanco" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
-      <div class="stack"><h2>¿Qué vas a tocar?</h2><p class="dim">Podrás cambiarlo desde Inicio.</p><Instruments value={ins} onPick={setIns} /></div>
-      <div class="stack"><b>¿Cómo llamas a las notas?</b><Seg label="Nombre de las notas" value={s.names} options={[['letras', 'C D E F G A B'], ['solfeo', 'Do Re Mi Fa Sol']]} onChange={(names) => set({ names })} /></div>
-      <p class="dim">Tus grabaciones, fotos y progreso se guardan solo en este equipo. El micrófono se usa cuando tú lo activas.</p>
-      <div class="stack" style="gap:10px"><div class="row"><button class="btn main" onClick={() => go('#/tutorial')}>Empezar</button><button class="btn ghost" onClick={() => go('#/')}>Entrar sin tutorial</button></div><p class="sm dim">Primero practicas un minuto cómo se maneja una partitura.</p></div>
+      <label class="field"><span>{tr('¿Cómo te llamas?')}</span><input type="text" maxLength={24} placeholder={tr('Puedes dejarlo en blanco')} value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
+      <div class="stack"><h2>{tr('¿Qué vas a tocar?')}</h2><p class="dim">{tr('Podrás cambiarlo desde Inicio.')}</p><Instruments value={ins} onPick={setIns} /></div>
+      <div class="stack"><b>{tr('¿Cómo llamas a las notas?')}</b><Seg label={tr('Nombre de las notas')} value={s.names} options={[['letras', 'C D E F G A B'], ['solfeo', tr('Do Re Mi Fa Sol')]]} onChange={(names) => set({ names })} /></div>
+      <p class="dim">{tr('Tus grabaciones, fotos y progreso se guardan solo en este equipo. El micrófono se usa cuando tú lo activas.')}</p>
+      <div class="stack" style="gap:10px"><div class="row"><button class="btn main" onClick={() => go('#/tutorial')}>{tr('Empezar')}</button><button class="btn ghost" onClick={() => go('#/')}>{tr('Entrar sin tutorial')}</button></div><p class="sm dim">{tr('Primero practicas un minuto cómo se maneja una partitura.')}</p></div>
     </div>
   </div>;
 }

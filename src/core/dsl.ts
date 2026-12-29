@@ -3,6 +3,7 @@
 // La duración se mantiene hasta que se escriba otra. «~» liga con la nota siguiente, «(» «)» ligadura de arco.
 import { readChord, type Chord } from './harmony';
 import { LETTERS, parsePitch, type Mode, type Spelled } from './music';
+import { tr } from '../i18n';
 
 export interface SongDef {
   id: string; title: string; composer?: string; fifths: number; beats: number; beatType: number; tempo: number;
@@ -36,7 +37,7 @@ export function parseTokens(src: string): Tok[][] {
     const pitches = m[3] ? [] : (m[4] ? m[4].trim().split(/\s+/) : [m[5]]).map(parsePitch);
     bars[bars.length - 1].push({ pitches, type, dots, triplet, dur, tie: !!m[7], slurOn: !!m[2], slurOff: !!m[8] });
   }
-  if (src.slice(last).trim()) throw new Error(`No entiendo: «${src.slice(last).trim().slice(0, 20)}»`);
+  if (src.slice(last).trim()) throw new Error(tr`No entiendo: «${src.slice(last).trim().slice(0, 20)}»`);
   if (!bars[bars.length - 1].length) bars.pop();
   return bars;
 }
@@ -46,7 +47,7 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt
 const KIND: Record<string, string> = { '': 'major', m: 'minor', '7': 'dominant', maj7: 'major-seventh', m7: 'minor-seventh', dim: 'diminished', sus4: 'suspended-fourth', sus2: 'suspended-second' };
 export function harmonyXml(name: string): string {
   const c: Chord | null = readChord(name), m = /^([A-G])([#b]?)/.exec(name);
-  if (!c || !m || KIND[c.suffix] === undefined) throw new Error(`No entiendo el acorde «${name}»`);
+  if (!c || !m || KIND[c.suffix] === undefined) throw new Error(tr`No entiendo el acorde «${name}»`);
   return `<harmony><root><root-step>${m[1]}</root-step>${m[2] ? `<root-alter>${m[2] === '#' ? 1 : -1}</root-alter>` : ''}</root><kind${c.suffix ? ` text="${c.suffix}"` : ''}>${KIND[c.suffix]}</kind></harmony>`;
 }
 function barXml(bar: Tok[], voice: number, staff: number, ids: { n: number }, state: { tie: boolean }, oct = 0, chords: string[] = []): string {

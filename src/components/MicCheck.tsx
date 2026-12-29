@@ -5,6 +5,7 @@ import { listen, micInfo } from '../core/mic';
 import { assess, type Report } from '../core/miccheck';
 import type { Frame } from '../core/pitch';
 import { set, settings } from '../core/store';
+import { low, tr } from '../i18n';
 
 const QUIET = 2.5, NOTE = 4;
 type Stage = '' | 'silencio' | 'nota' | 'listo';
@@ -33,11 +34,11 @@ export function MicCheck() {
   }
   const busy = stage === 'silencio' || stage === 'nota';
   return <div class="stack miccheck">
-    {busy ? <div class="stack" aria-live="polite"><p class="big"><b>{stage === 'silencio' ? 'Guarda silencio' : ins.family === 'voz' ? 'Canta una nota larga' : 'Toca una nota larga, y repítela si se apaga'}</b> <span class="dim num">{left} s</span></p><div class="bar"><i style={`width:${Math.min(100, Math.sqrt(level / 0.3) * 100)}%`} /></div></div>
-      : out ? <><p class="big"><b>{out.grade === 'bien' ? 'Tu micrófono sirve para practicar' : out.grade === 'aviso' ? 'Sirve, con algunos detalles' : 'Así no puedo calificarte bien'}</b></p>
+    {busy ? <div class="stack" aria-live="polite"><p class="big"><b>{stage === 'silencio' ? tr('Guarda silencio') : ins.family === 'voz' ? tr('Canta una nota larga') : tr('Toca una nota larga, y repítela si se apaga')}</b> <span class="dim num">{left} s</span></p><div class="bar"><i style={`width:${Math.min(100, Math.sqrt(level / 0.3) * 100)}%`} /></div></div>
+      : out ? <><p class="big"><b>{out.grade === 'bien' ? tr('Tu micrófono sirve para practicar') : out.grade === 'aviso' ? tr('Sirve, con algunos detalles') : tr('Así no puedo calificarte bien')}</b></p>
         <ul class="checks">{out.checks.map((c) => <li class={c.grade}><Icon n={c.grade === 'bien' ? 'ok' : 'aviso'} /><div><b>{c.title}</b><p class="sm dim">{c.text}</p></div></li>)}</ul>
-        {out.gate !== null && <p class="sm dim">La sensibilidad quedó ajustada a tu cuarto.</p>}</>
-        : <p class="dim">Dura siete segundos: primero mide el ruido del cuarto y luego una nota de tu {ins.family === 'voz' ? 'voz' : ins.name.toLowerCase()}. Nada se graba.</p>}
-    <div class="row">{busy ? <button class="btn" onClick={() => { stop(); setStage(''); }}><Icon n="stop" />Cancelar</button> : <button class={`btn ${out ? '' : 'main'}`} onClick={start}><Icon n="mic" />{out ? 'Revisar otra vez' : 'Revisar el micrófono'}</button>}</div>
+        {out.gate !== null && <p class="sm dim">{tr('La sensibilidad quedó ajustada a tu cuarto.')}</p>}</>
+        : <p class="dim">{tr`Dura siete segundos: primero mide el ruido del cuarto y luego una nota de tu ${ins.family === 'voz' ? 'voz' : low(ins.name)}. Nada se graba.`}</p>}
+    <div class="row">{busy ? <button class="btn" onClick={() => { stop(); setStage(''); }}><Icon n="stop" />{tr('Cancelar')}</button> : <button class={`btn ${out ? '' : 'main'}`} onClick={start}><Icon n="mic" />{out ? tr('Revisar otra vez') : tr('Revisar el micrófono')}</button>}</div>
   </div>;
 }

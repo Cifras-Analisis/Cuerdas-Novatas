@@ -12,11 +12,12 @@ import { centsTo } from '../core/judge';
 import { chordPresence, threshold } from '../core/mic';
 import { INTERVALS, mod, nameOf, spell } from '../core/music';
 import { addTime, progress, settings } from '../core/store';
+import { tr } from '../i18n';
 
 const LIVE = [
-  { id: 'eco', title: 'Eco', icon: 'mic', text: 'La app toca una frase corta y tú la repites con tu instrumento.', levels: ['Dos notas', 'Tres notas', 'Cuatro notas', 'Cinco notas', 'Seis notas, con saltos'] },
-  { id: 'cantar', title: 'Cantar intervalos', icon: 'mic', text: 'Igualas una nota con tu voz, en la octava que te quede cómoda, y desde ahí cantas el intervalo.', levels: ['Unísono y octava', 'Tercera mayor y quinta', 'Con cuarta y tercera menor', 'Con segunda y sexta mayores', 'Todos'] },
-  { id: 'melodia', title: 'Dictado melódico', icon: 'leer', text: 'Escucha una melodía y repítela en el diapasón o el teclado de la pantalla.', levels: ['Tres notas', 'Cuatro notas', 'Cinco notas', 'Seis notas', 'Ocho notas, con saltos'] },
+  { id: 'eco', title: tr('Eco'), icon: 'mic', text: tr('La app toca una frase corta y tú la repites con tu instrumento.'), levels: [tr('Dos notas'), tr('Tres notas'), tr('Cuatro notas'), tr('Cinco notas'), tr('Seis notas, con saltos')] },
+  { id: 'cantar', title: tr('Cantar intervalos'), icon: 'mic', text: tr('Igualas una nota con tu voz, en la octava que te quede cómoda, y desde ahí cantas el intervalo.'), levels: [tr('Unísono y octava'), tr('Tercera mayor y quinta'), tr('Con cuarta y tercera menor'), tr('Con segunda y sexta mayores'), tr('Todos')] },
+  { id: 'melodia', title: tr('Dictado melódico'), icon: 'leer', text: tr('Escucha una melodía y repítela en el diapasón o el teclado de la pantalla.'), levels: [tr('Tres notas'), tr('Cuatro notas'), tr('Cinco notas'), tr('Seis notas'), tr('Ocho notas, con saltos')] },
 ];
 const levelsOf = (id: string) => (GAMES.find((g) => g.id === id) ?? LIVE.find((g) => g.id === id)!).levels;
 const stat = (id: string) => progress.value.ear[id] ?? { ok: 0, total: 0, level: 0, streak: 0 };
@@ -24,27 +25,27 @@ const stat = (id: string) => progress.value.ear[id] ?? { ok: 0, total: 0, level:
 function score(id: string, ok: boolean): boolean {
   const s = stat(id), streak = ok ? s.streak + 1 : 0, up = streak >= 8 && s.level < levelsOf(id).length - 1;
   progress.value = { ...progress.value, ear: { ...progress.value.ear, [id]: { ok: s.ok + (ok ? 1 : 0), total: s.total + 1, level: s.level + (up ? 1 : 0), streak: up ? 0 : streak } } };
-  if (up) toast(`Subes de nivel: ${levelsOf(id)[s.level + 1].toLowerCase()}.`);
+  if (up) toast(tr`Subes de nivel: ${levelsOf(id)[s.level + 1].toLowerCase()}.`);
   return up;
 }
 const setLevel = (id: string, level: number) => { progress.value = { ...progress.value, ear: { ...progress.value.ear, [id]: { ...stat(id), level, streak: 0 } } }; };
 
 export function Ear() {
-  const row = (g: { id: string; title: string; text: string; icon: string; levels: string[] }) => { const s = stat(g.id); return <a class="tile" href={`#/oido/${g.id}`}><Med n={g.icon} /><h3>{g.title}</h3><p>{g.text}</p>{s.total > 0 && <p class="num">Nivel {s.level + 1} de {g.levels.length}, {Math.round((s.ok / s.total) * 100)} % de aciertos</p>}</a>; };
-  return <div class="view"><Head title="Oído">Cinco minutos al día bastan. Con ocho aciertos seguidos subes de nivel.</Head>
-    <div class="stack lg"><section class="stack"><h2>Con tu instrumento o tu voz</h2><div class="grid">{LIVE.map(row)}</div></section><section class="stack"><h2>Escuchar y responder</h2><div class="grid">{GAMES.map(row)}</div></section></div></div>;
+  const row = (g: { id: string; title: string; text: string; icon: string; levels: string[] }) => { const s = stat(g.id); return <a class="tile" href={`#/oido/${g.id}`}><Med n={g.icon} /><h3>{g.title}</h3><p>{g.text}</p>{s.total > 0 && <p class="num">{tr`Nivel ${s.level + 1} de ${g.levels.length}, ${Math.round((s.ok / s.total) * 100)} % de aciertos`}</p>}</a>; };
+  return <div class="view"><Head title={tr('Oído')}>{tr('Cinco minutos al día bastan. Con ocho aciertos seguidos subes de nivel.')}</Head>
+    <div class="stack lg"><section class="stack"><h2>{tr('Con tu instrumento o tu voz')}</h2><div class="grid">{LIVE.map(row)}</div></section><section class="stack"><h2>{tr('Escuchar y responder')}</h2><div class="grid">{GAMES.map(row)}</div></section></div></div>;
 }
 
 export function EarGame({ id }: { id: string }) {
   const g = GAMES.find((x) => x.id === id), live = LIVE.find((x) => x.id === id), t0 = useRef(performance.now());
   useEffect(() => () => addTime('oido', Math.min(3600, (performance.now() - t0.current) / 1000)), []);
   const info = g ?? live;
-  if (!info) return <div class="view"><Head title="Oído" back="#/oido">No encontré ese ejercicio.</Head></div>;
+  if (!info) return <div class="view"><Head title={tr('Oído')} back="#/oido">{tr('No encontré ese ejercicio.')}</Head></div>;
   const s = stat(id);
-  return <div class="view" style="max-width:860px"><Head title={info.title} back="#/oido" side={<select style="width:auto;max-width:100%" aria-label="Nivel" value={s.level} onChange={(e) => setLevel(id, Number(e.currentTarget.value))}>{info.levels.map((l, i) => <option value={i}>{i + 1}. {l}</option>)}</select>}>{info.text}</Head>
+  return <div class="view" style="max-width:860px"><Head title={info.title} back="#/oido" side={<select style="width:auto;max-width:100%" aria-label={tr('Nivel')} value={s.level} onChange={(e) => setLevel(id, Number(e.currentTarget.value))}>{info.levels.map((l, i) => <option value={i}>{i + 1}. {l}</option>)}</select>}>{info.text}</Head>
     {g ? <Choice key={s.level} g={g} level={s.level} /> : id === 'eco' ? <Echo key={s.level} level={s.level} /> : id === 'cantar' ? <Sing key={s.level} level={s.level} /> : <Dictation key={s.level} level={s.level} />}</div>;
 }
-const Tally = ({ id }: { id: string }) => { const s = stat(id); return <div class="row" style="justify-content:space-between"><div class="steps" style="width:190px" role="img" aria-label={`${s.streak} aciertos seguidos de 8`}>{Array.from({ length: 8 }, (_, i) => <i class={i < s.streak ? 'done' : ''} />)}</div><span class="sm dim num">{s.streak ? `${s.streak} seguidos` : ''}</span></div>; };
+const Tally = ({ id }: { id: string }) => { const s = stat(id); return <div class="row" style="justify-content:space-between"><div class="steps" style="width:190px" role="img" aria-label={tr`${s.streak} aciertos seguidos de 8`}>{Array.from({ length: 8 }, (_, i) => <i class={i < s.streak ? 'done' : ''} />)}</div><span class="sm dim num">{s.streak ? tr`${s.streak} seguidos` : ''}</span></div>; };
 
 function Choice({ g, level }: { g: Game; level: number }) {
   const [q, setQ] = useState<Question>(() => g.make(level)), [ans, setAns] = useState<string | null>(null), ins = instrument(settings.value.instrument);
@@ -58,9 +59,9 @@ function Choice({ g, level }: { g: Game; level: number }) {
   const right = ans === q.ok;
   return <div class="card stack">
     <Tally id={g.id} />
-    <div class="row"><button class="btn main" onClick={() => { started.current = true; void play(q.seq, true); }}><Icon n="oir" />{started.current ? 'Oír otra vez' : 'Escuchar'}</button><b class="big">{g.ask}</b></div>
-    <div class="answers" style={q.answers[0].score ? 'grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))' : ''}>{q.answers.map((a) => <button class={`btn ${ans !== null && a.id === q.ok ? 'right' : ans === a.id ? 'wrong' : ''}`} style={a.score ? 'display:block;padding:4px 8px;background:var(--paper)' : ''} onClick={() => { if (ans !== null) { if (q.hear) void play(q.hear(a.id)); return; } setAns(a.id); score(g.id, a.id === q.ok); }}>{a.score ? <><MiniScore def={a.score} scale={36} />{ans !== null && a.id === q.ok && <b class="ok sm">Correcto</b>}</> : a.label}</button>)}</div>
-    {ans !== null && <div class="row" style="justify-content:space-between"><p role="status"><b class={right ? 'ok' : 'warn'}>{right ? 'Bien. ' : 'No era esa. '}</b>{q.explain} <span class="dim">{q.hear ? 'Toca cualquier respuesta para compararla.' : ''}</span></p><button class="btn main" onClick={next}>Siguiente</button></div>}
+    <div class="row"><button class="btn main" onClick={() => { started.current = true; void play(q.seq, true); }}><Icon n="oir" />{started.current ? tr('Oír otra vez') : tr('Escuchar')}</button><b class="big">{g.ask}</b></div>
+    <div class="answers" style={q.answers[0].score ? 'grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))' : ''}>{q.answers.map((a) => <button class={`btn ${ans !== null && a.id === q.ok ? 'right' : ans === a.id ? 'wrong' : ''}`} style={a.score ? 'display:block;padding:4px 8px;background:var(--paper)' : ''} onClick={() => { if (ans !== null) { if (q.hear) void play(q.hear(a.id)); return; } setAns(a.id); score(g.id, a.id === q.ok); }}>{a.score ? <><MiniScore def={a.score} scale={36} />{ans !== null && a.id === q.ok && <b class="ok sm">{tr('Correcto')}</b>}</> : a.label}</button>)}</div>
+    {ans !== null && <div class="row" style="justify-content:space-between"><p role="status"><b class={right ? 'ok' : 'warn'}>{right ? tr('Bien. ') : tr('No era esa. ')}</b>{q.explain} <span class="dim">{q.hear ? tr('Toca cualquier respuesta para compararla.') : ''}</span></p><button class="btn main" onClick={next}>{tr('Siguiente')}</button></div>}
   </div>;
 }
 
@@ -120,12 +121,12 @@ function Echo({ level }: { level: number }) {
   useFrame(() => { const h = st.current.heard, v = h && now() - h.t < 0.4 ? h : null; if ((v && Math.round(v.m)) !== (hear && Math.round(hear.m)) || (v && Math.abs(v.c) < 50) !== (hear && Math.abs(hear.c) < 50)) setHear(v); }, phase === 'toca');
   const name = (m: number) => nameOf(spell(m, q.fifths, s.spelling), { system: s.names });
   const next = () => { const n = make(); setQ(n); setShow(false); void play(n); };
-  const says = !hear ? 'Tu turno. Te escucho…' : Math.abs(hear.c) < 50 ? `Oigo ${name(Math.round(hear.m))}: sostenla un poco` : Math.abs(Math.abs(hear.c) - 1200) < 60 ? `Oigo ${name(Math.round(hear.m))}, pero una octava más ${hear.c > 0 ? 'aguda' : 'grave'}` : `Oigo ${name(Math.round(hear.m))}. Busca más ${hear.c > 0 ? 'grave' : 'agudo'}`;
+  const says = !hear ? tr('Tu turno. Te escucho…') : Math.abs(hear.c) < 50 ? tr`Oigo ${name(Math.round(hear.m))}: sostenla un poco` : Math.abs(Math.abs(hear.c) - 1200) < 60 ? tr`Oigo ${name(Math.round(hear.m))}, pero una octava más ${hear.c > 0 ? tr('aguda') : tr('grave')}` : tr`Oigo ${name(Math.round(hear.m))}. Busca más ${hear.c > 0 ? tr('grave') : tr('agudo')}`;
   return <div class="card stack"><Tally id="eco" />
-    <div class="row" style="justify-content:center;gap:12px;padding:12px 0">{notes.map((m, i) => <div style="display:grid;justify-items:center;gap:6px;min-width:58px"><span class="strbtn" style={`cursor:default;${i < at ? 'border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))' : i === at && phase === 'toca' ? 'border-color:var(--resin)' : ''}`}>{i < at || show || i === 0 ? name(m) : '?'}</span><small class={got[i] === undefined ? 'dim' : Math.abs(got[i]) <= s.tolerance ? 'ok' : got[i] > 0 ? 'high' : 'low'}>{got[i] === undefined ? '' : Math.abs(got[i]) <= s.tolerance ? 'afinada' : got[i] > 0 ? `↑ ${got[i]}` : `↓ ${-got[i]}`}</small></div>)}</div>
-    <p class={`say ${phase === 'bien' || (phase === 'toca' && hear && Math.abs(hear.c) < 50) ? 'ok' : 'dim'}`} style="text-align:center" aria-live="polite">{phase === 'listo' ? 'Te doy la primera nota. Las demás las buscas tú.' : phase === 'oye' ? 'Escucha…' : phase === 'toca' ? says : show ? 'Bien. Esta no cuenta porque viste la respuesta.' : 'La sacaste de oído'}</p>
+    <div class="row" style="justify-content:center;gap:12px;padding:12px 0">{notes.map((m, i) => <div style="display:grid;justify-items:center;gap:6px;min-width:58px"><span class="strbtn" style={`cursor:default;${i < at ? 'border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))' : i === at && phase === 'toca' ? 'border-color:var(--resin)' : ''}`}>{i < at || show || i === 0 ? name(m) : '?'}</span><small class={got[i] === undefined ? 'dim' : Math.abs(got[i]) <= s.tolerance ? 'ok' : got[i] > 0 ? 'high' : 'low'}>{got[i] === undefined ? '' : Math.abs(got[i]) <= s.tolerance ? tr('afinada') : got[i] > 0 ? `↑ ${got[i]}` : `↓ ${-got[i]}`}</small></div>)}</div>
+    <p class={`say ${phase === 'bien' || (phase === 'toca' && hear && Math.abs(hear.c) < 50) ? 'ok' : 'dim'}`} style="text-align:center" aria-live="polite">{phase === 'listo' ? tr('Te doy la primera nota. Las demás las buscas tú.') : phase === 'oye' ? tr('Escucha…') : phase === 'toca' ? says : show ? tr('Bien. Esta no cuenta porque viste la respuesta.') : tr('La sacaste de oído')}</p>
     {show && ins.strings.length > 0 && <Fingerboard ins={ins} fifths={q.fifths} marks={notes.map((m) => place(ins, m)).filter((x): x is Mark => !!x)} />}
-    <div class="row" style="justify-content:center">{phase === 'bien' ? <button class="btn main" onClick={next}>Siguiente frase</button> : <button class="btn main" disabled={phase === 'oye'} onClick={() => void play()}><Icon n="oir" />{phase === 'listo' ? 'Empezar' : 'Oír otra vez'}</button>}{phase !== 'bien' && phase !== 'listo' && <><button class="btn" onClick={() => { if (!show) score('eco', false); setShow(true); }}>Ver las notas</button><button class="btn" onClick={next}>Otra frase</button></>}</div></div>;
+    <div class="row" style="justify-content:center">{phase === 'bien' ? <button class="btn main" onClick={next}>{tr('Siguiente frase')}</button> : <button class="btn main" disabled={phase === 'oye'} onClick={() => void play()}><Icon n="oir" />{phase === 'listo' ? tr('Empezar') : tr('Oír otra vez')}</button>}{phase !== 'bien' && phase !== 'listo' && <><button class="btn" onClick={() => { if (!show) score('eco', false); setShow(true); }}>{tr('Ver las notas')}</button><button class="btn" onClick={next}>{tr('Otra frase')}</button></>}</div></div>;
 }
 const place = (ins: Instrument, m: number): Mark | null => { let b: Mark | null = null; ins.strings.forEach((o, i) => { const f = m - o; if (f >= 0 && f <= 7 && (!b || f < b.fret)) b = { string: i, fret: f, kind: 'escala' }; }); return b; };
 
@@ -152,7 +153,7 @@ function Sing({ level }: { level: number }) {
     else {
       x.c = centsTo(m, x.base + q.n, low);
       const from = (m - x.base) * 100;
-      setSay(Math.abs(x.c) <= 35 ? '' : Math.abs(from) < 45 ? 'Esa es la primera nota. Falta subir' : Math.abs(mod(x.c + 600, 1200) - 600) < 45 ? `Es la nota, pero una octava más ${x.c > 0 ? 'arriba' : 'abajo'}` : x.c > 0 ? 'Baja un poco' : 'Sube más');
+      setSay(Math.abs(x.c) <= 35 ? '' : Math.abs(from) < 45 ? tr('Esa es la primera nota. Falta subir') : Math.abs(mod(x.c + 600, 1200) - 600) < 45 ? tr`Es la nota, pero una octava más ${x.c > 0 ? tr('arriba') : tr('abajo')}` : x.c > 0 ? tr('Baja un poco') : tr('Sube más'));
     }
     if (low && x.step && Math.abs((m - x.base - q.n) * 100) < 50) return;
     x.held = Math.abs(x.c) <= 35 ? x.held + dt : Math.max(0, x.held - dt);
@@ -165,11 +166,11 @@ function Sing({ level }: { level: number }) {
   const next = () => { const n = make(); setQ(n); setOk(false); ref(n); };
   const answer = () => { const x = st.current, b = x.step ? x.base : q.m; score('cantar', false); x.from = now() + 2.6; void playSequence('acoustic_grand_piano', [{ midi: b, at: 0, dur: 0.9 }, { midi: b + q.n, at: 0.95, dur: 1.4 }], s.a4); };
   const mark = (i: number, t: string) => <span class={ok || step > i ? 'ok' : on && step === i ? '' : 'dim'} style={on && step === i && !ok ? 'font-weight:700' : ''}>{ok || step > i ? '✓ ' : `${i + 1}. `}{t}</span>;
-  return <div class="card stack" style="text-align:center"><Tally id="cantar" /><p class="dim" style="margin:0 auto">{first ? `Iguala la nota que suena, ${nameOf(spell(q.m, 0, s.spelling), { system: s.names })}:` : `Desde ${nameOf(spell(q.m, 0, s.spelling), { system: s.names })}, canta hacia arriba:`}</p><h2 style="font-size:2.2rem">{INTERVALS[q.n]}</h2>
-    {!first && <div class="row" style="justify-content:center;gap:18px">{mark(0, 'La nota que suena')}{mark(1, INTERVALS[q.n])}</div>}
+  return <div class="card stack" style="text-align:center"><Tally id="cantar" /><p class="dim" style="margin:0 auto">{first ? tr`Iguala la nota que suena, ${nameOf(spell(q.m, 0, s.spelling), { system: s.names })}:` : tr`Desde ${nameOf(spell(q.m, 0, s.spelling), { system: s.names })}, canta hacia arriba:`}</p><h2 style="font-size:2.2rem">{INTERVALS[q.n]}</h2>
+    {!first && <div class="row" style="justify-content:center;gap:18px">{mark(0, tr('La nota que suena'))}{mark(1, INTERVALS[q.n])}</div>}
     <Gauge read={() => (on ? st.current.c : null)} /><div class="bar"><i style={`width:${held * 100}%;background:var(--ok)`} /></div>
-    <p class={`say ${ok ? 'ok' : 'dim'}`} aria-live="polite">{ok ? 'Exacto' : on ? say || (step ? `Ahora ${INTERVALS[q.n].toLowerCase()} más arriba` : 'Canta la misma nota con «la» y sostén') : first ? '' : 'Primero cantas la nota que suena y luego subes.'}</p>
-    <div class="row" style="justify-content:center">{ok ? <button class="btn main" onClick={next}>Siguiente</button> : <><button class="btn main" onClick={() => ref()}><Icon n="oir" />{on ? 'Oír la primera nota' : 'Empezar'}</button>{on && <button class="btn" onClick={answer}>Oír la respuesta</button>}{on && <button class="btn" onClick={next}>Otra</button>}</>}</div></div>;
+    <p class={`say ${ok ? 'ok' : 'dim'}`} aria-live="polite">{ok ? tr('Exacto') : on ? say || (step ? tr`Ahora ${INTERVALS[q.n].toLowerCase()} más arriba` : tr('Canta la misma nota con «la» y sostén')) : first ? '' : tr('Primero cantas la nota que suena y luego subes.')}</p>
+    <div class="row" style="justify-content:center">{ok ? <button class="btn main" onClick={next}>{tr('Siguiente')}</button> : <><button class="btn main" onClick={() => ref()}><Icon n="oir" />{on ? tr('Oír la primera nota') : tr('Empezar')}</button>{on && <button class="btn" onClick={answer}>{tr('Oír la respuesta')}</button>}{on && <button class="btn" onClick={next}>{tr('Otra')}</button>}</>}</div></div>;
 }
 
 function Dictation({ level }: { level: number }) {
@@ -181,8 +182,8 @@ function Dictation({ level }: { level: number }) {
   const fm = km.flatMap((k) => { const p = place(ins, k.midi); return p ? [{ ...p, kind: k.kind as Mark['kind'] }] : []; });
   const next = () => { const n = make(); setQ(n); setI(1); setBad(null); setMiss(0); play(n); };
   const strip = useMemo(() => notes.map((m) => nameOf(spell(m, q.fifths, s.spelling), { system: s.names })), [q, s.names, s.spelling]);
-  return <div class="card stack"><Tally id="melodia" /><div class="row" style="justify-content:space-between"><button class="btn main" onClick={() => play()}><Icon n="oir" />Escuchar</button></div>
+  return <div class="card stack"><Tally id="melodia" /><div class="row" style="justify-content:space-between"><button class="btn main" onClick={() => play()}><Icon n="oir" />{tr('Escuchar')}</button></div>
     <div class="row" style="justify-content:center;gap:8px">{strip.map((n, k) => <span class="strbtn" style={`width:52px;min-height:52px;font-size:1.05rem;cursor:default;${k < i ? 'border-color:var(--ok)' : k === i ? 'border-color:var(--resin)' : ''}`}>{k < i ? n : '?'}</span>)}</div>
     {board === 'piano' ? <Piano from={z.lo - 2} to={z.hi + 2} marks={km} onTap={tap} names /> : <Fingerboard ins={ins} marks={fm} frets={7} onTap={(st, f) => tap(ins.strings[st] + f)} />}
-    <div class="row" style="justify-content:space-between"><p class={done ? 'ok' : bad !== null ? 'warn' : 'dim'} role="status">{done ? (miss <= 1 ? 'Muy buen oído.' : 'Completada. Escúchala otra vez y cántala.') : bad !== null ? (bad < notes[i] ? 'La nota que buscas es más aguda.' : 'La nota que buscas es más grave.') : 'La primera nota ya está puesta.'}</p>{done && <button class="btn main" onClick={next}>Siguiente</button>}</div></div>;
+    <div class="row" style="justify-content:space-between"><p class={done ? 'ok' : bad !== null ? 'warn' : 'dim'} role="status">{done ? (miss <= 1 ? tr('Muy buen oído.') : tr('Completada. Escúchala otra vez y cántala.')) : bad !== null ? (bad < notes[i] ? tr('La nota que buscas es más aguda.') : tr('La nota que buscas es más grave.')) : tr('La primera nota ya está puesta.')}</p>{done && <button class="btn main" onClick={next}>{tr('Siguiente')}</button>}</div></div>;
 }

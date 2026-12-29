@@ -3,6 +3,7 @@
 import { DIV, harmonyXml } from './dsl';
 import type { Instrument } from './instruments';
 import { LETTERS, mod, spell, type Spelled } from './music';
+import { tr } from '../i18n';
 
 export interface TabNote { /** 0 = cuerda de arriba del dibujo, la más aguda */ line: number; fret: number; /** ligado con la nota anterior de la cuerda: h, p o deslizado */ tied?: boolean }
 export interface TabEvent { /** columna dentro del compás */ col: number; notes: TabNote[] }
@@ -87,7 +88,7 @@ function readCount(l: string): { x: number; v: number }[] | null {
 
 /** Encuentra las tablaturas de un texto. Devuelve una por cada cantidad de cuerdas, primero la más larga. */
 export function readTabs(text: string, prefer?: Instrument): Tab[] {
-  if (text.length > 400000) throw new Error('El texto es demasiado largo para ser una tablatura.');
+  if (text.length > 400000) throw new Error(tr('El texto es demasiado largo para ser una tablatura.'));
   const lines = text.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n'), found = new Map<number, { names: string[]; bars: TabBar[]; muted: number; timed: number }>();
   for (let i = 0; i < lines.length;) {
     const rows: Raw[] = [];
@@ -249,5 +250,5 @@ export function tabToXml(t: Tab, o: { title?: string; composer?: string; beats?:
   const beats = o.beats ?? t.beats, beatType = o.beatType ?? t.beatType, full = (beats * 4 * DIV) / beatType, open = t.tuning.map((m) => m + t.capo), low = open.length > 5 || (open.length < 5 && open[0] < 55);
   const bars: HitBar[] = t.bars.map((b) => { const at = timesOf(b, full); return { beats, beatType, open: b.open, close: b.close, hits: b.events.map((e, i) => ({ at: at[i], notes: e.notes.map((n) => ({ midi: open[n.line] + n.fret, string: n.line + 1, fret: n.fret, tied: n.tied })) })) }; });
   // el bajo y la guitarra se leen una octava más arriba de lo que suenan
-  return writeXml(bars, { title: o.title || t.title || 'Tablatura', composer: o.composer, tempo: o.tempo ?? t.tempo, strings: t.tuning, capo: t.capo, octaveDown: low, clef: open[open.length - 1] <= 33 && open.length <= 5 ? 'F' : 'G' });
+  return writeXml(bars, { title: o.title || t.title || tr('Tablatura'), composer: o.composer, tempo: o.tempo ?? t.tempo, strings: t.tuning, capo: t.capo, octaveDown: low, clef: open[open.length - 1] <= 33 && open.length <= 5 ? 'F' : 'G' });
 }

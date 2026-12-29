@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { color, fit, useFrame } from './ui';
 import { settings } from '../core/store';
+import { tr } from '../i18n';
 
 /** Medidor de cents con historial: el tiempo baja por la pantalla, el centro es la nota exacta. */
 export function Gauge({ read }: { read: () => number | null }) {
@@ -40,5 +41,5 @@ export function Gauge({ read }: { read: () => number | null }) {
       if (shown.current > tol) { x.strokeStyle = color('high-line'); x.lineWidth = 1.5; x.stroke(); }
     }
   });
-  return <div class="gauge"><canvas ref={ref} aria-label="Desviación en cents" /></div>;
+  return <div class="gauge"><canvas ref={ref} aria-label={tr('Desviación en cents')} /></div>;
 }

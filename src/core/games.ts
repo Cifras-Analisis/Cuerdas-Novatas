@@ -1,6 +1,7 @@
 // Preguntas de entrenamiento auditivo. Cada juego genera preguntas según el nivel.
 import { CHORDS, INTERVALS, SCALES, mod } from './music';
 import { songXml, type SongDef } from './dsl';
+import { tr } from '../i18n';
 
 export interface Ev { midi: number | number[]; at: number; dur: number; gain?: number }
 export interface Answer { id: string; label: string; score?: SongDef }
@@ -14,7 +15,7 @@ export const shuffle = <T>(a: T[]) => { const b = [...a]; for (let i = b.length 
 const IV_LEVELS = [[3, 4, 7], [3, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 12], [1, 2, 3, 4, 5, 7, 8, 9, 12], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]];
 const CH_LEVELS = [['M', 'm'], ['M', 'm', 'dim'], ['M', 'm', 'dim', 'aug'], ['M', 'm', '7', 'maj7'], ['M', 'm', '7', 'm7', 'maj7', 'dim', 'aug', 'sus4']];
 const SC_LEVELS = [['mayor', 'menor'], ['mayor', 'menor', 'armonica'], ['mayor', 'menor', 'pentamayor', 'pentamenor'], ['mayor', 'menor', 'dorica', 'mixolidia'], ['mayor', 'armonica', 'dorica', 'frigia', 'lidia', 'mixolidia', 'blues']];
-const DEG = ['1 (tónica)', '2', '3', '4', '5 (dominante)', '6', '7 (sensible)'];
+const DEG = [tr('1 (tónica)'), '2', '3', '4', tr('5 (dominante)'), '6', tr('7 (sensible)')];
 const DEG_LEVELS = [[0, 2, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]];
 const CENTS = [45, 32, 24, 17, 12, 8, 5];
 const PROGS: [string, number[]][] = [['I IV V I', [0, 3, 4, 0]], ['I V vi IV', [0, 4, 5, 3]], ['I vi IV V', [0, 5, 3, 4]], ['ii V I I', [1, 4, 0, 0]], ['vi IV I V', [5, 3, 0, 4]], ['I IV I V', [0, 3, 0, 4]], ['I iii IV V', [0, 2, 3, 4]]];
@@ -41,43 +42,43 @@ const rhythmSeq = (bars: Bar[], q: number, at0: number): Ev[] => {
 };
 
 export const GAMES: Game[] = [
-  { id: 'afinacion', title: 'Alta o baja', icon: 'afinar', text: 'Dos notas casi iguales. ¿La segunda está más alta o más baja? Es lo que más ayuda a afinar un violín.', ask: '¿Cómo suena la segunda nota?', levels: CENTS.map((c) => `${c} cents de diferencia`),
+  { id: 'afinacion', title: tr('Alta o baja'), icon: 'afinar', text: tr('Dos notas casi iguales. ¿La segunda está más alta o más baja? Es lo que más ayuda a afinar un violín.'), ask: tr('¿Cómo suena la segunda nota?'), levels: CENTS.map((c) => tr`${c} cents de diferencia`),
     make: (lv) => {
       const m = 57 + rnd(22), c = CENTS[lv], d = pick([-1, 0, 1]), list = lv < 2 ? d || pick([-1, 1]) : d;
       const seq = (x: number): Ev[] => [{ midi: m, at: 0, dur: 1.1 }, { midi: m + (x * c) / 100, at: 1.25, dur: 1.1 }];
-      return { seq: seq(list), answers: [{ id: '-1', label: '↓ Más baja' }, ...(lv < 2 ? [] : [{ id: '0', label: 'Igual' }]), { id: '1', label: '↑ Más alta' }], ok: String(list), explain: list ? `Estaba ${c} cents más ${list > 0 ? 'alta' : 'baja'}.` : 'Eran iguales.', hear: (id) => seq(Number(id)) };
+      return { seq: seq(list), answers: [{ id: '-1', label: tr('↓ Más baja') }, ...(lv < 2 ? [] : [{ id: '0', label: tr('Igual') }]), { id: '1', label: tr('↑ Más alta') }], ok: String(list), explain: list ? tr`Estaba ${c} cents más ${list > 0 ? tr('alta') : tr('baja')}.` : tr('Eran iguales.'), hear: (id) => seq(Number(id)) };
     } },
-  { id: 'intervalos', title: 'Intervalos', icon: 'escala', text: 'Reconoce la distancia entre dos notas, sucesivas o a la vez.', ask: '¿Qué intervalo es?', levels: ['Terceras y quinta', 'Con cuarta y octava', 'Con segundas', 'Con sextas', 'Todos, hacia arriba, abajo y juntos'],
+  { id: 'intervalos', title: tr('Intervalos'), icon: 'escala', text: tr('Reconoce la distancia entre dos notas, sucesivas o a la vez.'), ask: tr('¿Qué intervalo es?'), levels: [tr('Terceras y quinta'), tr('Con cuarta y octava'), tr('Con segundas'), tr('Con sextas'), tr('Todos, hacia arriba, abajo y juntos')],
     make: (lv) => {
       const n = pick(IV_LEVELS[lv]), m = 55 + rnd(15), how = lv < 2 ? 0 : lv < 4 ? rnd(2) : rnd(3);
       const seq = (i: number): Ev[] => (how === 2 ? [{ midi: [m, m + i], at: 0, dur: 1.8 }] : how === 1 ? [{ midi: m + i, at: 0, dur: 0.8 }, { midi: m, at: 0.85, dur: 1.1 }] : [{ midi: m, at: 0, dur: 0.8 }, { midi: m + i, at: 0.85, dur: 1.1 }]);
-      return { seq: seq(n), answers: IV_LEVELS[lv].map((i) => ({ id: String(i), label: INTERVALS[i] })), ok: String(n), explain: `${INTERVALS[n]}: ${n} ${n === 1 ? 'semitono' : 'semitonos'}.`, hear: (id) => seq(Number(id)) };
+      return { seq: seq(n), answers: IV_LEVELS[lv].map((i) => ({ id: String(i), label: INTERVALS[i] })), ok: String(n), explain: `${INTERVALS[n]}: ${n} ${n === 1 ? tr('semitono') : tr('semitonos')}.`, hear: (id) => seq(Number(id)) };
     } },
-  { id: 'acordes', title: 'Acordes', icon: 'acorde', text: 'Distingue mayor, menor, disminuido y los de séptima.', ask: '¿Qué acorde es?', levels: ['Mayor y menor', 'Con disminuido', 'Con aumentado', 'Con séptimas', 'Ocho tipos'], 
+  { id: 'acordes', title: tr('Acordes'), icon: 'acorde', text: tr('Distingue mayor, menor, disminuido y los de séptima.'), ask: tr('¿Qué acorde es?'), levels: [tr('Mayor y menor'), tr('Con disminuido'), tr('Con aumentado'), tr('Con séptimas'), tr('Ocho tipos')], 
     make: (lv) => {
       const id = pick(CH_LEVELS[lv]), m = 52 + rnd(12), def = (x: string) => CHORDS.find((c) => c.id === x)!;
       const seq = (x: string): Ev[] => { const n = def(x).steps.map((s) => m + s); return [{ midi: n, at: 0, dur: 1.5 }, ...n.map((k, i) => ({ midi: k, at: 1.7 + i * 0.3, dur: 0.9 }))]; };
-      return { piano: true, seq: seq(id), answers: CH_LEVELS[lv].map((x) => ({ id: x, label: def(x).name })), ok: id, explain: `${def(id).name}: ${def(id).steps.slice(1).map((s) => INTERVALS[s].toLowerCase()).join(', ')} desde la nota grave.`, hear: seq };
+      return { piano: true, seq: seq(id), answers: CH_LEVELS[lv].map((x) => ({ id: x, label: def(x).name })), ok: id, explain: tr`${def(id).name}: ${def(id).steps.slice(1).map((s) => INTERVALS[s].toLowerCase()).join(', ')} desde la nota grave.`, hear: seq };
     } },
-  { id: 'escalas', title: 'Escalas', icon: 'escala', text: 'Identifica el color de cada escala.', ask: '¿Qué escala es?', levels: ['Mayor y menor', 'Con menor armónica', 'Con pentatónicas', 'Con modos dórico y mixolidio', 'Siete escalas'],
+  { id: 'escalas', title: tr('Escalas'), icon: 'escala', text: tr('Identifica el color de cada escala.'), ask: tr('¿Qué escala es?'), levels: [tr('Mayor y menor'), tr('Con menor armónica'), tr('Con pentatónicas'), tr('Con modos dórico y mixolidio'), tr('Siete escalas')],
     make: (lv) => {
       const id = pick(SC_LEVELS[lv]), m = 55 + rnd(12), def = (x: string) => SCALES.find((c) => c.id === x)!;
       const seq = (x: string): Ev[] => [...def(x).steps, 12].map((s, i) => ({ midi: m + s, at: i * 0.36, dur: 0.42 }));
-      return { seq: seq(id), answers: SC_LEVELS[lv].map((x) => ({ id: x, label: def(x).name })), ok: id, explain: `Era ${def(id).name.toLowerCase()}.`, hear: seq };
+      return { seq: seq(id), answers: SC_LEVELS[lv].map((x) => ({ id: x, label: def(x).name })), ok: id, explain: tr`Era ${def(id).name.toLowerCase()}.`, hear: seq };
     } },
-  { id: 'grados', title: 'Grados de la escala', icon: 'circulo', text: 'Oyes la tonalidad y luego una nota. ¿Qué lugar ocupa? Sirve para sacar canciones de oído.', ask: '¿Qué grado es la última nota?', levels: ['Primero, tercero y quinto', 'Del primero al quinto', 'Los siete'],
+  { id: 'grados', title: tr('Grados de la escala'), icon: 'circulo', text: tr('Oyes la tonalidad y luego una nota. ¿Qué lugar ocupa? Sirve para sacar canciones de oído.'), ask: tr('¿Qué grado es la última nota?'), levels: [tr('Primero, tercero y quinto'), tr('Del primero al quinto'), tr('Los siete')],
     make: (lv) => {
       const d = pick(DEG_LEVELS[lv]), key = 55 + rnd(8);
       const seq = (x: number): Ev[] => [...cadence(key), { midi: key + 12 + MAJ[x], at: 2.9, dur: 1.3, gain: 0.8 }];
-      return { piano: true, seq: seq(d), answers: DEG_LEVELS[lv].map((x) => ({ id: String(x), label: DEG[x] })), ok: String(d), explain: `Era el grado ${DEG[d]}.`, hear: (id) => [{ midi: key + 12 + MAJ[Number(id)], at: 0, dur: 1 }, { midi: key + 12, at: 1.05, dur: 1.1 }] };
+      return { piano: true, seq: seq(d), answers: DEG_LEVELS[lv].map((x) => ({ id: String(x), label: DEG[x] })), ok: String(d), explain: tr`Era el grado ${DEG[d]}.`, hear: (id) => [{ midi: key + 12 + MAJ[Number(id)], at: 0, dur: 1 }, { midi: key + 12, at: 1.05, dur: 1.1 }] };
     } },
-  { id: 'progresiones', title: 'Progresiones', icon: 'acorde', text: 'Sigue el bajo y reconoce los cuatro acordes de una canción.', ask: '¿Qué progresión suena?', levels: ['Tres progresiones', 'Cinco progresiones', 'Siete progresiones'],
+  { id: 'progresiones', title: tr('Progresiones'), icon: 'acorde', text: tr('Sigue el bajo y reconoce los cuatro acordes de una canción.'), ask: tr('¿Qué progresión suena?'), levels: [tr('Tres progresiones'), tr('Cinco progresiones'), tr('Siete progresiones')],
     make: (lv) => {
       const list = PROGS.slice(0, 3 + lv * 2), i = rnd(list.length), key = 53 + rnd(8);
       const seq = (n: string): Ev[] => PROGS.find((p) => p[0] === n)![1].map((d, k) => ({ midi: triad(key, d), at: k * 0.95, dur: 0.92 }));
-      return { piano: true, seq: seq(list[i][0]), answers: list.map((p) => ({ id: p[0], label: p[0].split(' ').join('  ') })), ok: list[i][0], explain: `Era ${list[i][0]}. Las mayúsculas son acordes mayores y las minúsculas, menores.`, hear: seq };
+      return { piano: true, seq: seq(list[i][0]), answers: list.map((p) => ({ id: p[0], label: p[0].split(' ').join('  ') })), ok: list[i][0], explain: tr`Era ${list[i][0]}. Las mayúsculas son acordes mayores y las minúsculas, menores.`, hear: seq };
     } },
-  { id: 'ritmo', title: 'Dictado rítmico', icon: 'metronomo', text: 'Escucha un ritmo y elige cómo se escribe.', ask: '¿Cuál es el ritmo?', levels: ['Negras, corcheas y blancas', 'Con silencios', 'Con puntillo y semicorcheas', 'Dos compases', 'Con tresillos y síncopas'],
+  { id: 'ritmo', title: tr('Dictado rítmico'), icon: 'metronomo', text: tr('Escucha un ritmo y elige cómo se escribe.'), ask: tr('¿Cuál es el ritmo?'), levels: [tr('Negras, corcheas y blancas'), tr('Con silencios'), tr('Con puntillo y semicorcheas'), tr('Dos compases'), tr('Con tresillos y síncopas')],
     make: (lv) => {
       const beats = 4, count = lv >= 3 ? 2 : 1, q = 60 / 84, ok = Array.from({ length: count }, () => bar(lv, beats));
       const all = [ok], seen = new Set([ok.map(barDsl).join()]);
@@ -89,7 +90,7 @@ export const GAMES: Game[] = [
       }
       const opts = shuffle(all.map((b, i) => ({ id: String(i), label: '', score: rhythmDef(b, beats) })));
       const clicks = Array.from({ length: beats * (count + 1) }, (_, i) => ({ at: i * q, accent: (i % beats ? 0 : 2) as 0 | 2 }));
-      return { seq: rhythmSeq(ok, q, beats * q), clicks, answers: opts, ok: '0', explain: 'Los primeros cuatro golpes son la cuenta de entrada.', hear: (id) => rhythmSeq(all[Number(id)], q, 0) };
+      return { seq: rhythmSeq(ok, q, beats * q), clicks, answers: opts, ok: '0', explain: tr('Los primeros cuatro golpes son la cuenta de entrada.'), hear: (id) => rhythmSeq(all[Number(id)], q, 0) };
     } },
 ];
 /** Una frase para repetir de oído: notas, cuánto dura cada una en pulsos y las alteraciones de su tonalidad. */

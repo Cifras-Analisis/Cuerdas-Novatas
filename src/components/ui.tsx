@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { backText, goBack, origin } from '../core/nav';
+import { tr } from '../i18n';
 
 const P: Record<string, string> = {
   inicio: 'M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z', lecciones: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V19.500',
@@ -45,7 +46,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return <div class="modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
     <div class="card stack" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-      <div class="row"><h2 class="grow">{title}</h2><button class="btn icon ghost" onClick={onClose} aria-label="Cerrar"><Icon n="cerrar" /></button></div>{children}
+      <div class="row"><h2 class="grow">{title}</h2><button class="btn icon ghost" onClick={onClose} aria-label={tr('Cerrar')}><Icon n="cerrar" /></button></div>{children}
     </div></div>;
 }
 
@@ -62,8 +63,8 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], failed: (e: E
 }
 /** Espera de una pantalla completa. Si no se pudo abrir, lo dice y deja salir. */
 export function Opening({ error }: { error?: string }) {
-  if (!error) return <div class="view"><p class="dim">Abriendo…</p></div>;
-  return <div class="view stack"><h1>No se pudo abrir</h1><p>{error}</p><div><button class="btn main" onClick={() => goBack('tocar')}>{backText(origin('tocar').name)}</button></div></div>;
+  if (!error) return <div class="view"><p class="dim">{tr('Abriendo…')}</p></div>;
+  return <div class="view stack"><h1>{tr('No se pudo abrir')}</h1><p>{error}</p><div><button class="btn main" onClick={() => goBack('tocar')}>{backText(origin('tocar').name)}</button></div></div>;
 }
 /** Dibuja en cada cuadro mientras `on`. */
 export function useFrame(fn: () => void, on = true) {

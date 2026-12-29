@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Instrument } from '../core/instruments';
 import { nameOf, spell } from '../core/music';
 import { settings } from '../core/store';
+import { tr } from '../i18n';
 
 export interface Mark { string: number; fret: number; finger?: number; label?: string; kind?: 'ahora' | 'sigue' | 'escala' | 'raiz' | 'bien' | 'mal'; text?: string }
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   onTap?: (string: number, fret: number) => void; vertical?: boolean; names?: boolean;
 }
 const FC = ['var(--f0)', 'var(--f1)', 'var(--f2)', 'var(--f3)', 'var(--f4)', 'var(--ok)'];
-export const FINGER_NAMES = ['al aire', 'índice', 'medio', 'anular', 'meñique'];
+export const FINGER_NAMES = [tr('al aire'), tr('índice'), tr('medio'), tr('anular'), tr('meñique')];
 
 /** Diapasón a escala: los trastes se acercan como en el instrumento real. */
 export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7, fifths = 0, live, onTap, vertical, names = settings.value.labels }: Props) {
@@ -37,7 +38,7 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
   const tapes = [2, 4, 5, 7].filter((f) => f <= frets);
   const inlay = [3, 5, 7, 9, 12, 15].filter((f) => f <= frets);
   const [bx, by] = xy(0, 0), [cx, cy] = xy(len, W);
-  return <svg ref={box} class="fb" viewBox={`0 0 ${vw} ${vh}`} style={vertical ? 'max-height:62vh' : ''} role="img" aria-label={`Diapasón de ${ins.name}`}>
+  return <svg ref={box} class="fb" viewBox={`0 0 ${vw} ${vh}`} style={vertical ? 'max-height:62vh' : ''} role="img" aria-label={tr`Diapasón de ${ins.name}`}>
     <rect x={Math.min(bx, cx) - (vertical ? 16 : 0)} y={Math.min(by, cy) - (vertical ? 0 : 13)} width={Math.abs(cx - bx) + (vertical ? 32 : 0)} height={Math.abs(cy - by) + (vertical ? 0 : 26)} rx="5" fill="var(--raised)" />
     {line(xy(0, -13), xy(0, W + 13), { stroke: 'var(--ink)', 'stroke-width': 5, 'stroke-linecap': 'round' })}
     {Array.from({ length: frets }, (_, i) => i + 1).map((f) => bow
@@ -74,4 +75,4 @@ export function Fingerboard({ ins, marks, frets = ins.family === 'arco' ? 9 : 7,
 }
 
 export const FingerLegend = ({ ins }: { ins: Instrument }) => (ins.family === 'teclado' || ins.family === 'voz' ? null :
-  <div class="legend">{(ins.id === 'contrabajo' ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]).map((f) => <span><i class={`dot f${f}`} style="font-style:normal">{f}</i>{FINGER_NAMES[f]}</span>)}<span>{ins.family === 'arco' ? 'Abajo, los semitonos desde la cuerda al aire.' : 'Abajo, el número de cada traste.'}</span></div>);
+  <div class="legend">{(ins.id === 'contrabajo' ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]).map((f) => <span><i class={`dot f${f}`} style="font-style:normal">{f}</i>{FINGER_NAMES[f]}</span>)}<span>{ins.family === 'arco' ? tr('Abajo, los semitonos desde la cuerda al aire.') : tr('Abajo, el número de cada traste.')}</span></div>);

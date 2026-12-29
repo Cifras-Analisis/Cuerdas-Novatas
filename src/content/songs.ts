@@ -2,6 +2,7 @@
 import type { SongDef } from '../core/dsl';
 import type { Mode } from '../core/music';
 import scores from './scores.json';
+import { tr, trAll } from '../i18n';
 
 export type Level = 1 | 2 | 3;
 export type Genre = 'infantil' | 'clasica' | 'piano' | 'cine' | 'folk' | 'latina' | 'jazz' | 'italia' | 'navidad' | 'originales' | 'estudio';
@@ -16,7 +17,8 @@ const arp = (b: string, x: string, y: string, z: string) => `${b}e ${x} ${y} ${z
 const TETRIS = 'E5q B4e C5 D5q C5e B4 | A4q A4e C5 E5q D5e C5 | B4q. C5e D5q E5 | C5q A4 A4h | re D5q F5e A5q G5e F5 | E5q. C5e E5q D5e C5 | B4q B4e C5 D5q E5 | C5q A4 A4h |';
 const GRUTA = 'B3e C#4 D4 E4 F#4 D4 F#4q | E#4e C#4 E#4q E4e C4 E4q | B3e C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4h |';
 
-export const SONGS: Song[] = [
+const NAMES = new Set(['title', 'composer']);
+export const SONGS: Song[] = trAll([
   { id: 'estrellita', title: 'Estrellita', composer: 'Melodía francesa, s. XVIII', fifths: 2, beats: 4, beatType: 4, tempo: 84, level: 1, tags: ['violin', 'principiante'],
     notes: 'D4q D4 A4 A4 | B4 B4 A4h | G4q G4 F#4 F#4 | E4 E4 D4h | A4q A4 G4 G4 | F#4 F#4 E4h | A4q A4 G4 G4 | F#4 F#4 E4h | D4q D4 A4 A4 | B4 B4 A4h | G4q G4 F#4 F#4 | E4 E4 D4h |' },
   { id: 'corderito', title: 'María tenía un corderito', composer: 'Tradicional', fifths: 2, beats: 4, beatType: 4, tempo: 92, level: 1, tags: ['violin', 'principiante'],
@@ -99,9 +101,9 @@ export const SONGS: Song[] = [
     notes: 'D4q G4e. G4s G4q B4 | D5h. B4e C5 | D5q B4 E5 C5 | D5w | G5q. F#5e E5q C5 | D5q B4 G4 B4 | A4q C5 B4 F#4 | G4w |' },
   { id: 'avenida', title: 'Avenida sin nombre', composer: 'Cuerdas Novatas, aire de rock en español', fifths: 1, mode: 'menor', beats: 4, beatType: 4, tempo: 118, level: 2, tags: ['guitarra', 'violin'], genre: 'originales', harmony: 'Em|C|G|D|Em|C|G|D|Em|C|G|D|Em|C|D|Em',
     notes: 'E5q. D5e B4q G4 | C5q. B4e G4h | B4q. A4e G4q B4 | A4h. re B4 | E5q. D5e B4q G4 | C5q D5 E5h | D5q. B4e G4q A4 | F#4h. rq | G5q. F#5e E5q B4 | E5q. D5e C5h | D5q. C5e B4q G4 | A4h F#4 | G5q. F#5e E5q B4 | C5q D5 E5 G5 | F#5q. E5e D5q B4 | E5w |' },
-];
+], NAMES);
 /** Partituras en archivo, preparadas con tools/repertorio.mjs. */
-export const SCORES = scores as { id: string; title: string; composer: string; genre: Genre; level: Level; fifths: number; mode: Mode }[];
+export const SCORES = trAll(scores, NAMES) as { id: string; title: string; composer: string; genre: Genre; level: Level; fifths: number; mode: Mode }[];
 const OF: Record<string, Genre> = { estrellita: 'infantil', corderito: 'infantil', luna: 'infantil', martinillo: 'infantil', hanschen: 'infantil', susanna: 'folk', cascabeles: 'navidad', marinero: 'folk', gracia: 'folk', verdes: 'folk', 'arpegio-do': 'estudio', andaluza: 'estudio', 'sol-naciente': 'folk', 'alegria-piano': 'piano', 'minueto-piano': 'piano' };
 export const genreOf = (s: Song): Genre => s.genre ?? OF[s.id] ?? 'clasica';
-export const GENRES: [Genre, string][] = [['infantil', 'Para empezar'], ['clasica', 'Clásica'], ['piano', 'Piano clásico'], ['cine', 'Cine y videojuegos'], ['folk', 'Folclor'], ['latina', 'Latina'], ['jazz', 'Jazz y blues'], ['italia', 'Italiana'], ['navidad', 'Navidad'], ['originales', 'Originales'], ['estudio', 'Estudios']];
+export const GENRES: [Genre, string][] = [['infantil', tr('Para empezar')], ['clasica', tr('Clásica')], ['piano', tr('Piano clásico')], ['cine', tr('Cine y videojuegos')], ['folk', tr('Folclor')], ['latina', tr('Latina')], ['jazz', tr('Jazz y blues')], ['italia', tr('Italiana')], ['navidad', tr('Navidad')], ['originales', tr('Originales')], ['estudio', tr('Estudios')]];

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Teoría básica: nombres, ortografía según la tonalidad, frecuencias, escalas y acordes.
 
 export interface Spelled { step: number; alter: number; octave: number }
@@ -45,11 +46,11 @@ export function nameOf(s: Spelled, o: { system: NameSystem; acc?: AccMode; fifth
 
 /** «sostenido», «bemol» o «natural», para decirlo con palabras. */
 export const accWord = (alter: number) =>
-  alter === 1 ? 'sostenido' : alter === -1 ? 'bemol' : alter === 2 ? 'doble sostenido' : alter === -2 ? 'doble bemol' : 'natural';
+  alter === 1 ? tr('sostenido') : alter === -1 ? tr('bemol') : alter === 2 ? tr('doble sostenido') : alter === -2 ? tr('doble bemol') : tr('natural');
 
 export function parsePitch(t: string): Spelled {
   const m = /^([A-G])(##|bb|#|b)?(-?\d)$/.exec(t);
-  if (!m) throw new Error(`Nota no válida: ${t}`);
+  if (!m) throw new Error(tr`Nota no válida: ${t}`);
   const alter = { '##': 2, bb: -2, '#': 1, b: -1 }[m[2] ?? ''] ?? 0;
   return { step: LETTERS.indexOf(m[1]), alter, octave: Number(m[3]) };
 }
@@ -63,7 +64,7 @@ export type Mode = 'mayor' | 'menor' | 'dórico';
 export const keyName = (fifths: number, sys: NameSystem, mode: Mode | boolean = 'mayor') => {
   const m = mode === true ? 'menor' : mode || 'mayor';
   // el dórico comparte armadura con la mayor que está un tono por debajo
-  return `${conv((m === 'mayor' ? MAJOR : m === 'menor' ? MINOR : [...MAJOR.slice(2), 'Sol♯', 'Re♯'])[fifths + 7], sys)} ${m}`;
+  return `${conv((m === 'mayor' ? MAJOR : m === 'menor' ? MINOR : [...MAJOR.slice(2), 'Sol♯', 'Re♯'])[fifths + 7], sys)} ${m === 'mayor' ? tr('mayor') : m === 'menor' ? tr('menor') : tr('dórico')}`;
 };
 /** Armadura (en quintas) de la tonalidad mayor cuya tónica es esta altura; prefiere pocas alteraciones. */
 export function majorFifths(pc: number): number {
@@ -73,41 +74,41 @@ export function majorFifths(pc: number): number {
 
 export interface ScaleDef { id: string; name: string; steps: number[]; /** quintas respecto a la mayor de la misma tónica */ shift: number }
 export const SCALES: ScaleDef[] = [
-  { id: 'mayor', name: 'Mayor', steps: [0, 2, 4, 5, 7, 9, 11], shift: 0 },
-  { id: 'menor', name: 'Menor natural', steps: [0, 2, 3, 5, 7, 8, 10], shift: -3 },
-  { id: 'armonica', name: 'Menor armónica', steps: [0, 2, 3, 5, 7, 8, 11], shift: -3 },
-  { id: 'melodica', name: 'Menor melódica', steps: [0, 2, 3, 5, 7, 9, 11], shift: -3 },
-  { id: 'pentamayor', name: 'Pentatónica mayor', steps: [0, 2, 4, 7, 9], shift: 0 },
-  { id: 'pentamenor', name: 'Pentatónica menor', steps: [0, 3, 5, 7, 10], shift: -3 },
+  { id: 'mayor', name: tr('Mayor'), steps: [0, 2, 4, 5, 7, 9, 11], shift: 0 },
+  { id: 'menor', name: tr('Menor natural'), steps: [0, 2, 3, 5, 7, 8, 10], shift: -3 },
+  { id: 'armonica', name: tr('Menor armónica'), steps: [0, 2, 3, 5, 7, 8, 11], shift: -3 },
+  { id: 'melodica', name: tr('Menor melódica'), steps: [0, 2, 3, 5, 7, 9, 11], shift: -3 },
+  { id: 'pentamayor', name: tr('Pentatónica mayor'), steps: [0, 2, 4, 7, 9], shift: 0 },
+  { id: 'pentamenor', name: tr('Pentatónica menor'), steps: [0, 3, 5, 7, 10], shift: -3 },
   { id: 'blues', name: 'Blues', steps: [0, 3, 5, 6, 7, 10], shift: -3 },
-  { id: 'dorica', name: 'Dórica', steps: [0, 2, 3, 5, 7, 9, 10], shift: -2 },
-  { id: 'frigia', name: 'Frigia', steps: [0, 1, 3, 5, 7, 8, 10], shift: -4 },
-  { id: 'lidia', name: 'Lidia', steps: [0, 2, 4, 6, 7, 9, 11], shift: 1 },
-  { id: 'mixolidia', name: 'Mixolidia', steps: [0, 2, 4, 5, 7, 9, 10], shift: -1 },
-  { id: 'cromatica', name: 'Cromática', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], shift: 0 },
-  { id: 'arpmayor', name: 'Arpegio mayor', steps: [0, 4, 7], shift: 0 },
-  { id: 'arpmenor', name: 'Arpegio menor', steps: [0, 3, 7], shift: -3 },
-  { id: 'arpdom', name: 'Arpegio de séptima', steps: [0, 4, 7, 10], shift: -1 },
+  { id: 'dorica', name: tr('Dórica'), steps: [0, 2, 3, 5, 7, 9, 10], shift: -2 },
+  { id: 'frigia', name: tr('Frigia'), steps: [0, 1, 3, 5, 7, 8, 10], shift: -4 },
+  { id: 'lidia', name: tr('Lidia'), steps: [0, 2, 4, 6, 7, 9, 11], shift: 1 },
+  { id: 'mixolidia', name: tr('Mixolidia'), steps: [0, 2, 4, 5, 7, 9, 10], shift: -1 },
+  { id: 'cromatica', name: tr('Cromática'), steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], shift: 0 },
+  { id: 'arpmayor', name: tr('Arpegio mayor'), steps: [0, 4, 7], shift: 0 },
+  { id: 'arpmenor', name: tr('Arpegio menor'), steps: [0, 3, 7], shift: -3 },
+  { id: 'arpdom', name: tr('Arpegio de séptima'), steps: [0, 4, 7, 10], shift: -1 },
 ];
 
 export interface ChordDef { id: string; name: string; suffix: string; steps: number[] }
 export const CHORDS: ChordDef[] = [
-  { id: 'M', name: 'Mayor', suffix: '', steps: [0, 4, 7] },
-  { id: 'm', name: 'Menor', suffix: 'm', steps: [0, 3, 7] },
-  { id: '7', name: 'Séptima', suffix: '7', steps: [0, 4, 7, 10] },
-  { id: 'm7', name: 'Menor séptima', suffix: 'm7', steps: [0, 3, 7, 10] },
-  { id: 'maj7', name: 'Séptima mayor', suffix: 'maj7', steps: [0, 4, 7, 11] },
-  { id: 'dim', name: 'Disminuido', suffix: 'dim', steps: [0, 3, 6] },
-  { id: 'aug', name: 'Aumentado', suffix: 'aug', steps: [0, 4, 8] },
-  { id: 'sus4', name: 'Suspendido 4', suffix: 'sus4', steps: [0, 5, 7] },
-  { id: 'sus2', name: 'Suspendido 2', suffix: 'sus2', steps: [0, 2, 7] },
-  { id: '6', name: 'Sexta', suffix: '6', steps: [0, 4, 7, 9] },
-  { id: 'add9', name: 'Con novena', suffix: 'add9', steps: [0, 4, 7, 2] },
-  { id: 'm7b5', name: 'Semidisminuido', suffix: 'm7b5', steps: [0, 3, 6, 10] },
-  { id: 'dim7', name: 'Disminuido séptima', suffix: 'dim7', steps: [0, 3, 6, 9] },
+  { id: 'M', name: tr('Mayor'), suffix: '', steps: [0, 4, 7] },
+  { id: 'm', name: tr('Menor'), suffix: 'm', steps: [0, 3, 7] },
+  { id: '7', name: tr('Séptima'), suffix: '7', steps: [0, 4, 7, 10] },
+  { id: 'm7', name: tr('Menor séptima'), suffix: 'm7', steps: [0, 3, 7, 10] },
+  { id: 'maj7', name: tr('Séptima mayor'), suffix: 'maj7', steps: [0, 4, 7, 11] },
+  { id: 'dim', name: tr('Disminuido'), suffix: 'dim', steps: [0, 3, 6] },
+  { id: 'aug', name: tr('Aumentado'), suffix: 'aug', steps: [0, 4, 8] },
+  { id: 'sus4', name: tr('Suspendido 4'), suffix: 'sus4', steps: [0, 5, 7] },
+  { id: 'sus2', name: tr('Suspendido 2'), suffix: 'sus2', steps: [0, 2, 7] },
+  { id: '6', name: tr('Sexta'), suffix: '6', steps: [0, 4, 7, 9] },
+  { id: 'add9', name: tr('Con novena'), suffix: 'add9', steps: [0, 4, 7, 2] },
+  { id: 'm7b5', name: tr('Semidisminuido'), suffix: 'm7b5', steps: [0, 3, 6, 10] },
+  { id: 'dim7', name: tr('Disminuido séptima'), suffix: 'dim7', steps: [0, 3, 6, 9] },
 ];
 
 export const INTERVALS = [
-  'Unísono', 'Segunda menor', 'Segunda mayor', 'Tercera menor', 'Tercera mayor', 'Cuarta justa', 'Tritono',
-  'Quinta justa', 'Sexta menor', 'Sexta mayor', 'Séptima menor', 'Séptima mayor', 'Octava',
+  tr('Unísono'), tr('Segunda menor'), tr('Segunda mayor'), tr('Tercera menor'), tr('Tercera mayor'), tr('Cuarta justa'), tr('Tritono'),
+  tr('Quinta justa'), tr('Sexta menor'), tr('Sexta mayor'), tr('Séptima menor'), tr('Séptima mayor'), tr('Octava'),
 ];

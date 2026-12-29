@@ -2,6 +2,7 @@
 import { audio, now, output } from './audio';
 import { median } from './judge';
 import { hearAll, listen } from './mic';
+import { tr } from '../i18n';
 
 export async function measureLatency(): Promise<number> {
   hearAll(true);
@@ -28,8 +29,8 @@ async function measure(): Promise<number> {
     const half = base + (top - base) / 2, i = w.findIndex((h) => h.rms >= half);
     if (i > 0) { const a = w[i - 1], b = w[i]; found.push(a.t + ((half - a.rms) / (b.rms - a.rms || 1)) * (b.t - a.t) - t); }
   }
-  if (found.length < 3) throw new Error('El micrófono no oyó los pitidos. Sube el volumen, quita los audífonos y vuelve a probar en silencio.');
+  if (found.length < 3) throw new Error(tr('El micrófono no oyó los pitidos. Sube el volumen, quita los audífonos y vuelve a probar en silencio.'));
   const m = median(found);
-  if (found.filter((x) => Math.abs(x - m) < 0.03).length < 3) throw new Error('Hubo mucho ruido y la medida no es fiable. Prueba otra vez en silencio.');
+  if (found.filter((x) => Math.abs(x - m) < 0.03).length < 3) throw new Error(tr('Hubo mucho ruido y la medida no es fiable. Prueba otra vez en silencio.'));
   return Math.max(0, Math.round(m * 1000));
 }

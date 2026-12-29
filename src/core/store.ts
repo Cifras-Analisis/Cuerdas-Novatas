@@ -5,6 +5,7 @@ import type { Finger } from './fingering';
 import type { ClickSound } from './audio';
 import { INSTRUMENTS } from './instruments';
 import type { Sheet } from './tabview';
+import { tr } from '../i18n';
 
 export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
@@ -119,7 +120,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 // ───── Cambiar de usuario ─────
 /** Lo que depende del equipo y no de quien lo usa. */
 const device = ({ micId, latency, gate, ignore, a4 }: Settings) => ({ micId, latency, gate, ignore, a4 });
-export const userName = (u = users.value.find((x) => x.id === userId.value)) => u?.name || 'Sin nombre';
+export const userName = (u = users.value.find((x) => x.id === userId.value)) => u?.name || tr('Sin nombre');
 export function useUser(id: string) {
   if (id === userId.value || !users.value.some((u) => u.id === id)) return;
   const own = device(settings.value);
@@ -164,8 +165,8 @@ function sameShape<T extends object>(model: T, from: unknown): Partial<T> {
 /** Trae una copia: la suma a los avances de quien la abre o, con `asNew`, crea un usuario con ella. */
 export async function restore(text: string, asNew = false): Promise<string> {
   let d: Backup;
-  try { d = JSON.parse(text) as Backup; } catch { throw new Error('Ese archivo no es una copia de Cuerdas Novatas.'); }
-  if (d?.app !== 'cuerdas-novatas' || !d.settings || !d.progress) throw new Error('Ese archivo no es una copia de Cuerdas Novatas.');
+  try { d = JSON.parse(text) as Backup; } catch { throw new Error(tr('Ese archivo no es una copia de Cuerdas Novatas.')); }
+  if (d?.app !== 'cuerdas-novatas' || !d.settings || !d.progress) throw new Error(tr('Ese archivo no es una copia de Cuerdas Novatas.'));
   const own = device(settings.value);
   if (asNew) addUser(d.user ?? '');
   const p = progress.value, q = { ...BLANK, ...sameShape(BLANK, d.progress) };

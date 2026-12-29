@@ -26,6 +26,7 @@ import { TabImport, TabReader } from './views/Tabs';
 import { Tool, Tools } from './views/Tools';
 import { Tuner } from './views/Tuner';
 import { Users } from './views/Users';
+import { tr } from './i18n';
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const paint = () => {
@@ -38,7 +39,7 @@ effect(paint);
 effect(() => { if (micTrouble.value) { toast(micTrouble.value); micTrouble.value = ''; } });
 dark.addEventListener('change', paint);
 
-const NAV: [string, string, string][] = [['', 'Inicio', 'inicio'], ['lecciones', 'Lecciones', 'lecciones'], ['tocar', 'Tocar', 'tocar'], ['oido', 'Oído', 'oido'], ['herramientas', 'Herramientas', 'herramientas']];
+const NAV: [string, string, string][] = [['', tr('Inicio'), 'inicio'], ['lecciones', tr('Lecciones'), 'lecciones'], ['tocar', tr('Tocar'), 'tocar'], ['oido', tr('Oído'), 'oido'], ['herramientas', tr('Herramientas'), 'herramientas']];
 const parse = (): [string, string] => { const h = clean(location.hash), i = h.indexOf('/'); return i < 0 ? [h, ''] : [h.slice(0, i), decodeURIComponent(h.slice(i + 1))]; };
 
 function Route({ page, arg }: { page: string; arg: string }) {
@@ -67,7 +68,7 @@ function Guard({ children }: { children: ComponentChildren }) {
   const [e, reset] = useErrorBoundary();
   if (!e) return <>{children}</>;
   console.error(e);
-  return <div class="view"><div class="card stack"><h2>Esta pantalla falló</h2><p class="dim">{(e as Error).message}</p><div class="row"><button class="btn main" onClick={reset}>Volver a intentarlo</button><a class="btn" href="#/">Ir al inicio</a></div></div></div>;
+  return <div class="view"><div class="card stack"><h2>{tr('Esta pantalla falló')}</h2><p class="dim">{(e as Error).message}</p><div class="row"><button class="btn main" onClick={reset}>{tr('Volver a intentarlo')}</button><a class="btn" href="#/">{tr('Ir al inicio')}</a></div></div></div>;
 }
 function App() {
   const [[page, arg], go] = useState(parse());
@@ -79,9 +80,9 @@ function App() {
   const at = sectionOf(trail.value);
   const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Med n={i} />{t}</a>;
   return <div class="shell">
-    <nav class="rail night" aria-label="Principal"><div class="brand goldtext">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
+    <nav class="rail night" aria-label={tr('Principal')}><div class="brand goldtext">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', tr('Ajustes'), 'ajustes'])}</nav>
     <main class={page === 'practicar' || page === 'tutorial' || page === 'editar' ? 'full' : ''}><Guard key={`${userId.value}/${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
-    <nav class="tabs night" aria-label="Principal">{NAV.map(link)}</nav>
+    <nav class="tabs night" aria-label={tr('Principal')}>{NAV.map(link)}</nav>
     <Toast />
   </div>;
 }

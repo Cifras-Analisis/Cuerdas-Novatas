@@ -10,6 +10,7 @@ import { PARTS } from '../core/sections';
 import { plainXml, sheetXml, TWIN, type Sheet } from '../core/tabview';
 import { settings } from '../core/store';
 import type { Verdict } from '../core/judge';
+import { tr } from '../i18n';
 
 export interface ScoreHandle {
   /** Coloca el cursor en una posición (negras) y desplaza la hoja si hace falta. */
@@ -211,12 +212,12 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
     <div ref={page} />
     {tags.map((t) => <span class="tag" style={`left:${t.x}px;top:${t.y}px`}>{t.finger !== undefined && <i class={`dot f${t.finger}`} style="font-style:normal">{t.num}</i>}{t.label}</span>)}
     <div ref={marks} />
-    {onCut && cuts && cuts.length > 1 && cuts.map((c, i) => boxes[c] && <button class="letter" key={`p${i}`} style={`left:${Math.max(0, boxes[c].x0 - 24)}px;top:${Math.max(0, boxes[c].top - 6)}px`} aria-label={`Parte ${PARTS[i]}: empieza en el compás ${score.measures[c]?.label}${i ? '. Arrástrala para moverla' : ''}`} {...grip(c, 'x0', (b) => { if (i) live.current.onCut?.(i, b); }, () => onPart?.(i))}>{PARTS[i]}</button>)}
+    {onCut && cuts && cuts.length > 1 && cuts.map((c, i) => boxes[c] && <button class="letter" key={`p${i}`} style={`left:${Math.max(0, boxes[c].x0 - 24)}px;top:${Math.max(0, boxes[c].top - 6)}px`} aria-label={tr`Parte ${PARTS[i]}: empieza en el compás ${score.measures[c]?.label}${i ? tr('. Arrástrala para moverla') : ''}`} {...grip(c, 'x0', (b) => { if (i) live.current.onCut?.(i, b); }, () => onPart?.(i))}>{PARTS[i]}</button>)}
     {onRange && from && to && <>
-      <button class="grip" style={`left:${from.x0}px;top:${from.top - 6}px;height:${from.height + 12}px`} aria-label={`Inicio: compás ${score.measures[r0]?.label}. Arrástralo para cambiarlo`} {...grip(r0, 'x0', (b) => live.current.onRange?.([Math.min(b, r1), r1]))}><i>Inicio</i></button>
-      <button class="grip end" style={`left:${to.x1}px;top:${to.top - 6}px;height:${to.height + 12}px`} aria-label={`Final: compás ${score.measures[r1]?.label}. Arrástralo para cambiarlo`} {...grip(r1, 'x1', (b) => live.current.onRange?.([r0, Math.max(b, r0)]))}><i>Final</i></button>
+      <button class="grip" style={`left:${from.x0}px;top:${from.top - 6}px;height:${from.height + 12}px`} aria-label={tr`Inicio: compás ${score.measures[r0]?.label}. Arrástralo para cambiarlo`} {...grip(r0, 'x0', (b) => live.current.onRange?.([Math.min(b, r1), r1]))}><i>{tr('Inicio¦marca')}</i></button>
+      <button class="grip end" style={`left:${to.x1}px;top:${to.top - 6}px;height:${to.height + 12}px`} aria-label={tr`Final: compás ${score.measures[r1]?.label}. Arrástralo para cambiarlo`} {...grip(r1, 'x1', (b) => live.current.onRange?.([r0, Math.max(b, r0)]))}><i>{tr('Final')}</i></button>
     </>}
-    {!drawn && !error && <p class="dim" style="padding:28px">{score.notes.length > 1500 ? 'Dibujando la partitura. Es larga: tarda unos segundos…' : 'Dibujando la partitura…'}</p>}
+    {!drawn && !error && <p class="dim" style="padding:28px">{score.notes.length > 1500 ? tr('Dibujando la partitura. Es larga: tarda unos segundos…') : tr('Dibujando la partitura…')}</p>}
     {error && <p class="err" style="padding:28px">{error}</p>}
   </div>;
 });

@@ -1,6 +1,7 @@
 // Lee, corrige y escribe MusicXML. El documento XML es la única fuente de verdad:
 // las ediciones lo modifican y luego se vuelve a leer.
 import { LETTERS, keyAlter, midiOf, mod, spell, type Mode, type Spelled } from './music';
+import { tr } from '../i18n';
 
 export interface NoteEv {
   id: string; /** todas las figuras ligadas que suenan como esta nota */ ids: string[];
@@ -25,13 +26,14 @@ const num = (s: string, d: number) => (s !== '' && Number.isFinite(Number(s)) ? 
 export function parseXml(xml: string): Document {
   const clean = xml.replace(/^\uFEFF/, '').replace(/<!DOCTYPE[^>[]*(\[[^\]]*\])?[^>]*>/, '');
   const doc = new DOMParser().parseFromString(clean, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('El archivo MusicXML está dañado.');
-  if (doc.documentElement.tagName !== 'score-partwise') throw new Error('Solo se admite MusicXML de tipo «partwise».');
+  if (doc.querySelector('parsererror')) throw new Error(tr('El archivo MusicXML está dañado.'));
+  if (doc.documentElement.tagName !== 'score-partwise') throw new Error(tr('Solo se admite MusicXML de tipo «partwise».'));
   return doc;
 }
 export const xmlOf = (s: { doc: Document }) => {
   const x = new XMLSerializer().serializeToString(s.doc);
-  return x.startsWith('<?xml') ? x : `<?xml version="1.0" encoding="UTF-8"?>\n${x}`;
+  return x.startsWith('<?xml') ? x : `<?xml version="1.0" encoding="UTF-8"?>
+${x}`;
 };
 
 const DUR_Q: Record<string, number> = { maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625 };
@@ -53,7 +55,7 @@ export function readScore(src: string | Document): Score {
   root.querySelectorAll('note[id]').forEach((n) => used.add(n.getAttribute('id')!));
   let next = 1;
   const partEls = kids(root, 'part');
-  if (!partEls.length) throw new Error('La partitura no tiene ninguna parte.');
+  if (!partEls.length) throw new Error(tr('La partitura no tiene ninguna parte.'));
   const names = [...root.querySelectorAll('part-list > score-part')].map((p) => ({ id: p.getAttribute('id') ?? '', name: txt(p, 'part-name') }));
   const notes: NoteEv[] = [];
   const measures: MeasureInfo[] = [];
@@ -132,8 +134,8 @@ export function readScore(src: string | Document): Score {
   if (!stated && last) { const m = guessMode(notes, last.fifths); for (const x of measures) if (x.fifths === last.fifths) x.mode = m; }
   return {
     doc, notes, measures, tempo: tempo || 90, order: playOrder(partEls[0]),
-    parts: partEls.map((p, i) => ({ id: p.getAttribute('id') ?? '', name: names.find((n) => n.id === p.getAttribute('id'))?.name || `Parte ${i + 1}` })),
-    title: txt(kid(root, 'work'), 'work-title') || txt(root, 'movement-title') || 'Sin título',
+    parts: partEls.map((p, i) => ({ id: p.getAttribute('id') ?? '', name: names.find((n) => n.id === p.getAttribute('id'))?.name || tr`Parte ${i + 1}` })),
+    title: txt(kid(root, 'work'), 'work-title') || txt(root, 'movement-title') || tr('Sin título'),
     composer: [...root.querySelectorAll('identification > creator')].find((c) => c.getAttribute('type') === 'composer')?.textContent?.trim() ?? '',
   };
 }

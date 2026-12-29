@@ -2,6 +2,7 @@
 import { DIV } from './dsl';
 import { keyAlter, LETTERS, midiOf, type Spelled } from './music';
 import { writeXml, type Hit, type HitBar } from './tab';
+import { tr } from '../i18n';
 
 const MODE: [RegExp, number, string][] = [[/^mix/, -1, 'mixolydian'], [/^dor/, -2, 'dorian'], [/^phr/, -4, 'phrygian'], [/^loc/, -5, 'locrian'], [/^lyd/, 1, 'lydian'], [/^(?:m(?!a)|min|aeo)/, -3, 'minor']];
 const TONIC: Record<string, number> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
@@ -17,7 +18,7 @@ const meter = (s: string): [number, number] | null => { const t = s.trim(); if (
 const frac = (s: string) => { const m = /^(\d*)(\/*)(\d*)$/.exec(s); if (!m) return 1; const n = Number(m[1] || 1); return m[2] ? n / (m[3] ? Number(m[3]) || 1 : 2 ** m[2].length) : n; };
 
 export function abcToXml(src: string, o: { title?: string; composer?: string; meter?: string; key?: string; tempo?: number } = {}): { xml: string; title: string; composer: string } {
-  if (src.length > 200000) throw new Error('El texto es demasiado largo para ser una melodía ABC.');
+  if (src.length > 200000) throw new Error(tr('El texto es demasiado largo para ser una melodía ABC.'));
   let title = o.title ?? '', composer = o.composer ?? '', time = meter(o.meter ?? '') ?? [4, 4], unit = 0, tempo = o.tempo ?? 0, body = '', keyed = !!o.key;
   let key = readKey(o.key ?? 'C');
   const first = key;
@@ -79,9 +80,9 @@ export function abcToXml(src: string, o: { title?: string; composer?: string; me
     else if (m[0] === '-' && lastHit) tie = new Set(lastHit.h.notes.map((x) => x.midi));
   }
   close(false);
-  if (!bars.some((b) => b.hits.length)) throw new Error('No encontré notas en el texto ABC.');
+  if (!bars.some((b) => b.hits.length)) throw new Error(tr('No encontré notas en el texto ABC.'));
   // un compás corto junto a una repetición completa al siguiente; los demás se rellenan con silencio
-  return { xml: writeXml(bars, { title: title || 'Melodía', composer, tempo: Math.round(tempo) || 100, fifths: bars[0].fifths, strings: [], mode: first.mode }), title: title || 'Melodía', composer };
+  return { xml: writeXml(bars, { title: title || tr('Melodía'), composer, tempo: Math.round(tempo) || 100, fifths: bars[0].fifths, strings: [], mode: first.mode }), title: title || tr('Melodía'), composer };
 }
 /** ¿Parece ABC? Necesita la tonalidad y alguna barra. */
 export const isAbc = (t: string) => /^K:\s*[A-GHn]/m.test(t) && /^[XTML]:/m.test(t) && t.includes('|');

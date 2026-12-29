@@ -1,5 +1,6 @@
 // Reparte la lectura de una foto entre varios trabajadores. Todo ocurre en el dispositivo.
 import type { OmrApi } from './omr-worker';
+import { tr } from '../i18n';
 
 type Fn = keyof OmrApi;
 class Client {
@@ -10,16 +11,16 @@ class Client {
     this.w.onmessage = (e: MessageEvent<{ id: number; r?: unknown; error?: string }>) => {
       const p = this.wait.get(e.data.id);
       this.wait.delete(e.data.id);
-      if (e.data.error !== undefined) p?.no(new Error(e.data.error)); else p?.ok(e.data.r);
+      if (e.data.error !== undefined) p?.no(new Error(tr(e.data.error))); else p?.ok(e.data.r);
     };
-    this.w.onerror = (e) => { const err = new Error(e.message || 'El lector se detuvo. Prueba con una foto más pequeña.'); this.wait.forEach((p) => p.no(err)); this.wait.clear(); };
+    this.w.onerror = (e) => { const err = new Error(e.message || tr('El lector se detuvo. Prueba con una foto más pequeña.')); this.wait.forEach((p) => p.no(err)); this.wait.clear(); };
   }
   call<F extends Fn>(fn: F, ...args: Parameters<OmrApi[F]>): ReturnType<OmrApi[F]> {
     const id = this.next++;
     const move = args.filter((a) => a instanceof Uint8Array).map((a) => (a as Uint8Array).buffer as ArrayBuffer);
     return new Promise((ok, no) => { this.wait.set(id, { ok: ok as (v: unknown) => void, no }); this.w.postMessage({ id, fn, args }, move); }) as ReturnType<OmrApi[F]>;
   }
-  close() { this.w.terminate(); this.wait.forEach((p) => p.no(new Error('Lectura cancelada'))); this.wait.clear(); }
+  close() { this.w.terminate(); this.wait.forEach((p) => p.no(new Error(tr('Lectura cancelada')))); this.wait.clear(); }
 }
 
 export interface Progress { step: 'modelos' | 'buscando' | 'leyendo' | 'uniendo' | 'titulo'; done: number; total: number }
@@ -74,8 +75,8 @@ export function readPhoto(img: ImageData, onProgress: (p: Progress) => void, { p
     return { xml: await page.call('xml', previous), top };
   };
   const result = run().catch((e: Error) => {
-    if (/No staffs|staff/i.test(e.message)) throw new Error('No encontré pentagramas en la foto. Acércate más, con buena luz y la hoja derecha.');
-    if (/No noteheads|clefs/i.test(e.message)) throw new Error('Encontré líneas, pero no notas ni claves. Prueba con una foto más nítida o más cercana.');
+    if (/No staffs|staff/i.test(e.message)) throw new Error(tr('No encontré pentagramas en la foto. Acércate más, con buena luz y la hoja derecha.'));
+    if (/No noteheads|clefs/i.test(e.message)) throw new Error(tr('Encontré líneas, pero no notas ni claves. Prueba con una foto más nítida o más cercana.'));
     throw e;
   }).finally(cancel);
   return { result, cancel };

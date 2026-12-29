@@ -4,6 +4,7 @@ import type { Play } from '../core/player';
 import type { NoteResult } from '../core/judge';
 import { nameOf, spell } from '../core/music';
 import { settings } from '../core/store';
+import { tr } from '../i18n';
 
 export interface TracePoint { q: number; m: number }
 interface Props {
@@ -68,5 +69,5 @@ export function PitchLane({ plays, pos, trace, results, fifths, quarterSeconds }
     const last = trace.current[trace.current.length - 1];
     if (last && q - last.q < 0.25 / spq) { x.fillStyle = color('ink'); x.beginPath(); x.arc(X(last.q), Math.max(6, Math.min(H - 6, Y(last.m))), 5.5, 0, 7); x.fill(); }
   });
-  return <canvas ref={ref} aria-label="Pista de afinación: por encima de la franja estás alto, por debajo estás bajo" />;
+  return <canvas ref={ref} aria-label={tr('Pista de afinación: por encima de la franja estás alto, por debajo estás bajo')} />;
 }

@@ -5,6 +5,7 @@ import type { MicInfo } from './miccheck';
 import type { Frame } from './pitch';
 import { presence, spectrum, WINDOW } from './poly';
 import { settings } from './store';
+import { tr } from '../i18n';
 
 type Listener = (f: Frame) => void;
 interface Mic { stream: MediaStream; src: MediaStreamAudioSourceNode; node: AudioWorkletNode; rate: number }
@@ -17,7 +18,7 @@ export const micTrouble = signal('');
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 async function open(): Promise<Mic> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este equipo no permite usar el micrófono.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(tr('Este equipo no permite usar el micrófono.'));
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -26,8 +27,8 @@ async function open(): Promise<Mic> {
     });
   } catch (e) {
     const n = (e as DOMException).name;
-    throw new Error(n === 'NotAllowedError' ? 'La app no tiene permiso para usar el micrófono. Actívalo en los ajustes del sistema y vuelve a intentarlo.'
-      : n === 'NotFoundError' ? 'No encontré ningún micrófono conectado.' : 'No pude abrir el micrófono. Cierra otras apps que lo estén usando.');
+    throw new Error(n === 'NotAllowedError' ? tr('La app no tiene permiso para usar el micrófono. Actívalo en los ajustes del sistema y vuelve a intentarlo.')
+      : n === 'NotFoundError' ? tr('No encontré ningún micrófono conectado.') : tr('No pude abrir el micrófono. Cierra otras apps que lo estén usando.'));
   }
   const c = audio();
   await c.audioWorklet.addModule(new URL('detector.js', document.baseURI));
@@ -43,18 +44,18 @@ async function open(): Promise<Mic> {
   const track = stream.getAudioTracks()[0];
   // se desconectó o el sistema lo quitó: se intenta con el que quede, sin cortar la canción
   track.onended = () => { if (mic?.stream === stream) void reopen(); };
-  track.onmute = () => { if (mic?.stream === stream) micTrouble.value = 'El sistema silenció el micrófono. Actívalo para que pueda oírte.'; };
+  track.onmute = () => { if (mic?.stream === stream) micTrouble.value = tr('El sistema silenció el micrófono. Actívalo para que pueda oírte.'); };
   return { stream, src, node, rate };
 }
 async function reopen() {
   drop();
   if (!listeners.size) return;
-  try { opening ??= open().finally(() => { opening = null; }); mic = await opening; micTrouble.value = 'El micrófono cambió. Sigo escuchando con el que está conectado.'; if (!listeners.size) closeMic(); } catch (e) { micTrouble.value = `Se desconectó el micrófono. ${(e as Error).message}`; }
+  try { opening ??= open().finally(() => { opening = null; }); mic = await opening; micTrouble.value = tr('El micrófono cambió. Sigo escuchando con el que está conectado.'); if (!listeners.size) closeMic(); } catch (e) { micTrouble.value = tr`Se desconectó el micrófono. ${(e as Error).message}`; }
 }
 /** Qué micrófono se usa y qué le hace el sistema. */
 export function micInfo(): MicInfo {
   const t = mic?.stream.getAudioTracks()[0], g = t?.getSettings() ?? {}, on = (v: unknown) => v !== undefined && v !== false && v !== 'false';
-  return { label: t?.label ?? '', rate: g.sampleRate ?? 0, muted: !!t?.muted, changes: [on(g.echoCancellation) && 'cancelación de eco', on(g.noiseSuppression) && 'reducción de ruido', on(g.autoGainControl) && 'volumen automático'].filter((x): x is string => !!x) };
+  return { label: t?.label ?? '', rate: g.sampleRate ?? 0, muted: !!t?.muted, changes: [on(g.echoCancellation) && tr('cancelación de eco'), on(g.noiseSuppression) && tr('reducción de ruido'), on(g.autoGainControl) && tr('volumen automático')].filter((x): x is string => !!x) };
 }
 
 /** Escucha el micrófono. Devuelve la función para dejar de hacerlo. */

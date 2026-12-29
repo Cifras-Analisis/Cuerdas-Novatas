@@ -21,6 +21,7 @@ import { addTime, progress, settings, type TestResult } from '../core/store';
 import { tok } from '../content/basics';
 import { rich } from './Lesson';
 import { Tuner } from './Tuner';
+import { lang, low, tr } from '../i18n';
 
 type Row = TestResult['skill'][number];
 const row = (x: { id: string; title: string }, o: Outcome | null): Row => ({ id: x.id, title: x.title, ok: o ? o.ok : null, detail: o?.detail ?? '' });
@@ -43,21 +44,21 @@ export function Placement() {
     if (two || k + 1 >= stages.length || (!o.ok && k === 0)) setStep('teoria'); else setK(k + 1);
   }
   if (step === 'fin' && progress.value.tests[ins.id]) return <Result ins={ins} r={progress.value.tests[ins.id]} again={() => begin('tocar')} />;
-  if (step === 'teoria') return <Shell title="Teoría" text="Responde lo que sabes. Si no sabes, dilo: adivinar solo te manda más adelante de lo que te conviene."><Theory ins={ins} onDone={done} /></Shell>;
-  if (step === 'inicio' || step === 'fin') return <div class="view" style="max-width:760px"><Head title="Test de nivel" back="#/lecciones">Para saber desde dónde empezar con {ins.family === 'voz' ? 'tu voz' : `tu ${ins.name.toLowerCase()}`}.</Head><div class="stack lg">
-    <div class="list">{[['mic', 'Tocas', 'Notas, escalas, lectura con pulso' + (ins.family === 'arco' || ins.family === 'voz' ? '' : ' y acordes') + '. La app mide cada nota y se detiene cuando encuentra tu nivel.'], ['leer', 'Respondes', 'Hasta seis temas de teoría. Las preguntas cambian cada vez.'], ['prueba', 'Recibes un punto de partida', 'Ves qué salió bien, qué falta y tu primera lección. Puedes repetirlo cuando quieras.']].map(([i, t, d]) => <div class="item"><Med n={i} /><div class="t"><b>{t}</b><span>{d}</span></div></div>)}</div>
-    <p class="note">Busca un lugar tranquilo{ins.strings.length ? <> y <a href="#/afinador">afina antes de empezar</a></> : ''}. Dura entre tres y ocho minutos.</p>
-    <div class="row"><button class="btn main" onClick={() => begin('tocar')}><Icon n="play" />Empezar</button><button class="btn" onClick={() => begin('teoria')}>{ins.family === 'voz' ? 'Nunca he cantado' : 'Nunca he tocado'}: ir a la teoría</button></div></div></div>;
+  if (step === 'teoria') return <Shell title={tr('Teoría')} text={tr('Responde lo que sabes. Si no sabes, dilo: adivinar solo te manda más adelante de lo que te conviene.')}><Theory ins={ins} onDone={done} /></Shell>;
+  if (step === 'inicio' || step === 'fin') return <div class="view" style="max-width:760px"><Head title={tr('Test de nivel')} back="#/lecciones">{tr`Para saber desde dónde empezar con ${ins.family === 'voz' ? tr('tu voz') : tr`tu ${low(ins.name)}`}.`}</Head><div class="stack lg">
+    <div class="list">{[['mic', tr('Tocas'), tr('Notas, escalas, lectura con pulso') + (ins.family === 'arco' || ins.family === 'voz' ? '' : tr(' y acordes')) + tr('. La app mide cada nota y se detiene cuando encuentra tu nivel.')], ['leer', tr('Respondes'), tr('Hasta seis temas de teoría. Las preguntas cambian cada vez.')], ['prueba', tr('Recibes un punto de partida'), tr('Ves qué salió bien, qué falta y tu primera lección. Puedes repetirlo cuando quieras.')]].map(([i, t, d]) => <div class="item"><Med n={i} /><div class="t"><b>{t}</b><span>{d}</span></div></div>)}</div>
+    <p class="note">{tr('Busca un lugar tranquilo')}{ins.strings.length ? <> y <a href="#/afinador">{tr('afina antes de empezar')}</a></> : ''}{tr('. Dura entre tres y ocho minutos.')}</p>
+    <div class="row"><button class="btn main" onClick={() => begin('tocar')}><Icon n="play" />{tr('Empezar')}</button><button class="btn" onClick={() => begin('teoria')}>{ins.family === 'voz' ? tr('Nunca he cantado') : tr('Nunca he tocado')}{tr(': ir a la teoría')}</button></div></div></div>;
   const s = stages[k];
   return <Shell title={s.title} text={s.text} at={k} of={stages.length}>
-    {last ? <div class="card stack"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class={`lnum ${last.ok ? 'done' : ''}`}><Icon n={last.ok ? 'ok' : 'cerrar'} /></span><div><h2>{last.ok ? 'Superada' : last.tune ? 'Primero afina' : 'Todavía no'}</h2><p class="dim">{last.detail}</p></div></div>
+    {last ? <div class="card stack"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class={`lnum ${last.ok ? 'done' : ''}`}><Icon n={last.ok ? 'ok' : 'cerrar'} /></span><div><h2>{last.ok ? tr('Superada') : last.tune ? tr('Primero afina') : tr('Todavía no')}</h2><p class="dim">{last.detail}</p></div></div>
       {last.tune && <div class="embed"><Tuner /></div>}
-      <div class="row">{last.tune ? <button class="btn main" onClick={() => setLast(null)}>Ya afiné, repetir</button> : <button class="btn main" onClick={() => next(last)}>Seguir</button>}{!last.ok && !last.tune && tries < 1 && <button class="btn" onClick={() => { setTries(tries + 1); setLast(null); }}>Intentar otra vez</button>}</div></div>
-      : <><Run key={`${s.id}${tries}`} s={s} ins={ins} onDone={setLast} /><button class="btn ghost" style="justify-self:start" onClick={() => next({ ok: false, detail: 'No la intentaste.' })}>No sé hacer esto</button></>}
+      <div class="row">{last.tune ? <button class="btn main" onClick={() => setLast(null)}>{tr('Ya afiné, repetir')}</button> : <button class="btn main" onClick={() => next(last)}>{tr('Seguir')}</button>}{!last.ok && !last.tune && tries < 1 && <button class="btn" onClick={() => { setTries(tries + 1); setLast(null); }}>{tr('Intentar otra vez')}</button>}</div></div>
+      : <><Run key={`${s.id}${tries}`} s={s} ins={ins} onDone={setLast} /><button class="btn ghost" style="justify-self:start" onClick={() => next({ ok: false, detail: tr('No la intentaste.') })}>{tr('No sé hacer esto')}</button></>}
   </Shell>;
 }
 const Shell = ({ title, text, at, of, children }: { title: string; text: string; at?: number; of?: number; children: preact.ComponentChildren }) => <div class="view" style="max-width:760px"><div class="lesson">
-  <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label="Salir del test de nivel"><Icon n="cerrar" /></a><div class="grow"><span class="sm dim">Test de nivel{of ? `, etapa ${at! + 1} de ${of}` : ''}</span></div></div>
+  <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label={tr('Salir del test de nivel')}><Icon n="cerrar" /></a><div class="grow"><span class="sm dim">{tr('Test de nivel')}{of ? tr`, etapa ${at! + 1} de ${of}` : ''}</span></div></div>
   {of && <div class="steps">{Array.from({ length: of }, (_, i) => <i class={i < at! ? 'done' : i === at ? 'cur' : ''} />)}</div>}
   <div><h1>{rich(title)}</h1><p class="dim" style="margin-top:8px">{rich(text)}</p></div>{children}</div></div>;
 
@@ -100,9 +101,9 @@ function Notes({ s, ins, onDone }: P<'notas'>) {
     if (near !== x.other) { x.other = near; x.since = t; } else if (x.since && t - x.since > (free ? 0.35 : 0.2)) { x.wrong++; x.since = 0; }
   });
   return <div class="card stack"><MiniScore xml={xml} scale={46} lit={on ? i : undefined} />
-    <div class="row between"><b style="font:560 2.4rem/1 var(--display)">{on && i < s.notes.length ? nameOf(spell(s.notes[i], s.fifths), { system: v.names, acc: v.acc, fifths: s.fifths }) : ' '}</b><span class="dim num">{on ? `${Math.min(i + 1, s.notes.length)} de ${s.notes.length}` : `${s.notes.length} notas`}</span></div>
-    <p class="say dim" aria-live="polite">{on ? 'Te escucho…' : ''}</p>
-    <div class="row"><button class={`btn ${on ? '' : 'main'}`} onClick={() => (on ? end() : setOn(true))}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Terminar' : 'Empezar'}</button></div></div>;
+    <div class="row between"><b style="font:560 2.4rem/1 var(--display)">{on && i < s.notes.length ? nameOf(spell(s.notes[i], s.fifths), { system: v.names, acc: v.acc, fifths: s.fifths }) : ' '}</b><span class="dim num">{on ? tr`${Math.min(i + 1, s.notes.length)} de ${s.notes.length}` : tr`${s.notes.length} notas`}</span></div>
+    <p class="say dim" aria-live="polite">{on ? tr('Te escucho…') : ''}</p>
+    <div class="row"><button class={`btn ${on ? '' : 'main'}`} onClick={() => (on ? end() : setOn(true))}><Icon n={on ? 'stop' : 'mic'} />{on ? tr('Terminar') : tr('Empezar')}</button></div></div>;
 }
 
 function Long({ s, ins, onDone }: P<'larga'>) {
@@ -120,7 +121,7 @@ function Long({ s, ins, onDone }: P<'larga'>) {
     if (x.held >= s.seconds) end();
   });
   return <div class="card stack"><b style="font:560 2.4rem/1 var(--display)">{nameOf(spell(s.note), { system: v.names })}</b><Gauge read={() => (on ? st.current.c : null)} /><div class="bar"><i style={`width:${bar * 100}%`} /></div>
-    <div class="row"><button class={`btn ${on ? '' : 'main'}`} onClick={() => (on ? end() : setOn(true))}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Terminar' : 'Empezar'}</button></div></div>;
+    <div class="row"><button class={`btn ${on ? '' : 'main'}`} onClick={() => (on ? end() : setOn(true))}><Icon n={on ? 'stop' : 'mic'} />{on ? tr('Terminar') : tr('Empezar')}</button></div></div>;
 }
 
 /** Lectura a primera vista con el metrónomo. La califica el mismo juez de la pantalla de práctica. */
@@ -137,8 +138,8 @@ function Pulse({ s, ins, onDone }: P<'pulso'>) {
       await p.play(0); c.arm(0, p.line.length); setOn(true);
     } catch (e) { toast((e as Error).message); halt(); }
   }
-  return <div class="card stack"><MiniScore xml={xml} scale={48} /><p class="say dim" aria-live="polite">{on ? 'Un compás de cuenta y entras' : ''}</p>
-    <div class="row">{on ? <button class="btn" onClick={() => { const c = run.current?.c; halt(); setOn(false); onDone(gradePulse(ins, c ? [...c.all, ...def.notes.split(' ').slice(c.all.length).map(() => ({ id: '', midi: 0, verdict: 'falta' as const, cents: 0, inTune: 0 }))] : [])); }}><Icon n="stop" />Parar</button> : <button class="btn main" onClick={() => void start()}><Icon n="play" />Empezar</button>}</div></div>;
+  return <div class="card stack"><MiniScore xml={xml} scale={48} /><p class="say dim" aria-live="polite">{on ? tr('Un compás de cuenta y entras') : ''}</p>
+    <div class="row">{on ? <button class="btn" onClick={() => { const c = run.current?.c; halt(); setOn(false); onDone(gradePulse(ins, c ? [...c.all, ...def.notes.split(' ').slice(c.all.length).map(() => ({ id: '', midi: 0, verdict: 'falta' as const, cents: 0, inTune: 0 }))] : [])); }}><Icon n="stop" />{tr('Parar')}</button> : <button class="btn main" onClick={() => void start()}><Icon n="play" />{tr('Empezar')}</button>}</div></div>;
 }
 
 /** Acordes por su nombre, sin dibujo. Vale cualquier posición conocida del mismo acorde. */
@@ -161,8 +162,8 @@ function Chords({ s, ins, onDone }: P<'acordes'>) {
     }, 90);
     return () => clearInterval(id);
   }, [on]);
-  return <div class="card stack" style="justify-items:center;text-align:center"><b style="font:560 5rem/1.1 var(--display)">{on ? s.chords[Math.min(i, s.chords.length - 1)] : s.chords[0]}</b><span class="dim">{on ? (i + 1 < s.chords.length ? `Después: ${s.chords[i + 1]}` : 'Es el último') : s.chords.join(', ')}</span><div class="bar" style="width:100%"><i style={`width:${left * 100}%;transition:none`} /></div>
-    <button class={`btn ${on ? '' : 'main'}`} onClick={() => { if (on) { setOn(false); onDone(gradeChords(s.chords.map(() => null))); } else setOn(true); }}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Terminar' : 'Empezar'}</button></div>;
+  return <div class="card stack" style="justify-items:center;text-align:center"><b style="font:560 5rem/1.1 var(--display)">{on ? s.chords[Math.min(i, s.chords.length - 1)] : s.chords[0]}</b><span class="dim">{on ? (i + 1 < s.chords.length ? tr`Después: ${s.chords[i + 1]}` : tr('Es el último')) : s.chords.join(', ')}</span><div class="bar" style="width:100%"><i style={`width:${left * 100}%;transition:none`} /></div>
+    <button class={`btn ${on ? '' : 'main'}`} onClick={() => { if (on) { setOn(false); onDone(gradeChords(s.chords.map(() => null))); } else setOn(true); }}><Icon n={on ? 'stop' : 'mic'} />{on ? tr('Terminar') : tr('Empezar')}</button></div>;
 }
 
 function Theory({ ins, onDone }: { ins: Instrument; onDone: (r: Row[]) => void }) {
@@ -171,20 +172,20 @@ function Theory({ ins, onDone }: { ins: Instrument; onDone: (r: Row[]) => void }
   function answer(k: number) {
     const h = [...hits, k === q.ok], st = topicState(h);
     if (st === 'sigue') { setHits(h); setQ(fresh(t)); return; }
-    const list = [...rows, { id: TOPICS[t].id, title: TOPICS[t].title, ok: st === 'pasa', detail: `${h.filter(Boolean).length} de ${h.length} respuestas.` }], stop = st === 'falla' && list.length > 1 && !list[list.length - 2].ok;
+    const list = [...rows, { id: TOPICS[t].id, title: TOPICS[t].title, ok: st === 'pasa', detail: tr`${h.filter(Boolean).length} de ${h.length} respuestas.` }], stop = st === 'falla' && list.length > 1 && !list[list.length - 2].ok;
     if (stop || t + 1 >= TOPICS.length) { onDone(TOPICS.map((x) => list.find((y) => y.id === x.id) ?? { id: x.id, title: x.title, ok: null, detail: '' })); return; }
     setRows(list); setHits([]); setT(t + 1); setQ(fresh(t + 1));
   }
-  return <div class="stack"><div class="row between"><b>{TOPICS[t].title}</b><span class="sm dim num">Tema {t + 1} de {TOPICS.length}</span></div><div class="steps">{TOPICS.map((_, i) => <i class={i < t ? 'done' : i === t ? 'cur' : ''} />)}</div>
-    <div class="card stack"><b class="big">{rich(q.q)}</b>{q.score && <div style="max-width:420px"><MiniScore def={q.score} scale={64} /></div>}<div class="answers">{q.options.map((o, k) => <button class="btn" key={`${hits.length}${t}${k}`} onClick={() => answer(k)}>{rich(o)}</button>)}</div><button class="btn ghost" style="justify-self:start" onClick={() => answer(-1)}>No lo sé</button></div></div>;
+  return <div class="stack"><div class="row between"><b>{TOPICS[t].title}</b><span class="sm dim num">{tr`Tema ${t + 1} de `}{TOPICS.length}</span></div><div class="steps">{TOPICS.map((_, i) => <i class={i < t ? 'done' : i === t ? 'cur' : ''} />)}</div>
+    <div class="card stack"><b class="big">{rich(q.q)}</b>{q.score && <div style="max-width:420px"><MiniScore def={q.score} scale={64} /></div>}<div class="answers">{q.options.map((o, k) => <button class="btn" key={`${hits.length}${t}${k}`} onClick={() => answer(k)}>{rich(o)}</button>)}</div><button class="btn ghost" style="justify-self:start" onClick={() => answer(-1)}>{tr('No lo sé')}</button></div></div>;
 }
 
 function Result({ ins, r, again }: { ins: Instrument; r: TestResult; again: () => void }) {
   const course = courseFor(ins.id), l = lessonsOf(course), at = l.findIndex((x) => x.id === r.start), weak = r.theory.filter((x) => x.ok === false).map((x) => TOPICS.find((t) => t.id === x.id)!), read = [...new Set(weak.map((t) => t.lesson))];
-  const table = (t: string, rows: Row[]) => <section class="stack"><h2>{t}</h2><div class="list">{rows.map((x) => <div class="item"><span class={`lnum ${x.ok ? 'done' : ''}`}>{x.ok === null ? '–' : <Icon n={x.ok ? 'ok' : 'cerrar'} />}</span><div class="t"><b>{rich(x.title)}</b><span>{x.ok === null ? 'No hizo falta evaluarla.' : x.detail}</span></div></div>)}</div></section>;
-  return <div class="view" style="max-width:860px"><Head title="Tu punto de partida" back="#/lecciones">{ins.name}, {new Date(r.at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}. Es una aproximación: si una lección te queda fácil, salta a la siguiente.</Head><div class="stack lg">
-    {r.start ? <a class="feature" href={`#/leccion/${r.start}`}><div class="stack" style="gap:6px"><span class="dim sm">{course.title}, lección {at + 1} de {l.length}</span><h2>{rich(l[at].title)}</h2><p>{rich(l[at].goal)}</p></div><Med n="play" gold /></a> : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>Ya dominas este curso</h2><p>Lo que sigue es repertorio. Busca las partituras avanzadas.</p></div><Med n="tocar" gold /></a>}
-    {read.length > 0 && <section class="stack"><h2>Para reforzar en teoría</h2><div class="list">{read.map((id) => { const x = ALL.find((y) => y.lesson.id === id)!.lesson; return <a class="item" href={`#/leccion/${id}`}><Med n="leer" /><div class="t"><b>{rich(x.title)}</b><span>{rich(x.goal)}</span></div><Icon n="sigue" /></a>; })}</div></section>}
-    <div class="split">{table(ins.family === 'voz' ? 'Voz' : 'Instrumento', r.skill)}{table('Teoría', r.theory)}</div>
-    <div><button class="btn" onClick={again}><Icon n="bucle" />Repetir el test de nivel</button></div></div></div>;
+  const table = (t: string, rows: Row[]) => <section class="stack"><h2>{t}</h2><div class="list">{rows.map((x) => <div class="item"><span class={`lnum ${x.ok ? 'done' : ''}`}>{x.ok === null ? '–' : <Icon n={x.ok ? 'ok' : 'cerrar'} />}</span><div class="t"><b>{rich(x.title)}</b><span>{x.ok === null ? tr('No hizo falta evaluarla.') : x.detail}</span></div></div>)}</div></section>;
+  return <div class="view" style="max-width:860px"><Head title={tr('Tu punto de partida')} back="#/lecciones">{ins.name}{tr`, ${new Date(r.at).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}. Es una aproximación: si una lección te queda fácil, salta a la siguiente.`}</Head><div class="stack lg">
+    {r.start ? <a class="feature" href={`#/leccion/${r.start}`}><div class="stack" style="gap:6px"><span class="dim sm">{course.title}{tr`, lección ${at + 1} de `}{l.length}</span><h2>{rich(l[at].title)}</h2><p>{rich(l[at].goal)}</p></div><Med n="play" gold /></a> : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{tr('Ya dominas este curso')}</h2><p>{tr('Lo que sigue es repertorio. Busca las partituras avanzadas.')}</p></div><Med n="tocar" gold /></a>}
+    {read.length > 0 && <section class="stack"><h2>{tr('Para reforzar en teoría')}</h2><div class="list">{read.map((id) => { const x = ALL.find((y) => y.lesson.id === id)!.lesson; return <a class="item" href={`#/leccion/${id}`}><Med n="leer" /><div class="t"><b>{rich(x.title)}</b><span>{rich(x.goal)}</span></div><Icon n="sigue" /></a>; })}</div></section>}
+    <div class="split">{table(ins.family === 'voz' ? tr('Voz') : tr('Instrumento'), r.skill)}{table(tr('Teoría'), r.theory)}</div>
+    <div><button class="btn" onClick={again}><Icon n="bucle" />{tr('Repetir el test de nivel')}</button></div></div></div>;
 }

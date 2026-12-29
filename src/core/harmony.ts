@@ -2,6 +2,7 @@
 import { shapes, type Shape } from './chords';
 import { instrument, type Instrument } from './instruments';
 import { CHORDS, majorFifths, mod, nameOf, spell, type NameSystem } from './music';
+import { tr } from '../i18n';
 
 export interface Chord { root: number; /** lo que sigue a la nota: «m7», «sus4»… */ suffix: string; /** nota del bajo en «G/B» */ bass?: number }
 export interface Key { root: number; minor: boolean }
@@ -153,6 +154,6 @@ export function fitVoice(song: Span, voice: Span): Fit[] {
 /** «dos tonos y medio», «un semitono»… */
 export function distance(semis: number): string {
   const n = Math.abs(semis), t = n >> 1;
-  if (n === 1) return 'un semitono';
-  return `${t === 1 ? 'un tono' : `${['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis'][t]} tonos`}${n % 2 ? ' y medio' : ''}`;
+  if (n === 1) return tr('un semitono');
+  return `${t === 1 ? tr('un tono') : tr`${['', tr('un'), tr('dos'), tr('tres'), tr('cuatro'), tr('cinco'), tr('seis')][t]} tonos`}${n % 2 ? tr(' y medio') : ''}`;
 }

@@ -13,6 +13,7 @@ import { degree, family, fifthsOf, guessKey, keyText, kindOf, moveChord, readCho
 import type { Instrument } from '../core/instruments';
 import { CHORDS, majorFifths, midiOf, mod, nameOf, SCALES, spell } from '../core/music';
 import { settings } from '../core/store';
+import { tr } from '../i18n';
 
 export const readKey = (t: string): Key => { const c = readChord(t)!; return { root: c.root, minor: c.suffix === 'm' }; };
 const named = (ins: Instrument, c: Chord, k: Key) => ({ name: writeChord(c, k, settings.value.names), shape: shapeOf(ins, c) });
@@ -26,12 +27,12 @@ const PROG: { minor: boolean; name: string; steps: number[] }[] = [
 export function KeyChords({ ins, start = 'G' }: { ins: Instrument; start?: string }) {
   const s = settings.value, [k, setK] = useState<Key>(() => readKey(start)), [prog, setProg] = useState(0), fam = family(k), list = PROG.filter((x) => x.minor === k.minor), p = list[prog] ?? list[0];
   return <div class="card stack">
-    <div class="answers" style="grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px" role="group" aria-label="Tonalidad">{Array.from({ length: 12 }, (_, r) => <button class={`btn small ${k.root === r ? 'on' : ''}`} style="padding:4px;min-height:44px" aria-pressed={k.root === r} onClick={() => setK({ ...k, root: r })}>{nameOf(spell(60 + r, fifthsOf({ ...k, root: r })), { system: s.names })}</button>)}</div>
-    <Seg label="Modo" value={k.minor ? 'menor' : 'mayor'} options={[['mayor', 'Mayor'], ['menor', 'Menor']]} onChange={(v) => { setK({ ...k, minor: v === 'menor' }); setProg(0); }} />
-    <h3>Los acordes de {keyText(k, s.names)}</h3>
-    <div class="row" style="gap:10px;align-items:flex-start">{fam.map((f, i) => <button class="btn ghost" style={`padding:4px;border-radius:12px;display:grid;justify-items:center;${[0, 3, 4].includes(i) ? 'border-color:var(--resin)' : ''}`} aria-label={`Oír ${writeChord(f.chord, k, s.names)}, grado ${f.degree}`} onClick={() => strum(ins, f.chord)}><b class="resin">{f.degree}</b><ChordDiagram ins={ins} shape={shapeOf(ins, f.chord)} title={writeChord(f.chord, k, s.names)} size={104} fifths={fifthsOf(k)} /></button>)}</div>
-    <p class="sm dim">Los tres con borde dorado, {fam[0].degree}, {fam[3].degree} y {fam[4].degree}, bastan para miles de canciones. Toca uno para oírlo.</p>
-    <h3>Prueba una serie</h3>
+    <div class="answers" style="grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px" role="group" aria-label={tr('Tonalidad')}>{Array.from({ length: 12 }, (_, r) => <button class={`btn small ${k.root === r ? 'on' : ''}`} style="padding:4px;min-height:44px" aria-pressed={k.root === r} onClick={() => setK({ ...k, root: r })}>{nameOf(spell(60 + r, fifthsOf({ ...k, root: r })), { system: s.names })}</button>)}</div>
+    <Seg label={tr('Modo')} value={k.minor ? 'menor' : 'mayor'} options={[['mayor', tr('Mayor')], ['menor', tr('Menor')]]} onChange={(v) => { setK({ ...k, minor: v === 'menor' }); setProg(0); }} />
+    <h3>{tr('Los acordes de ')}{keyText(k, s.names)}</h3>
+    <div class="row" style="gap:10px;align-items:flex-start">{fam.map((f, i) => <button class="btn ghost" style={`padding:4px;border-radius:12px;display:grid;justify-items:center;${[0, 3, 4].includes(i) ? 'border-color:var(--resin)' : ''}`} aria-label={tr`Oír ${writeChord(f.chord, k, s.names)}, grado ${f.degree}`} onClick={() => strum(ins, f.chord)}><b class="resin">{f.degree}</b><ChordDiagram ins={ins} shape={shapeOf(ins, f.chord)} title={writeChord(f.chord, k, s.names)} size={104} fifths={fifthsOf(k)} /></button>)}</div>
+    <p class="sm dim">{tr`Los tres con borde dorado, ${fam[0].degree}, ${fam[3].degree} y ${fam[4].degree}, bastan para miles de canciones. Toca uno para oírlo.`}</p>
+    <h3>{tr('Prueba una serie')}</h3>
     <div class="row">{list.map((x, i) => <button class={`btn small ${x === p ? 'on' : ''}`} aria-pressed={x === p} onClick={() => setProg(i)}>{x.name}</button>)}</div>
     <Strum key={`${k.root}${k.minor}${p.name}`} ins={ins} small chords={p.steps.map((i) => named(ins, fam[i].chord, k))} pattern="D-DU-UDU" bpm={84} />
   </div>;
@@ -48,16 +49,16 @@ export function FindTonic({ ins, need = 3, onDone }: { ins: Instrument; need?: n
     if (found) return;
     const d = mod(m - q.key.root, 12), n = nameOf(spell(m, fifthsOf(q.key)), { system: s.names });
     if (play) void playNote(ins.sound, m, { dur: 1, a4: s.a4 });
-    if (d === 0) { b.stop(); setSay({ t: `${n}: aquí descansa. Está en ${keyText(q.key, s.names)}: ${chords.map((c) => c.name).join(', ')}.`, c: 'ok' }); if (good + 1 === need) onDone(); setGood(good + 1); }
-    else setSay({ t: d === 7 ? `${n} es la quinta: combina con todo, pero deja la frase abierta.` : d === (q.key.minor ? 3 : 4) ? `${n} es la tercera: suena bien, pero no es la casa.` : d === 9 && !q.key.minor ? `${n} es el centro del relativo menor. Cerca. Busca la que suena a final.` : d === 3 && q.key.minor ? `${n} es el relativo mayor. Cerca.` : `${n} no descansa. Tararea la última nota y búscala.`, c: 'warn' });
+    if (d === 0) { b.stop(); setSay({ t: tr`${n}: aquí descansa. Está en ${keyText(q.key, s.names)}: ${chords.map((c) => c.name).join(', ')}.`, c: 'ok' }); if (good + 1 === need) onDone(); setGood(good + 1); }
+    else setSay({ t: d === 7 ? tr`${n} es la quinta: combina con todo, pero deja la frase abierta.` : d === (q.key.minor ? 3 : 4) ? tr`${n} es la tercera: suena bien, pero no es la casa.` : d === 9 && !q.key.minor ? tr`${n} es el centro del relativo menor. Cerca. Busca la que suena a final.` : d === 3 && q.key.minor ? tr`${n} es el relativo mayor. Cerca.` : tr`${n} no descansa. Tararea la última nota y búscala.`, c: 'warn' });
   }
   useEar(mic && !found, ins, (m, _r, t) => { const h = held.current; if (m === null) return; const n = Math.round(m); if (n !== h.n) { h.n = n; h.since = t; } else if (t - h.since > 0.45) { h.since = t + 2; answer(n, false); } });
   const next = () => { setQ(make()); setSay(null); };
   return <div class="card stack">
-    <div class="row between"><b>Encontradas: {Math.min(good, need)} de {need}</b>{b.on && <span class="sm dim">Suena… tararea la nota donde sientes el final</span>}</div>
-    <div class="row"><button class={`btn ${b.on || found ? '' : 'main'}`} onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? 'Parar' : 'Oír la canción'}</button><button class={`btn ${mic ? 'on' : ''}`} aria-pressed={mic} onClick={() => { if (!mic) b.stop(); setMic(!mic); }}><Icon n="mic" />Responder con la guitarra</button><button class={`btn ${found ? 'main' : ''}`} onClick={next}>Otra canción</button></div>
+    <div class="row between"><b>{tr`Encontradas: ${Math.min(good, need)} de `}{need}</b>{b.on && <span class="sm dim">{tr('Suena… tararea la nota donde sientes el final')}</span>}</div>
+    <div class="row"><button class={`btn ${b.on || found ? '' : 'main'}`} onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? tr('Parar') : tr('Oír la canción')}</button><button class={`btn ${mic ? 'on' : ''}`} aria-pressed={mic} onClick={() => { if (!mic) b.stop(); setMic(!mic); }}><Icon n="mic" />{tr('Responder con la guitarra')}</button><button class={`btn ${found ? 'main' : ''}`} onClick={next}>{tr('Otra canción')}</button></div>
     <Fingerboard ins={ins} frets={7} fifths={fifthsOf(q.key)} marks={found ? Array.from({ length: 8 }, (_, f) => f).filter((f) => mod(base + f, 12) === q.key.root).map((f) => ({ string: 0, fret: f, kind: 'bien' as const })) : []} onTap={(st, f) => answer(ins.strings[st] + f)} />
-    <div class={`say ${say?.c ?? 'dim'}`} aria-live="polite">{say?.t ?? 'Busca la nota en la sexta cuerda, traste por traste, o tócala en tu guitarra.'}</div>
+    <div class={`say ${say?.c ?? 'dim'}`} aria-live="polite">{say?.t ?? tr('Busca la nota en la sexta cuerda, traste por traste, o tócala en tu guitarra.')}</div>
   </div>;
 }
 
@@ -87,14 +88,14 @@ export function Harmonize({ ins, song, options, solution, onDone }: { ins: Instr
       const ids = bars.map((_, i) => setTimeout(() => setPlaying(i), i * seconds * 1000 + 60)), last = setTimeout(halt, n * seconds * 1000 + 300);
       stop.current = () => { mel.stop(); acc.stop(); ids.forEach(clearTimeout); clearTimeout(last); };
       setPlaying(0);
-    } catch { toast('No pude cargar el sonido.'); }
+    } catch { toast(tr('No pude cargar el sonido.')); }
   }
   return <div class="card stack">
     <MiniScore def={def} scale={40} />
-    <div class="harm">{solution.map((_, i) => <div class={`${playing === i ? 'now' : ''} ${checked ? (ok(i) ? 'good' : 'bad') : ''}`}><span class="sm dim">Compás {i + 1}</span>{options.map((o) => <button class={`btn small ${pick[i] === o ? 'on' : ''}`} aria-pressed={pick[i] === o} onClick={() => { setPick((l) => l.map((x, j) => (j === i ? o : x))); setChecked(false); strum(ins, readChord(o)!); }}>{writeChord(readChord(o)!, key, s.names)}</button>)}</div>)}</div>
-    <div class="row"><button class="btn" onClick={() => void play(solution.map(() => null))}><Icon n={playing >= 0 ? 'stop' : 'oir'} />{playing >= 0 ? 'Parar' : 'Solo la melodía'}</button><button class="btn" disabled={!pick.some(Boolean)} onClick={() => void play(pick)}><Icon n="play" />Con mis acordes</button><button class={`btn ${all && !right ? 'main' : ''}`} disabled={!all} onClick={() => { setChecked(true); if (pick.every((_, i) => ok(i))) onDone(); }}>Comprobar</button><button class="btn" onClick={() => { setPick([...solution]); setChecked(true); }}>Ver una solución</button></div>
-    <div class={`say ${!checked ? 'dim' : right ? 'ok' : 'warn'}`} aria-live="polite">{!checked ? 'Elige un acorde por compás. Prueba cada uno mientras tarareas la melodía.' : right ? 'Funciona. Hay más de una respuesta buena: cambia alguno y compara.' : 'En los compases marcados la melodía se apoya en notas que ese acorde no tiene. Prueba otro.'}</div>
-    <p class="sm dim">Grados: {options.map((o) => `${writeChord(readChord(o)!, key, s.names)} es ${degree(readChord(o)!, key)}`).join(', ')}.</p>
+    <div class="harm">{solution.map((_, i) => <div class={`${playing === i ? 'now' : ''} ${checked ? (ok(i) ? 'good' : 'bad') : ''}`}><span class="sm dim">{tr('Compás ')}{i + 1}</span>{options.map((o) => <button class={`btn small ${pick[i] === o ? 'on' : ''}`} aria-pressed={pick[i] === o} onClick={() => { setPick((l) => l.map((x, j) => (j === i ? o : x))); setChecked(false); strum(ins, readChord(o)!); }}>{writeChord(readChord(o)!, key, s.names)}</button>)}</div>)}</div>
+    <div class="row"><button class="btn" onClick={() => void play(solution.map(() => null))}><Icon n={playing >= 0 ? 'stop' : 'oir'} />{playing >= 0 ? tr('Parar') : tr('Solo la melodía')}</button><button class="btn" disabled={!pick.some(Boolean)} onClick={() => void play(pick)}><Icon n="play" />{tr('Con mis acordes')}</button><button class={`btn ${all && !right ? 'main' : ''}`} disabled={!all} onClick={() => { setChecked(true); if (pick.every((_, i) => ok(i))) onDone(); }}>{tr('Comprobar')}</button><button class="btn" onClick={() => { setPick([...solution]); setChecked(true); }}>{tr('Ver una solución')}</button></div>
+    <div class={`say ${!checked ? 'dim' : right ? 'ok' : 'warn'}`} aria-live="polite">{!checked ? tr('Elige un acorde por compás. Prueba cada uno mientras tarareas la melodía.') : right ? tr('Funciona. Hay más de una respuesta buena: cambia alguno y compara.') : tr('En los compases marcados la melodía se apoya en notas que ese acorde no tiene. Prueba otro.')}</div>
+    <p class="sm dim">{tr('Grados: ')}{options.map((o) => tr`${writeChord(readChord(o)!, key, s.names)} es ${degree(readChord(o)!, key)}`).join(', ')}.</p>
   </div>;
 }
 
@@ -108,17 +109,17 @@ export function Jam({ ins, chords: text, scale = 'pentamenor', root, pattern = '
     if (m === null) { last.current = -1; return; }
     const n = Math.round(m); if (n === last.current) return; last.current = n;
     const pc = mod(n, 12), name = nameOf(spell(n, Math.max(-7, Math.min(7, fifths))), { system: s.names }), ch = lit.current.includes(pc), inside = pcs.includes(pc);
-    setHeard(ch ? { t: `${name}: nota del acorde. Buen lugar para quedarte.`, c: 'ok' } : inside ? { t: `${name}: está en la escala. Úsala de paso.`, c: 'info' } : { t: `${name}: fuera de la escala. Muévete un traste y se arregla.`, c: 'warn' });
+    setHeard(ch ? { t: tr`${name}: nota del acorde. Buen lugar para quedarte.`, c: 'ok' } : inside ? { t: tr`${name}: está en la escala. Úsala de paso.`, c: 'info' } : { t: tr`${name}: fuera de la escala. Muévete un traste y se arregla.`, c: 'warn' });
     setCount((c) => ({ good: c.good + (ch || inside ? 1 : 0), all: c.all + 1 }));
   });
   const marks: Mark[] = ins.strings.flatMap((o, string) => Array.from({ length: frets[1] - frets[0] + 1 }, (_, i) => frets[0] + i).filter((f) => pcs.includes(mod(o + f, 12))).map((fret) => { const pc = mod(o + fret, 12); return { string, fret, kind: b.on && cur.includes(pc) ? 'bien' as const : pc === home ? 'raiz' as const : 'escala' as const }; }));
   return <div class="card stack">
     <div class="chips big">{chords.map((c, k) => <span class={b.on && !b.counting && k === b.at ? 'on' : ''}>{c.name}</span>)}</div>
     <Fingerboard ins={ins} frets={Math.max(5, frets[1])} fifths={Math.max(-7, Math.min(7, fifths))} marks={marks} names={false} />
-    <p class="sm dim">Dorado: {nameOf(spell(60 + home, Math.max(-7, Math.min(7, fifths))), { system: s.names })}, la nota de reposo. {b.on ? 'Verde: notas del acorde que suena ahora.' : 'Al sonar la base, las notas del acorde se ponen verdes.'}</p>
-    <div class="row"><button class="btn main" onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? 'Parar' : 'Poner la base'}</button><button class={`btn ${guide ? 'on' : ''}`} aria-pressed={guide} onClick={() => setGuide(!guide)}><Icon n="oir" />Acordes</button><button class={`btn ${mic ? 'on' : ''}`} aria-pressed={mic} onClick={() => { setMic(!mic); setHeard(null); setCount({ good: 0, all: 0 }); }}><Icon n="mic" />Escucharme</button>
-      <label class="speed grow"><input type="range" min="50" max="150" value={tempo} aria-label="Velocidad" onInput={(e) => setTempo(Number(e.currentTarget.value))} /><output>{tempo}</output></label></div>
-    {mic && <div class={`say ${heard?.c ?? 'dim'}`} aria-live="off">{heard?.t ?? 'Te escucho… Usa audífonos para que no se mezcle con la base.'}</div>}
-    {mic && count.all > 5 && <p class="sm dim">{Math.round((count.good / count.all) * 100)} % de tus notas están en la escala.</p>}
+    <p class="sm dim">{tr`Dorado: ${nameOf(spell(60 + home, Math.max(-7, Math.min(7, fifths))), { system: s.names })}, la nota de reposo. `}{b.on ? tr('Verde: notas del acorde que suena ahora.') : tr('Al sonar la base, las notas del acorde se ponen verdes.')}</p>
+    <div class="row"><button class="btn main" onClick={() => void b.start()}><Icon n={b.on ? 'stop' : 'play'} />{b.on ? tr('Parar') : tr('Poner la base')}</button><button class={`btn ${guide ? 'on' : ''}`} aria-pressed={guide} onClick={() => setGuide(!guide)}><Icon n="oir" />{tr('Acordes')}</button><button class={`btn ${mic ? 'on' : ''}`} aria-pressed={mic} onClick={() => { setMic(!mic); setHeard(null); setCount({ good: 0, all: 0 }); }}><Icon n="mic" />{tr('Escucharme')}</button>
+      <label class="speed grow"><input type="range" min="50" max="150" value={tempo} aria-label={tr('Velocidad')} onInput={(e) => setTempo(Number(e.currentTarget.value))} /><output>{tempo}</output></label></div>
+    {mic && <div class={`say ${heard?.c ?? 'dim'}`} aria-live="off">{heard?.t ?? tr('Te escucho… Usa audífonos para que no se mezcle con la base.')}</div>}
+    {mic && count.all > 5 && <p class="sm dim">{Math.round((count.good / count.all) * 100)}{tr(' % de tus notas están en la escala.')}</p>}
   </div>;
 }

@@ -3,6 +3,7 @@ import type { SongDef } from '../core/dsl';
 import { INSTRUMENTS } from '../core/instruments';
 import { basicCourse } from './basics';
 import { moreFor, MORE_THEORY } from './more';
+import { trAll } from '../i18n';
 
 export type Step = { title?: string; text?: string } & (
   | { t: 'texto'; fig?: string; /** diagrama de ejemplo, sin comprobar */ chords?: string[]; /** tablatura de ejemplo */ tab?: string }
@@ -398,7 +399,9 @@ const teoria: Course = {
 
 /** Suma las lecciones de ampliación. La que cierra el violín («Qué sigue») queda al final. */
 const grow = (c: Course, last?: string): Course => { const end = c.units.flatMap((u) => u.lessons).find((l) => l.id === last); return { ...c, units: [...c.units.map((u) => ({ ...u, lessons: u.lessons.filter((l) => l !== end) })), ...moreFor(INSTRUMENTS.find((i) => i.id === c.id)!), ...(end ? [{ title: 'Para seguir', lessons: [end] }] : [])] }; };
-export const COURSES: Course[] = [grow(violin, 'v27'), grow(guitarra), grow(piano), ...INSTRUMENTS.filter((i) => !['violin', 'guitarra', 'piano'].includes(i.id)).map(basicCourse), { ...teoria, units: [...teoria.units, ...MORE_THEORY] }];
+/** Campos que se leen: los demás son datos (notas, acordes, identificadores). */
+const TEXTS = new Set(['title', 'text', 'goal', 'q', 'options', 'why', 'items']);
+export const COURSES: Course[] = trAll([grow(violin, 'v27'), grow(guitarra), grow(piano), ...INSTRUMENTS.filter((i) => !['violin', 'guitarra', 'piano'].includes(i.id)).map(basicCourse), { ...teoria, units: [...teoria.units, ...MORE_THEORY] }], TEXTS);
 export const ALL = COURSES.flatMap((course) => course.units.flatMap((unit) => unit.lessons.map((lesson) => ({ course, unit, lesson }))));
 export const courseFor = (ins: string) => COURSES.find((c) => c.id === ins) ?? teoria;
 export const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons);

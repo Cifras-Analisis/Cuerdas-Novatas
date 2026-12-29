@@ -4,16 +4,17 @@ import { DIV } from './dsl';
 import { isGuitarPro, openGuitarPro, type GpFile } from './gp';
 import { LETTERS, spell } from './music';
 import { parseXml, readScore, setComposer, setTitle, tidy, xmlOf, type Score } from './score';
+import { tr } from '../i18n';
 
 /** Valida y ordena una partitura. Conserva el dibujo original si ya trae barras de corchea. `name` es el título si el archivo no trae uno. */
 export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name?: string; composer?: string } = {}): { xml: string; title: string; composer: string } {
   const doc = parseXml(xml);
   const s = readScore(doc);
-  if (!s.notes.length) throw new Error('El archivo no contiene notas.');
+  if (!s.notes.length) throw new Error(tr('El archivo no contiene notas.'));
   if (o.photo || o.tidy || !doc.getElementsByTagName('beam').length) tidy(doc);
   // el lector de fotos llama «Voice» o «Piano» a cada parte: no está escrito en la hoja
   if (o.photo) doc.querySelectorAll('part-name, part-abbreviation').forEach((e) => { e.textContent = ''; });
-  const title = s.title === 'Sin título' && o.name ? o.name : s.title;
+  const title = s.title === tr('Sin título') && o.name ? o.name : s.title;
   if (title !== s.title) setTitle(s, title);
   const composer = s.composer || o.composer || '';
   if (composer !== s.composer) setComposer(s, composer);
@@ -24,7 +25,7 @@ export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name
 export interface TabSource { name: string; text?: string; gp?: GpFile }
 /** Devuelve la tablatura del archivo, o null si es una partitura normal. */
 export async function openTab(f: File): Promise<TabSource | null> {
-  if (f.size > MAX) throw new Error('El archivo es demasiado grande para ser una partitura.');
+  if (f.size > MAX) throw new Error(tr('El archivo es demasiado grande para ser una partitura.'));
   const b = new Uint8Array(await f.arrayBuffer()), name = f.name.replace(/\.[^.]+$/, '');
   if (isGuitarPro(b)) return { name, gp: await openGuitarPro(b) };
   if (/\.(txt|tab|crd|abc)$/i.test(f.name) || f.type === 'text/plain') {
@@ -39,14 +40,14 @@ export async function openTab(f: File): Promise<TabSource | null> {
 }
 
 export async function importFile(f: File): Promise<{ xml: string; title: string; composer: string }> {
-  if (f.size > MAX) throw new Error('El archivo es demasiado grande para ser una partitura.');
+  if (f.size > MAX) throw new Error(tr('El archivo es demasiado grande para ser una partitura.'));
   const b = new Uint8Array(await f.arrayBuffer());
   const name = f.name.replace(/\.[^.]+$/, '');
   if (b[0] === 0x50 && b[1] === 0x4b) return cleanXml(unpackMxl(b), { name });
   if (strFromU8(b.subarray(0, 4)) === 'MThd') return cleanXml(midiToXml(b, name), { name });
   const utf16 = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff);
   const t = new TextDecoder(utf16 ? (b[0] === 0xff ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(b);
-  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), Guitar Pro, ABC, una tablatura de texto, PDF o una imagen.');
+  if (!t.includes('<score-partwise')) throw new Error(tr('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), Guitar Pro, ABC, una tablatura de texto, PDF o una imagen.'));
   return cleanXml(t, { name });
 }
 /** Abre una partitura incluida en la app, que ya viene limpia. */
@@ -58,11 +59,11 @@ export function openMxl(b: Uint8Array): Score {
 /** Ninguna partitura real se acerca a esto. Evita que un archivo hecho para dañar llene la memoria. */
 const MAX = 40e6;
 function unpackMxl(b: Uint8Array): string {
-  const z = unzipSync(b, { filter: (f) => { if (f.originalSize > MAX) throw new Error('El archivo comprimido es demasiado grande para ser una partitura.'); return /\.(musicxml|xml)$/i.test(f.name); } });
+  const z = unzipSync(b, { filter: (f) => { if (f.originalSize > MAX) throw new Error(tr('El archivo comprimido es demasiado grande para ser una partitura.')); return /\.(musicxml|xml)$/i.test(f.name); } });
   const c = z['META-INF/container.xml'];
   const path = c && /full-path="([^"]+)"/.exec(strFromU8(c))?.[1];
   const key = path && z[path] ? path : Object.keys(z).find((k) => /\.(musicxml|xml)$/i.test(k) && !k.startsWith('META-INF'));
-  if (!key) throw new Error('El archivo comprimido no contiene una partitura. Si es de MuseScore (.mscz), ábrelo en ese programa, que es gratuito, y expórtalo como MusicXML.');
+  if (!key) throw new Error(tr('El archivo comprimido no contiene una partitura. Si es de MuseScore (.mscz), ábrelo en ese programa, que es gratuito, y expórtalo como MusicXML.'));
   return strFromU8(z[key]);
 }
 
@@ -71,7 +72,7 @@ interface MNote { midi: number; on: number; off: number; ch: number; track: numb
 export function midiToXml(b: Uint8Array, title: string): string {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const ppq = v.getUint16(12);
-  if (ppq & 0x8000) throw new Error('Este MIDI usa tiempo SMPTE, que no se admite.');
+  if (ppq & 0x8000) throw new Error(tr('Este MIDI usa tiempo SMPTE, que no se admite.'));
   let p = 14, tempo = 120, beats = 4, beatType = 4, fifths = 0;
   const notes: MNote[] = [];
   for (let tr = 0; p + 8 <= b.length; tr++) {
@@ -100,7 +101,7 @@ export function midiToXml(b: Uint8Array, title: string): string {
     p = end;
   }
   const melodic = notes.filter((n) => n.ch !== 9 && n.off > n.on);
-  if (!melodic.length) throw new Error('El MIDI no contiene notas.');
+  if (!melodic.length) throw new Error(tr('El MIDI no contiene notas.'));
   // la pista con la melodía: la de más notas entre las más agudas
   const tracks = new Map<string, MNote[]>();
   for (const n of melodic) { const k = `${n.track}/${n.ch}`; tracks.set(k, [...(tracks.get(k) ?? []), n]); }

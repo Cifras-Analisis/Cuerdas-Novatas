@@ -2,6 +2,7 @@
 import type { model } from '@coderline/alphatab/core';
 import { DIV } from './dsl';
 import { writeXml, type Hit, type HitBar } from './tab';
+import { tr } from '../i18n';
 
 export interface GpTrack { name: string; /** cuerdas al aire de aguda a grave, sin cejilla */ strings: number[]; capo: number; notes: number; bars: HitBar[] }
 export interface GpFile { title: string; artist: string; tempo: number; tracks: GpTrack[] }
@@ -34,10 +35,10 @@ export function convert(s: model.Score): GpFile {
     });
     // una pista terminada en compases vacíos se acorta
     while (bars.length > 1 && !bars[bars.length - 1].hits.length && !bars[bars.length - 1].close) bars.pop();
-    return count ? [{ name: t.name.trim().slice(0, 80) || 'Pista', strings, capo: st.capo, notes: count, bars }] : [];
+    return count ? [{ name: t.name.trim().slice(0, 80) || tr('Pista'), strings, capo: st.capo, notes: count, bars }] : [];
   }) };
 }
-export const gpXml = (f: GpFile, t: GpTrack, title: string): string => writeXml(t.bars, { title: title || f.title || 'Tablatura', composer: f.artist, tempo: f.tempo, strings: t.strings, capo: t.capo, octaveDown: t.strings.length > 5 || (t.strings.length > 0 && t.strings[0] < 55), ...(t.strings.length ? { clef: t.strings[t.strings.length - 1] <= 33 && t.strings.length <= 5 ? 'F' as const : 'G' as const } : {}) });
+export const gpXml = (f: GpFile, t: GpTrack, title: string): string => writeXml(t.bars, { title: title || f.title || tr('Tablatura'), composer: f.artist, tempo: f.tempo, strings: t.strings, capo: t.capo, octaveDown: t.strings.length > 5 || (t.strings.length > 0 && t.strings[0] < 55), ...(t.strings.length ? { clef: t.strings[t.strings.length - 1] <= 33 && t.strings.length <= 5 ? 'F' as const : 'G' as const } : {}) });
 
 /** Reconoce el archivo por sus primeros bytes, no por el nombre. */
 export function isGuitarPro(b: Uint8Array): boolean {
@@ -46,12 +47,12 @@ export function isGuitarPro(b: Uint8Array): boolean {
   return /^.FICHIER GUITAR PRO/.test(s) || /^BCF[ZS]/.test(s) || (s.startsWith('PK') && /^.{26,30}(?:VERSION|Content\/)/s.test(s));
 }
 export function openGuitarPro(b: Uint8Array): Promise<GpFile> {
-  if (b.length > 20e6) return Promise.reject(new Error('El archivo es demasiado grande para ser una tablatura.'));
+  if (b.length > 20e6) return Promise.reject(new Error(tr('El archivo es demasiado grande para ser una tablatura.')));
   return new Promise((ok, no) => {
     const w = new Worker(new URL('./gp-worker.ts', import.meta.url), { type: 'module' });
-    const end = (f: () => void) => { clearTimeout(t); w.terminate(); f(); }, t = setTimeout(() => end(() => no(new Error('El archivo tarda demasiado en abrirse. Puede estar dañado.'))), 30000);
-    w.onmessage = (e: MessageEvent<{ ok?: GpFile; error?: string }>) => end(() => (e.data.ok?.tracks.length ? ok(e.data.ok) : no(new Error(e.data.error ?? 'El archivo no tiene notas para tocar.'))));
-    w.onerror = () => end(() => no(new Error('No pude abrir este archivo de Guitar Pro.')));
+    const end = (f: () => void) => { clearTimeout(t); w.terminate(); f(); }, t = setTimeout(() => end(() => no(new Error(tr('El archivo tarda demasiado en abrirse. Puede estar dañado.')))), 30000);
+    w.onmessage = (e: MessageEvent<{ ok?: GpFile; error?: string }>) => end(() => (e.data.ok?.tracks.length ? ok(e.data.ok) : no(new Error(e.data.error ? tr(e.data.error) : tr('El archivo no tiene notas para tocar.')))));
+    w.onerror = () => end(() => no(new Error(tr('No pude abrir este archivo de Guitar Pro.'))));
     w.postMessage(b);
   });
 }

@@ -1,11 +1,12 @@
 // Recorrido dentro de la app. Una práctica abierta desde una lección sigue siendo parte de Lecciones:
 // la barra marca esa sección y «Volver» regresa al paso de donde se vino.
 import { signal } from '@preact/signals';
+import { tr } from '../i18n';
 
 const ROOTS = ['', 'lecciones', 'tocar', 'oido', 'herramientas', 'ajustes'];
 /** Sección de una pantalla cuando se abre sin venir de otra, o desde Inicio. */
 const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', tutorial: 'tocar', tablatura: 'tocar', leer: 'tocar', buscar: 'tocar', diario: '', usuarios: '', afinador: 'herramientas' };
-const NAMES: Record<string, string> = { '': 'Inicio', lecciones: 'Lecciones', leccion: 'la lección', prueba: 'el test de nivel', practicar: 'la partitura', acordes: 'los acordes', editar: 'la corrección', foto: 'las hojas', tablatura: 'las tablaturas', leer: 'el texto', buscar: 'la búsqueda', tutorial: 'el tutorial', tocar: 'Tocar', oido: 'Oído', herramientas: 'Herramientas', ajustes: 'Ajustes', diario: 'el diario', usuarios: 'Usuarios', afinador: 'el afinador' };
+const NAMES: Record<string, string> = { '': tr('Inicio'), lecciones: tr('Lecciones'), leccion: tr('la lección'), prueba: tr('el test de nivel'), practicar: tr('la partitura'), acordes: tr('los acordes'), editar: tr('la corrección'), foto: tr('las hojas'), tablatura: tr('las tablaturas'), leer: tr('el texto'), buscar: tr('la búsqueda'), tutorial: tr('el tutorial'), tocar: tr('Tocar'), oido: tr('Oído'), herramientas: tr('Herramientas'), ajustes: tr('Ajustes'), diario: tr('el diario'), usuarios: tr('Usuarios'), afinador: tr('el afinador') };
 
 export const clean = (hash: string) => hash.replace(/^#?\/?/, '');
 export const pageOf = (h: string) => { const i = h.indexOf('/'); return i < 0 ? h : h.slice(0, i); };
@@ -35,11 +36,11 @@ export function moved() {
   history.replaceState({ trail: trail.value, prev }, '');
 }
 /** «Volver a la lección», «Volver al afinador». */
-export const backText = (name: string) => (name.startsWith('el ') ? `Volver al ${name.slice(3)}` : `Volver a ${name}`);
+export const backText = (name: string) => (name.startsWith('el ') ? tr`Volver al ${name.slice(3)}` : tr`Volver a ${name}`);
 /** De dónde se vino: dirección y nombre. */
 export function origin(fallback = ''): { h: string; page: string; name: string } {
   const h = trail.value.at(-2) ?? clean(fallback), page = pageOf(h);
-  return { h, page, name: NAMES[page] ?? 'Inicio' };
+  return { h, page, name: NAMES[page] ?? tr('Inicio') };
 }
 /** Vuelve un nivel dentro de la sección, sin dejar pantallas repetidas en el historial. */
 export function goBack(fallback = '') {

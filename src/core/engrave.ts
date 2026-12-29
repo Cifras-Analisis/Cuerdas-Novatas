@@ -1,12 +1,13 @@
+import { tr } from '../i18n';
 // Pide a Verovio, que corre en otro hilo, el dibujo de una partitura.
 let worker: Worker | null = null, next = 0;
 const waiting = new Map<number, { ok: (svg: string) => void; no: (e: Error) => void }>();
 function ask(m: { xml?: string; options?: Record<string, unknown> }): Promise<string> {
   if (!worker) {
     const w = worker = new Worker(new URL('./engrave-worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<{ id: number; svg?: string; error?: string }>) => { const p = waiting.get(e.data.id); waiting.delete(e.data.id); if (e.data.error) p?.no(new Error(e.data.error)); else p?.ok(e.data.svg!); };
+    w.onmessage = (e: MessageEvent<{ id: number; svg?: string; error?: string }>) => { const p = waiting.get(e.data.id); waiting.delete(e.data.id); if (e.data.error) p?.no(new Error(tr(e.data.error))); else p?.ok(e.data.svg!); };
     // si el hilo se cae (por ejemplo, sin memoria) se empieza con uno nuevo la próxima vez
-    w.onerror = () => { w.terminate(); worker = null; waiting.forEach((p) => p.no(new Error('No se pudo dibujar la partitura.'))); waiting.clear(); };
+    w.onerror = () => { w.terminate(); worker = null; waiting.forEach((p) => p.no(new Error(tr('No se pudo dibujar la partitura.')))); waiting.clear(); };
   }
   return new Promise((ok, no) => { waiting.set(++next, { ok, no }); worker!.postMessage({ id: next, ...m }); });
 }

@@ -1,5 +1,6 @@
 import { mod, nameOf, spell } from '../core/music';
 import { settings } from '../core/store';
+import { tr } from '../i18n';
 
 export interface KeyMark { midi: number; finger?: number; kind?: 'ahora' | 'sigue' | 'escala' | 'raiz' | 'bien' | 'mal'; label?: string }
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -27,5 +28,5 @@ export function Piano({ from, to, marks, onTap, onUp, fifths = 0, height = 130, 
       {(k || (names && wh)) && <text x={x + kw / 2} y={kh - 7} text-anchor="middle" font-size={wh ? 12 : 9.5} font-weight="650" fill={k && k.kind !== 'sigue' ? 'var(--surface)' : wh ? '#4c6660' : '#fff'}>{label}</text>}
     </g>;
   };
-  return <svg class="keys" viewBox={`0 0 ${W} ${h}`} style={`max-height:${h * 1.5}px`} role="img" aria-label="Teclado de piano">{all.filter(isW).map(key)}{all.filter((m) => !isW(m)).map(key)}</svg>;
+  return <svg class="keys" viewBox={`0 0 ${W} ${h}`} style={`max-height:${h * 1.5}px`} role="img" aria-label={tr('Teclado de piano')}>{all.filter(isW).map(key)}{all.filter((m) => !isW(m)).map(key)}</svg>;
 }

@@ -7,6 +7,7 @@ import { median } from '../core/judge';
 import { listen } from '../core/mic';
 import { freqOf, midiOfFreq, nameOf, spell } from '../core/music';
 import { set, settings } from '../core/store';
+import { low, tr } from '../i18n';
 
 /** Lectura estable del micrófono: mediana corta más suavizado. */
 export function usePitch(on: boolean, detect: [number, number]) {
@@ -59,19 +60,19 @@ export function Tuner() {
   const n = spell(view.near, 0, s.spelling), nm = nameOf(n, { system: s.names });
   const base = nm.replace(/[♯♭]/, ''), acc = nm.slice(base.length);
   const live = view.m !== null, far = Math.abs(view.cents) > 50;
-  const word = !live ? '' : Math.abs(view.cents) <= 5 ? 'Afinada' : far ? (view.cents < 0 ? 'Muy baja: tensa la cuerda' : 'Muy alta: afloja la cuerda') : view.cents < 0 ? `↓ Baja ${-view.cents} cents: tensa un poco` : `↑ Alta ${view.cents} cents: afloja un poco`;
+  const word = !live ? '' : Math.abs(view.cents) <= 5 ? tr('Afinada') : far ? (view.cents < 0 ? tr('Muy baja: tensa la cuerda') : tr('Muy alta: afloja la cuerda')) : view.cents < 0 ? tr`↓ Baja ${-view.cents} cents: tensa un poco` : tr`↑ Alta ${view.cents} cents: afloja un poco`;
   return <div class="view">
-    <Head title="Afinador" back="#/herramientas">{ins.strings.length ? `Toca una cuerda al aire de tu ${ins.name.toLowerCase()}. La app reconoce cuál es.` : 'Canta o toca una nota y mira qué tan cerca está.'}</Head>
+    <Head title={tr('Afinador')} back="#/herramientas">{ins.strings.length ? tr`Toca una cuerda al aire de tu ${low(ins.name)}. La app reconoce cuál es.` : tr('Canta o toca una nota y mira qué tan cerca está.')}</Head>
     <div class="card tuner">
       <div class={`name ${!live ? 'dim' : Math.abs(view.cents) <= 5 ? 'ok' : ''}`}>{live ? <>{base}<sup>{acc}</sup><sub>{n.octave}</sub></> : <span style="opacity:.35">{on ? '–' : nameOf(spell(ins.strings[0] ?? 69), { system: s.names })}</span>}</div>
       <Gauge read={cents} />
-      <div class={`say ${!live ? 'dim' : Math.abs(view.cents) <= 5 ? 'ok' : view.cents < 0 ? 'low' : 'high'}`} aria-live="polite">{on ? word || 'Esperando sonido…' : 'El micrófono está apagado'}</div>
-      {live && <div class="sm dim num">{freqOf(view.m!, s.a4).toFixed(1)} Hz, objetivo {freqOf(view.near, s.a4).toFixed(1)} Hz</div>}
-      <button class={`btn ${on ? '' : 'main'}`} onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'mic'} />{on ? 'Apagar micrófono' : 'Empezar a afinar'}</button>
-      {ins.strings.length > 0 && <div class="strbtns" role="group" aria-label="Cuerdas">{ins.strings.map((m) => { const q = spell(m); return <button class={`strbtn ${done.has(m) ? 'done' : ''}`} aria-pressed={target === m} title="Oír esta cuerda y fijarla como objetivo" onClick={() => { tone.current?.stop(); if (target === m) { setTarget(null); return; } setTarget(m); void playNote(ins.sound, m, { dur: 2.2, a4: s.a4 }).then((v) => { tone.current = v; }); }}>{nameOf(q, { system: s.names })}<small>{done.has(m) ? 'lista' : q.octave}</small></button>; })}</div>}
-      <p class="sm dim">Toca un botón para oír la cuerda y afinar solo esa. Vuelve a tocarlo para que la app la detecte sola.</p>
+      <div class={`say ${!live ? 'dim' : Math.abs(view.cents) <= 5 ? 'ok' : view.cents < 0 ? 'low' : 'high'}`} aria-live="polite">{on ? word || tr('Esperando sonido…') : tr('El micrófono está apagado')}</div>
+      {live && <div class="sm dim num">{freqOf(view.m!, s.a4).toFixed(1)}{tr` Hz, objetivo ${freqOf(view.near, s.a4).toFixed(1)} Hz`}</div>}
+      <button class={`btn ${on ? '' : 'main'}`} onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'mic'} />{on ? tr('Apagar micrófono') : tr('Empezar a afinar')}</button>
+      {ins.strings.length > 0 && <div class="strbtns" role="group" aria-label="Cuerdas">{ins.strings.map((m) => { const q = spell(m); return <button class={`strbtn ${done.has(m) ? 'done' : ''}`} aria-pressed={target === m} title={tr('Oír esta cuerda y fijarla como objetivo')} onClick={() => { tone.current?.stop(); if (target === m) { setTarget(null); return; } setTarget(m); void playNote(ins.sound, m, { dur: 2.2, a4: s.a4 }).then((v) => { tone.current = v; }); }}>{nameOf(q, { system: s.names })}<small>{done.has(m) ? tr('lista') : q.octave}</small></button>; })}</div>}
+      <p class="sm dim">{tr('Toca un botón para oír la cuerda y afinar solo esa. Vuelve a tocarlo para que la app la detecte sola.')}</p>
     </div>
-    <div class="card row" style="margin-top:14px;justify-content:space-between"><div><b>La de referencia</b><p class="sm dim">440 Hz es lo habitual. Muchas orquestas usan 442.</p></div>
-      <div class="row tight"><Seg label="Referencia" value={[432, 440, 442].includes(s.a4) ? s.a4 : 0} options={[[432, '432'], [440, '440'], [442, '442']]} onChange={(a4) => a4 && set({ a4 })} /><button class="btn icon" aria-label="Bajar referencia" onClick={() => set({ a4: Math.max(410, s.a4 - 1) })}><Icon n="menos" /></button><b class="num">{s.a4} Hz</b><button class="btn icon" aria-label="Subir referencia" onClick={() => set({ a4: Math.min(470, s.a4 + 1) })}><Icon n="mas" /></button></div></div>
+    <div class="card row" style="margin-top:14px;justify-content:space-between"><div><b>{tr('La de referencia')}</b><p class="sm dim">{tr('440 Hz es lo habitual. Muchas orquestas usan 442.')}</p></div>
+      <div class="row tight"><Seg label={tr('Referencia')} value={[432, 440, 442].includes(s.a4) ? s.a4 : 0} options={[[432, '432'], [440, '440'], [442, '442']]} onChange={(a4) => a4 && set({ a4 })} /><button class="btn icon" aria-label={tr('Bajar referencia')} onClick={() => set({ a4: Math.max(410, s.a4 - 1) })}><Icon n="menos" /></button><b class="num">{s.a4} Hz</b><button class="btn icon" aria-label={tr('Subir referencia')} onClick={() => set({ a4: Math.min(470, s.a4 + 1) })}><Icon n="mas" /></button></div></div>
   </div>;
 }

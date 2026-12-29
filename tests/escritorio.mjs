@@ -43,17 +43,24 @@ try {
     const svg = document.querySelector('.score svg').cloneNode(true), box = document.querySelector('.score svg').getBoundingClientRect(), k = 1500 / box.width;
     svg.setAttribute('width', 1500); svg.setAttribute('height', Math.round(box.height * k)); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const img = new Image(); img.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })); await img.decode();
-    const c = document.createElement('canvas'); c.width = 1660; c.height = Math.round(box.height * k) + 200;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 80, 100, 1500, Math.round(box.height * k));
-    const dt = new DataTransfer(); dt.items.add(new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'hoja.png', { type: 'image/png' }));
+    const c = document.createElement('canvas'); c.width = 1660; c.height = Math.round(box.height * k) + 460;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 80, 360, 1500, Math.round(box.height * k));
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '64px Georgia, serif'; g.fillText('Canción del Puente', 830, 130); g.textAlign = 'right'; g.font = '34px Georgia, serif'; g.fillText('Ana Rivera', 1580, 215);
+    const dt = new DataTransfer(); const png = await new Promise((r) => c.toBlob(r, 'image/png'));
+    for (const n of ['hoja 1.png', 'hoja 2.png']) dt.items.add(new File([png], n, { type: 'image/png' }));
     location.hash = '#/foto'; await wait(800);
     document.querySelector('.split .card').dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: dt })); await wait(1500);
     [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Leer la partitura')).click();
-    for (let i = 0; i < 240 && !location.hash.startsWith('#/editar'); i++) await wait(500);
+    for (let i = 0; i < 400 && !location.hash.startsWith('#/editar'); i++) await wait(500);
     for (let i = 0; i < 20 && !document.querySelector('.score svg g.note'); i++) await wait(250);
     return document.querySelectorAll('.score svg g.note').length + '|' + document.querySelector('main').innerText.slice(0, 200);`);
-  check('lee una partitura en imagen', read.split('|')[0] === '42', `(${read.split('|')[0]} de 42 notas en ${Math.round((Date.now() - t0) / 1000)} s)`);
-  check('sin errores', !errors.length, errors.join('\n'));
+  check('lee una partitura de dos hojas', read.split('|')[0] === '84', `(${read.split('|')[0]} de 84 notas en ${Math.round((Date.now() - t0) / 1000)} s)`);
+  const piece = await js(`const db = await new Promise((r) => { const q = indexedDB.open('cuerdas-novatas'); q.onsuccess = () => r(q.result); }); const all = await new Promise((r) => { const q = db.transaction([...db.objectStoreNames]).objectStore('piezas').getAll(); q.onsuccess = () => r(q.result); }); return all.map((p) => p.title + ' / ' + p.composer).join()`);
+  check('toma el título de la hoja', piece === 'Canción del Puente / Ana Rivera', `(${piece})`);
+  check('no ejecuta código insertado', await js(`const s = document.createElement('script'); s.textContent = 'window.colado = 1'; document.body.append(s); await new Promise((r) => setTimeout(r, 200)); return window.colado === undefined`));
+  // Tesseract cuenta su avance como error, y el bloqueo del código insertado es justo lo que se busca
+  const real = errors.filter((e) => !/Estimating resolution|Detected \d+ diacritics|inline script violates/.test(e));
+  check('sin errores', !real.length, real.join('\n'));
   ws.close();
 } catch (e) { check('prueba completa', false, String(e)); }
 app.kill();

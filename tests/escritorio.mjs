@@ -34,6 +34,25 @@ try {
   await js(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Tocar').click(); await new Promise((r) => setTimeout(r, 3500));`);
   check('la canción suena', !!(await js(`return [...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Pausar')`)));
   check('modelos del lector', (await js(`const t = await Promise.all(['segmentacion','trozos','relaciones','codificador','decodificador'].map(async (n) => (await fetch('./omr/' + n + '.onnx')).arrayBuffer().then((b) => b.byteLength))); return t.every((x) => x > 1e6)`)));
+  check('catálogo en línea', (await js(`return (await (await fetch('https://raw.githubusercontent.com/Cifras-Analisis/Cuerdas-Novatas/main/catalogo/index.json')).json()).length`).catch(() => 0)) >= 10);
+  // Lee una imagen con el lector completo: la partitura en pantalla se convierte en PNG y se suelta en la vista de foto.
+  const t0 = Date.now();
+  const read = await js(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Pausar')?.click();
+    const svg = document.querySelector('.score svg').cloneNode(true), box = document.querySelector('.score svg').getBoundingClientRect(), k = 1500 / box.width;
+    svg.setAttribute('width', 1500); svg.setAttribute('height', Math.round(box.height * k)); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const img = new Image(); img.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })); await img.decode();
+    const c = document.createElement('canvas'); c.width = 1660; c.height = Math.round(box.height * k) + 200;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 80, 100, 1500, Math.round(box.height * k));
+    const dt = new DataTransfer(); dt.items.add(new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'hoja.png', { type: 'image/png' }));
+    location.hash = '#/foto'; await wait(800);
+    document.querySelector('.split .card').dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: dt })); await wait(1500);
+    [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Leer la partitura')).click();
+    for (let i = 0; i < 240 && !location.hash.startsWith('#/editar'); i++) await wait(500);
+    for (let i = 0; i < 20 && !document.querySelector('.score svg g.note'); i++) await wait(250);
+    return document.querySelectorAll('.score svg g.note').length + '|' + document.querySelector('main').innerText.slice(0, 200);`);
+  check('lee una partitura en imagen', read.split('|')[0] === '42', `(${read.split('|')[0]} de 42 notas en ${Math.round((Date.now() - t0) / 1000)} s)`);
   check('sin errores', !errors.length, errors.join('\n'));
   ws.close();
 } catch (e) { check('prueba completa', false, String(e)); }

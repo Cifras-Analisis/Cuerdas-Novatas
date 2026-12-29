@@ -1,6 +1,6 @@
 // Prueba la app de escritorio ya compilada: la abre, la maneja por el protocolo de depuración y la cierra.
 // Uso: node tests/escritorio.mjs [ruta del ejecutable]   (sin ruta usa electron sobre este proyecto)
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,8 +12,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = 0, bad = 0;
 const check = (name, pass, extra = '') => { pass ? ok++ : bad++; console.log(`${pass ? 'bien ' : 'FALLO'} ${name} ${extra}`); };
 try {
-  let page;
-  for (let i = 0; i < 60 && !page; i++) { await wait(500); page = await fetch('http://127.0.0.1:9333/json').then((r) => r.json()).then((l) => l.find((x) => x.type === 'page'), () => null); }
+  const find = async (tries) => { let p; for (let i = 0; i < tries && !p; i++) { await wait(500); p = await fetch('http://127.0.0.1:9333/json').then((r) => r.json()).then((l) => l.find((x) => x.type === 'page'), () => null); } return p; };
+  const page = await find(60);
   if (!page) throw new Error('la ventana no abrió');
   const ws = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map(), errors = [];
   let id = 0;
@@ -25,7 +25,17 @@ try {
   await wait(1500);
   check('origen seguro', await js('return isSecureContext && location.origin'), await js('return location.href'));
   check('pantalla inicial', (await js('return document.body.innerText')).length > 40);
-  // el asistente de bienvenida solo aparece la primera vez
+  // el asistente de bienvenida solo aparece la primera vez. Cambiar de idioma vuelve a cargar la página
+  const say = () => js(`return [document.documentElement.lang, document.querySelector('h2').textContent, document.querySelectorAll('.langs .flag').length].join('|')`);
+  const pick = async (l) => { await js(`setTimeout(() => document.querySelector('.langs [lang=${l}]').click(), 50)`); await wait(3000); return say(); };
+  const langs = [await say(), await pick('en'), await pick('es')].join(' ');
+  check('español de fábrica e inglés', langs === 'es|¿Qué vas a tocar?|8 en|What will you play?|8 es|¿Qué vas a tocar?|8', `(${langs})`);
+  const run = () => { try { return execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'Cuerdas Novatas'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).includes('--recordatorio'); } catch { return false; } };
+  const saved = () => { try { const x = JSON.parse(readFileSync(join(data, 'avisos.json'), 'utf8')); return `${x.back} ${x.list.map((r) => `${r.at} ${r.days.length} ${r.title}`)}`; } catch { return 'sin archivo'; } };
+  await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t), sw = (n) => document.querySelectorAll('.switch input')[n];
+    b('Continuar').click(); await wait(400); b('20').click(); sw(0).click(); await wait(400); const t = document.querySelector('input[type=time]'); t.value = '07:30'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelectorAll('.days button')[6].click(); await wait(300); sw(1).click(); await wait(600)`);
+  const plan = saved(); check('plan y recordatorio guardados', plan === 'true 07:30 6 Hora de practicar violín', `(${plan})`);
+  if (exe && process.platform === 'win32') check('avisa con la app cerrada solo si se pide', run());
   await js(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Empezar').click(); await new Promise((r) => setTimeout(r, 400));`);
   const tour = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t), step = () => document.querySelector('.tour h3')?.textContent, seen = [];
     const until = async (t) => { for (let i = 0; i < 80 && step() !== t; i++) await wait(100); seen.push(step() === t); };
@@ -89,7 +99,16 @@ try {
   // Tesseract cuenta su avance como error, y el bloqueo del código insertado es justo lo que se busca
   const real = errors.filter((e) => !/Estimating resolution|Detected \d+ diacritics|inline script violates/.test(e));
   check('sin errores', !real.length, real.join('\n'));
-  ws.close();
+  // con los avisos de fondo, cerrar la ventana no cierra la app; al abrirla otra vez vuelve la misma
+  await send('Page.enable'); void send('Page.close'); await wait(2500);
+  const alive = () => fetch('http://127.0.0.1:9333/json/version').then((r) => r.ok, () => false), closed = await alive() && !(await find(1));
+  spawn(bin, [...(exe ? [] : ['.']), `--user-data-dir=${data}`], { stdio: 'ignore' });
+  const again = await find(20); check('sigue avisando sin ventana y vuelve a abrir', closed && !!again, `(${closed} ${!!again})`);
+  const w2 = new WebSocket(again.webSocketDebuggerUrl); await new Promise((r) => { w2.onopen = r; }); await wait(1500);
+  w2.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'escritorio.fondo(false)' } })); await wait(1200);
+  check('se puede apagar', saved().startsWith('false') && !run(), `(${saved()})`);
+  w2.send(JSON.stringify({ id: 2, method: 'Page.close' })); await wait(3000); check('sin avisos de fondo, cerrar la ventana cierra la app', !(await alive()));
+  ws.close(); w2.close();
 } catch (e) { check('prueba completa', false, String(e)); }
 app.kill();
 await wait(1500);

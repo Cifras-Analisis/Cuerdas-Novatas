@@ -2,7 +2,9 @@
 
 Aprende violín, guitarra y piano con tu propio instrumento. La app te escucha por el micrófono y te muestra, nota por nota, si estás afinado, alto o bajo, sin detener la canción.
 
-Funciona sin internet en Android, Windows y Linux. Es gratis, no tiene anuncios ni cuentas, y ni tu audio ni tus fotos salen del equipo ([privacidad](PRIVACIDAD.md)).
+Funciona sin internet en Android, Windows y Linux, en español y en inglés. Es gratis, no tiene anuncios ni cuentas, y ni tu audio ni tus fotos salen del equipo ([privacidad](PRIVACIDAD.md)).
+
+*Cuerdas Novatas teaches violin, guitar and piano with live pitch feedback. It works offline and is free. The app opens in Spanish: tap EN on the first screen, or in Ajustes, to switch it to English.*
 
 ![Práctica con afinación en tiempo real](docs/practica.jpg)
 
@@ -12,10 +14,10 @@ Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas
 
 | Sistema | Archivo | Cómo instalar |
 | --- | --- | --- |
-| Android 8 o superior | `Cuerdas-Novatas-1.2.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
-| Windows 10 y 11 | `Cuerdas-Novatas-1.2.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
-| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.2.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.2.0-Linux.deb` |
-| Otros Linux de 64 bits | `Cuerdas-Novatas-1.2.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+| Android 8 o superior | `Cuerdas-Novatas-1.3.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.3.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.3.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.3.0-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.3.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
 
 Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen partituras sin conexión. Cada versión trae `SHA256SUMS.txt`: en [SECURITY.md](SECURITY.md) se explica cómo comprobar que tu archivo es el original.
 
@@ -38,6 +40,12 @@ Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen part
 **Practicar por partes.** Pulsa Repetir y elige la parte A, B, C o D, o arrastra las marcas Inicio y Final sobre la partitura.
 
 **Test de nivel.** Mide afinación, pulso, lectura, oído y teoría, y te dice en qué lección comenzar.
+
+**Plan de práctica.** Al crear un usuario, la app propone cuántos minutos practicar al día y cómo repartirlos. Con el test de nivel la propuesta se ajusta a lo que ya sabes. También puedes elegir tu propio tiempo y los días.
+
+**Recordatorios.** Un aviso a la hora que elijas, solo los días de práctica y solo si aún no cumpliste la meta. En Windows y Linux puede avisar con la app cerrada, si lo activas.
+
+**Español e inglés.** La app abre en español. El idioma se cambia en la primera pantalla o en Ajustes, y cubre también las lecciones.
 
 **Usuarios.** Cada persona guarda aparte sus avances, ajustes y grabaciones en el mismo equipo.
 
@@ -80,6 +88,8 @@ Límites conocidos:
 - La música con derechos de autor, como la de películas, videojuegos o rock en español, no viene con la app. En la pestaña Internet hay accesos para buscar cada partitura en su página o en tiendas y luego abrirla aquí.
 - Con varias notas a la vez, la app comprueba que suenen, pero no mide la afinación de cada una. Tampoco distingue siempre una nota de su octava.
 - Restar el sonido de la app se midió con un altavoz simulado, no en teléfonos reales. Necesita un par de segundos para aprender cómo suena tu equipo, y si tocas mucho más bajo que el altavoz puede no oírte. Con audífonos mide mejor.
+- Android puede atrasar un recordatorio unos minutos para cuidar la batería, y algunos teléfonos cierran las apps que llevan días sin abrirse. En Linux, los recordatorios con la app cerrada dependen del escritorio que uses.
+- El título de las hojas se lee con un modelo de español; en otros idiomas puede equivocarse en alguna letra.
 - En un teléfono, leer una foto tarda más que en un computador.
 
 ## Desarrollo
@@ -108,6 +118,7 @@ Hay una sola base de código en TypeScript y Preact. Electron la muestra en el e
 - `src/core/` contiene la música: detección de altura, calificación, digitación, MusicXML, reproducción y lector de fotos.
 - `src/views/` y `src/components/` contienen la interfaz.
 - `src/content/` contiene las lecciones y el repertorio.
+- `src/i18n/en.json` contiene la traducción al inglés. `npm run textos` dice qué falta por traducir.
 - `omr/` contiene el lector en Rust, con [los cambios hechos a homr-rs](omr/homr-rs/CAMBIOS.md).
 - `public/partituras/` contiene las obras de dominio público que prepara `tools/repertorio.mjs`.
 - `catalogo/` contiene las piezas que la app ofrece en línea. Puedes proponer más, siempre que sean de dominio público.

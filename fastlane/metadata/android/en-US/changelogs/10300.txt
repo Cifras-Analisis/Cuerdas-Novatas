@@ -1,0 +1,4 @@
+• The app is now in Spanish and English, including every lesson. Choose the language on the first screen or in Settings.
+• Practice plan: it recommends how much to play each day based on your level test, or you choose the minutes and days.
+• Reminders at the time you want. If you already met your goal, they stay quiet.
+• Rest days no longer break your streak.

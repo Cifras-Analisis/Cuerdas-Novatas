@@ -9,6 +9,7 @@ Cuerdas Novatas enseña a tocar violín y guitarra desde cero, y también sirve 
 * Practica por partes A, B, C y D, con inicio, final y repetición.
 * Entrenamiento de oído: eco, dictados, intervalos, acordes y afinación fina.
 * Afinador, metrónomo, nota pedal, escalas, diccionario de acordes, grabadora y buscador del tono para tu voz.
+* Plan de práctica diaria según tu nivel, con recordatorios los días y a la hora que elijas.
 * Varios usuarios en el mismo equipo, cada uno con sus avances.
 
-Todo funciona sin internet, sin cuentas, sin anuncios y sin rastreadores. El sonido del micrófono y las fotos se procesan en tu equipo y no salen de él. La interfaz está en español.
+Todo funciona sin internet, sin cuentas, sin anuncios y sin rastreadores. El sonido del micrófono y las fotos se procesan en tu equipo y no salen de él. Está en español y en inglés.

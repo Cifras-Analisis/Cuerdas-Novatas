@@ -1,0 +1,4 @@
+• La app ahora está en español y en inglés, con todas las lecciones. El idioma se elige en la primera pantalla o en Ajustes.
+• Plan de práctica: te recomienda cuánto tocar al día según tu test de nivel, o eliges tú los minutos y los días.
+• Recordatorios a la hora que quieras. Si ya cumpliste la meta, no avisan.
+• Los días de descanso no cortan tu racha.

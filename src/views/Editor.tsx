@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ScoreView } from '../components/ScoreView';
-import { BackIcon, Field, Icon, Modal, toast, useAsync } from '../components/ui';
+import { BackIcon, Field, Icon, Modal, Opening, toast, useAsync } from '../components/ui';
 import { playNote } from '../core/audio';
 import { instrument } from '../core/instruments';
 import { keyName, nameOf } from '../core/music';
@@ -12,8 +12,8 @@ const FIG: [string, string][] = [['whole', 'Redonda'], ['half', 'Blanca'], ['qua
 const Q: Record<string, number> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };
 
 export function Editor({ id }: { id: string }) {
-  const piece = useAsync(async () => { const p = await getPiece(id); if (!p) throw new Error('Esa partitura ya no está en la biblioteca.'); return p; }, [id]);
-  return piece ? <Desk piece={piece} /> : <div class="view"><p class="dim">Abriendo…</p></div>;
+  const [error, setError] = useState(''), piece = useAsync(async () => { const p = await getPiece(id); if (!p) throw new Error('Esa partitura ya no está en la biblioteca.'); return p; }, [id], (e) => setError(e.message));
+  return piece ? <Desk piece={piece} /> : <Opening error={error} />;
 }
 
 function Desk({ piece }: { piece: Piece }) {

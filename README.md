@@ -29,7 +29,9 @@ Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen part
 
 **Dónde poner los dedos.** Cada nota lleva un punto con el color y el número del dedo, y debajo su letra. En el diapasón, los trastes se numeran abajo y las próximas notas se ven más transparentes. Puedes elegir C D E o Do Re Mi, y mostrar los sostenidos y bemoles siempre, solo cuando se salen de la tonalidad, o nunca.
 
-**Practicar por partes.** Toca la partitura para marcar desde dónde y hasta dónde repetir, o divídela en partes A, B, C y D.
+**Controles sencillos.** Reiniciar, Atrás, Tocar o Pausar, Adelante y Repetir, siempre a la vista. Toca una nota y la canción sigue desde ella. Al crear el primer usuario, un tutorial de un minuto enseña a usarlos con una canción corta; se puede repetir desde Ajustes.
+
+**Practicar por partes.** Pulsa Repetir y elige la parte A, B, C o D, o arrastra las marcas Inicio y Final sobre la partitura.
 
 **Test de nivel.** Mide afinación, pulso, lectura, oído y teoría, y te dice en qué lección comenzar.
 

@@ -36,6 +36,7 @@ export class Player {
   private timer: ReturnType<typeof setInterval> | undefined;
   private voices: Voice[] = [];
   private held = 0;
+  private turn = 0; // cada orden de tocar o parar anula las que aún esperan el sonido
   onEnd: () => void = () => {};
   onLoop: () => void = () => {};
   onState: (s: State) => void = () => {};
@@ -50,15 +51,18 @@ export class Player {
     if (this.state === 'quieto' || this.state === 'espera') return this.held;
     return this.from + (t - this.start) / this.spq;
   }
+  /** Donde va la canción o, durante la cuenta previa, donde va a empezar. */
+  get here() { return this.state === 'cuenta' ? this.from : this.state === 'sonando' ? Math.max(this.from, this.pos()) : this.pos(); }
   /** Instante de audio en que suena una posición de la vuelta actual. */
   timeOf(q: number): number { return this.start + (q - this.from) * this.spq; }
   get secondsPerQuarter() { return this.spq; }
 
   async play(from = this.held) {
     this.halt();
-    const c = audio();
+    const c = audio(), turn = this.turn;
     const bank = await loadSound(this.o.sound);
     await c.resume();
+    if (turn !== this.turn) return;
     const [a, b] = this.bounds;
     if (from < a - 1e-6 || from >= b - 1e-6) from = a;
     this.spq = 60 / (this.o.tempo * this.o.speed);
@@ -121,8 +125,8 @@ export class Player {
     }
   }
 
-  private halt() { clearInterval(this.timer); this.voices.forEach((v) => v.stop()); this.voices = []; }
-  pause() { if (this.state === 'quieto') return; this.held = Math.max(this.bounds[0], Math.min(this.pos(), this.line.length)); this.halt(); this.set('quieto'); }
+  private halt() { this.turn++; clearInterval(this.timer); this.voices.forEach((v) => v.stop()); this.voices = []; }
+  pause() { if (this.state === 'quieto') { this.turn++; return; } this.held = Math.max(this.bounds[0], Math.min(this.pos(), this.line.length)); this.halt(); this.set('quieto'); }
   seek(q: number) { const was = this.state === 'sonando' || this.state === 'cuenta'; this.halt(); this.held = q; this.set('quieto'); if (was) void this.play(q); }
   /** Modo espera: la posición la mueve quien toca. */
   hold(q: number) { this.halt(); this.held = q; if (this.state !== 'espera') this.set('espera'); }

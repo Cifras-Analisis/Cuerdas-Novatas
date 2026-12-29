@@ -60,7 +60,7 @@ function Welcome() {
       <div class="stack"><h2>¿Qué vas a tocar?</h2><p class="dim">Podrás cambiarlo desde Inicio.</p><Instruments value={ins} onPick={setIns} /></div>
       <div class="stack"><b>¿Cómo llamas a las notas?</b><Seg label="Nombre de las notas" value={s.names} options={[['letras', 'C D E F G A B'], ['solfeo', 'Do Re Mi Fa Sol']]} onChange={(names) => set({ names })} /></div>
       <p class="dim">Tus grabaciones, fotos y progreso se guardan solo en este equipo. El micrófono se usa cuando tú lo activas.</p>
-      <div class="row"><button class="btn main" onClick={() => go('#/prueba')}>Hacer el test de nivel</button><button class="btn" onClick={() => go('#/')}>Entrar sin test</button></div>
+      <div class="stack" style="gap:10px"><div class="row"><button class="btn main" onClick={() => go('#/tutorial')}>Empezar</button><button class="btn ghost" onClick={() => go('#/')}>Entrar sin tutorial</button></div><p class="sm dim">Primero practicas un minuto cómo se maneja una partitura.</p></div>
     </div>
   </div>;
 }

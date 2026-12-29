@@ -44,6 +44,7 @@ function Route({ page, arg }: { page: string; arg: string }) {
     case 'foto': return <Scan key={arg} to={arg} />;
     case 'editar': return <Editor key={arg} id={arg} />;
     case 'practicar': return <Practice key={arg} id={arg} />;
+    case 'tutorial': return <Practice id="incluida:estrellita" tour />;
     case 'acordes': return <ChordSong key={arg} id={arg} />;
     case 'oido': return arg ? <EarGame key={arg} id={arg} /> : <Ear />;
     case 'herramientas': return arg ? <Tool key={arg} id={arg} /> : <Tools />;
@@ -64,7 +65,7 @@ function Guard({ children }: { children: ComponentChildren }) {
 function App() {
   const [[page, arg], go] = useState(parse());
   useEffect(() => {
-    const f = () => { moved(); go(parse()); if (!location.hash.startsWith('#/practicar')) scrollTo(0, 0); };
+    const f = () => { moved(); go(parse()); if (!/^#\/(practicar|tutorial)/.test(location.hash)) scrollTo(0, 0); };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
@@ -72,7 +73,7 @@ function App() {
   const link = ([h, t, i]: [string, string, string]) => <a href={`#/${h}`} aria-current={at === h ? 'page' : undefined}><Med n={i} />{t}</a>;
   return <div class="shell">
     <nav class="rail night" aria-label="Principal"><div class="brand goldtext">Cuerdas<br />Novatas</div>{NAV.map(link)}<span class="push" />{link(['ajustes', 'Ajustes', 'ajustes'])}</nav>
-    <main class={page === 'practicar' || page === 'editar' ? 'full' : ''}><Guard key={`${userId.value}/${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
+    <main class={page === 'practicar' || page === 'tutorial' || page === 'editar' ? 'full' : ''}><Guard key={`${userId.value}/${page}/${arg}`}><Route page={page} arg={arg} /></Guard></main>
     <nav class="tabs night" aria-label="Principal">{NAV.map(link)}</nav>
     <Toast />
   </div>;

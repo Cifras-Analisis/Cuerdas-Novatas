@@ -9,12 +9,13 @@ export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; /** quitar del micrófono el sonido de la propia app */ ignore: boolean; micId: string; gate: number;
   /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
-  onboarded: boolean; /** versión de los ajustes guardados */ v: number; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
+  /** pulso, volumen de la melodía (0 a 2) y cuenta previa al practicar */ metro: boolean; guide: number; countIn: boolean;
+  onboarded: boolean; /** ya vio el tutorial de la partitura, o lo descartó */ toured: boolean; /** versión de los ajustes guardados */ v: number; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
   instrument: 'violin', theme: 'oscuro', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
   latency: 60, ignore: true, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
-  onboarded: false, v: 2, voices: [],
+  metro: true, guide: 1, countIn: true, onboarded: false, toured: false, v: 2, voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio */ } };

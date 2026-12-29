@@ -26,7 +26,16 @@ try {
   check('origen seguro', await js('return isSecureContext && location.origin'), await js('return location.href'));
   check('pantalla inicial', (await js('return document.body.innerText')).length > 40);
   // el asistente de bienvenida solo aparece la primera vez
-  await js(`for (let i = 0; i < 6; i++) { const b = [...document.querySelectorAll('button')].find((x) => /^(Empezar|Continuar|Siguiente|Listo)/.test(x.textContent.trim())); if (!b || !document.body.innerText.match(/Bienven|instrumento/i)) break; b.click(); await new Promise((r) => setTimeout(r, 300)); }`);
+  await js(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Empezar').click(); await new Promise((r) => setTimeout(r, 400));`);
+  const tour = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t), step = () => document.querySelector('.tour h3')?.textContent, seen = [];
+    const until = async (t) => { for (let i = 0; i < 80 && step() !== t; i++) await wait(100); seen.push(step() === t); };
+    seen.push(location.hash); await until('Empieza a tocar'); b('Tocar').click(); await until('Pausa'); b('Pausar').click(); await until('Avanza o regresa'); b('Adelante').click(); await until('Ve a cualquier nota');
+    document.querySelectorAll('.score g.note')[9].querySelector('.notehead').dispatchEvent(new MouseEvent('click', { bubbles: true })); await until('Empieza de nuevo'); b('Reiniciar').click(); await until('Repite una parte');
+    b('Repetir').click(); await wait(400); document.querySelectorAll('.part')[1].click(); await until('Deja de repetir'); b('Repetir').click(); await until('Más despacio');
+    const v = document.querySelector('.speed input'); v.value = 70; v.dispatchEvent(new Event('input', { bubbles: true })); await until('Deja que te escuche'); b('Entendido').click(); await wait(500); seen.push(!!document.querySelector('.modal a[href="#/prueba"]')); return seen.join()`);
+  check('tutorial del primer usuario', tour === '#/tutorial,' + Array(10).fill('true').join(), `(${tour})`);
+  const gone = await js(`location.hash = '#/practicar/incluida:no-existe'; await new Promise((r) => setTimeout(r, 700)); return document.querySelector('main').innerText.replace(/\\n+/g, ' ')`);
+  check('avisa si una partitura ya no está y deja salir', /No se pudo abrir.*Volver/s.test(gone), `(${gone.replace(/\s+/g, ' ')})`);
   await js(`location.hash = '#/practicar/incluida:estrellita'; for (let i = 0; i < 60 && !document.querySelector('.score svg g.note'); i++) await new Promise((r) => setTimeout(r, 250));`);
   check('partitura dibujada', (await js(`return document.querySelectorAll('.score svg g.note').length`)) === 42);
   const mic = await js(`const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Escucharme'); b.click(); await new Promise((r) => setTimeout(r, 1500)); return b.getAttribute('aria-pressed')`);
@@ -57,6 +66,10 @@ try {
   check('lee una partitura de dos hojas', read.split('|')[0] === '84', `(${read.split('|')[0]} de 84 notas en ${Math.round((Date.now() - t0) / 1000)} s)`);
   const piece = await js(`const db = await new Promise((r) => { const q = indexedDB.open('cuerdas-novatas'); q.onsuccess = () => r(q.result); }); const all = await new Promise((r) => { const q = db.transaction([...db.objectStoreNames]).objectStore('piezas').getAll(); q.onsuccess = () => r(q.result); }); return all.map((p) => p.title + ' / ' + p.composer).join()`);
   check('toma el título de la hoja', piece === 'Canción del Puente / Ana Rivera', `(${piece})`);
+  const level = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), back = () => [...document.querySelectorAll('.head a')].find((a) => a.textContent.includes('Volver'));
+    location.hash = '#/lecciones'; await wait(700); document.querySelector('a[href="#/prueba"]').click(); await wait(700); const title = document.querySelector('h1').textContent;
+    document.querySelector('p.note a[href="#/afinador"]').click(); await wait(700); const text = back().textContent; back().click(); await wait(700); return [title, text, document.querySelector('h1').textContent].join(' / ')`);
+  check('test de nivel y regreso desde el afinador', level === 'Test de nivel / Volver al test de nivel / Test de nivel', `(${level})`);
   check('no ejecuta código insertado', await js(`const s = document.createElement('script'); s.textContent = 'window.colado = 1'; document.body.append(s); await new Promise((r) => setTimeout(r, 200)); return window.colado === undefined`));
   // Tesseract cuenta su avance como error, y el bloqueo del código insertado es justo lo que se busca
   const real = errors.filter((e) => !/Estimating resolution|Detected \d+ diacritics|inline script violates/.test(e));

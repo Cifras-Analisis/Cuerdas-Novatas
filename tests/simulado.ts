@@ -52,7 +52,7 @@ export async function practice(id: string, cents: number[], opts: { noise?: numb
   if (button('Escucharme')?.getAttribute('aria-pressed') !== 'true') button('Escucharme')!.click();
   await wait(150);
   if (opts.echo) leak(opts.echo);
-  if ((button('La app toca la melodía')?.getAttribute('aria-pressed') === 'true') !== !!opts.echo) button('La app toca la melodía')!.click();
+  set({ guide: opts.echo ? 1 : 0 });
   await wait(150);
   const before = progress.value.takes.length;
   button('Tocar')!.click();

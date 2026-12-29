@@ -8,7 +8,7 @@ const P: Record<string, string> = {
   tocar: 'M9 17.500a2.700 2.200 0 1 1-1.200-1.800M9 17.500V5.500l10-2v11.500M19 15a2.700 2.200 0 1 1-1.200-1.800', oido: 'M7 9a5 5 0 0 1 10 0c0 3.500-3.500 4.500-3.500 8a3 3 0 0 1-5.500 1.500M9.800 9.500a2.300 2.300 0 0 1 4.500-.5c0 1.500-1.800 2-1.800 3.500',
   herramientas: 'M5 6h9M18 6h1M5 12h2M11 12h8M5 18h7M16 18h3M14 4v4M7 10v4M12 16v4', ajustes: 'M12 15.200a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400zM12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800',
   afinar: 'M8 3v7a4 4 0 0 0 8 0V3M12 14v7', camara: 'M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z', abrir: 'M4 6h6l2 2h8v11H4zM12 11v5M9.500 13.500 12 11l2.500 2.500',
-  play: 'M8 5.500v13l10.500-6.500z', pausa: 'M8 5.500v13M16 5.500v13', stop: 'M7 7h10v10H7z', bucle: 'M5 11V9.500A3.500 3.500 0 0 1 8.500 6H18l-2.500-2.500M19 13v1.500a3.500 3.500 0 0 1-3.500 3.500H6l2.500 2.500', mic: 'M12 14.500a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5.500a3 3 0 0 0 3 3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21',
+  play: 'M8 5.500v13l10.500-6.500z', reinicio: 'M6.500 5.500v13M18.500 5.500v13L9.500 12z', atrasa: 'M12 6.500v11L4 12zM20 6.500v11L12 12z', avanza: 'M12 6.500v11l8-5.500zM4 6.500v11l8-5.500z', pausa: 'M8 5.500v13M16 5.500v13', stop: 'M7 7h10v10H7z', bucle: 'M5 11V9.500A3.500 3.500 0 0 1 8.500 6H18l-2.500-2.500M19 13v1.500a3.500 3.500 0 0 1-3.500 3.500H6l2.500 2.500', mic: 'M12 14.500a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5.500a3 3 0 0 0 3 3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21',
   atras: 'M14.500 5.500 8 12l6.500 6.500', sigue: 'M9.500 5.500 16 12l-6.500 6.500', menos: 'M6 12h12', mas: 'M12 6v12M6 12h12', borrar: 'M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13', editar: 'M5 19l1-4L16.500 4.500l3 3L9 18z', cerrar: 'M6 6l12 12M18 6 6 18',
   violin: 'M12 1.500v8M10 1.500h4M9 9.200c-3.200.2-4.200 2.400-2.900 4.200.7 1 .6 1.700-.4 2.500-2.600 2.300-1 6.600 6.300 6.600s8.900-4.300 6.300-6.600c-1-.8-1.100-1.500-.4-2.500 1.300-1.800.3-4-2.900-4.200-1-.1-2 .3-3 .3s-2-.4-3-.3zM9.300 19h5.400M9.500 13.500c-.8.9.4 1.500-.4 2.500M14.500 13.500c.8.9-.4 1.500.4 2.500', guitarra: 'M12 1.500v8M10 1.500h4M12 9.500c-2.900 0-4.700 1.200-4.700 3 0 1.200-.6 1.700-1.500 2.500-2.700 2.600-.8 7.500 6.200 7.500s8.900-4.900 6.200-7.500c-.9-.8-1.500-1.300-1.500-2.500 0-1.800-1.800-3-4.700-3zM12 17a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400zM9.500 19.700h5',
   piano: 'M3.500 5h17v14h-17zM9.200 12.500V19M14.800 12.500V19M7.800 5v7.500h2.800V5M13.400 5v7.500h2.800V5', usuario: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', prueba: 'M8 4.500H5.500v16h13v-16H16M9 3h6v3.500H9zM8.500 13l2.500 2.500 4.500-5',
@@ -54,10 +54,15 @@ export function toast(m: string) { message.value = m; clearTimeout(hide); hide =
 export const Toast = () => (message.value ? <div class="toast" role="status">{message.value}</div> : null);
 
 /** Estado derivado de una promesa. */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): T | undefined {
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], failed: (e: Error) => void = (e) => toast(e.message)): T | undefined {
   const [v, set] = useState<T>();
-  useEffect(() => { let live = true; void fn().then((x) => live && set(() => x)).catch((e: Error) => live && toast(e.message)); return () => { live = false; }; }, deps);
+  useEffect(() => { let live = true; void fn().then((x) => live && set(() => x)).catch((e: Error) => live && failed(e)); return () => { live = false; }; }, deps);
   return v;
+}
+/** Espera de una pantalla completa. Si no se pudo abrir, lo dice y deja salir. */
+export function Opening({ error }: { error?: string }) {
+  if (!error) return <div class="view"><p class="dim">Abriendo…</p></div>;
+  return <div class="view stack"><h1>No se pudo abrir</h1><p>{error}</p><div><button class="btn main" onClick={() => goBack('tocar')}>{backText(origin('tocar').name)}</button></div></div>;
 }
 /** Dibuja en cada cuadro mientras `on`. */
 export function useFrame(fn: () => void, on = true) {

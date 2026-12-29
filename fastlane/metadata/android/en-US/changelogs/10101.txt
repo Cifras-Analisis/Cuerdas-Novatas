@@ -1,1 +1,5 @@
-The placement test has a new name in Spanish: Test de nivel. The tuner now shows a way back to the screen you came from, including the test.
+• Simpler play screen: restart, back, play, forward and repeat are always visible.
+• One-minute tutorial when you create your first user. You can replay it from Settings.
+• Tap a note and the song continues from there, even while it is playing.
+• The placement test has a new name in Spanish: Test de nivel.
+• The tuner shows a way back to the screen you came from.

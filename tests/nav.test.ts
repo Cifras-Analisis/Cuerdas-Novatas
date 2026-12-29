@@ -20,3 +20,8 @@ describe('recorrido por la app', () => {
   it('tocar una sección empieza de nuevo', () => expect(walk('lecciones', 'leccion/v3', 'tocar')).toEqual(['tocar']));
   it('leer hojas y corregirlas no devuelve a la cámara', () => expect(walk('tocar', 'foto', 'editar/a', 'practicar/pieza:a')).toEqual(['tocar', 'editar/a', 'practicar/pieza:a']));
 });
+
+describe('tutorial', () => {
+  it('cuenta en Tocar y, al terminar, no se vuelve a él', () => { expect(sectionOf(walk('', 'tutorial'))).toBe('tocar'); expect(walk('', 'tutorial', 'prueba')).toEqual(['', 'prueba']); });
+  it('desde una partitura regresa a ella', () => expect(walk('tocar', 'practicar/a', 'tutorial', 'practicar/a')).toEqual(['tocar', 'practicar/a']));
+});

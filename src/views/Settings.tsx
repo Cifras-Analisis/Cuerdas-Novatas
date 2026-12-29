@@ -83,6 +83,7 @@ export function SettingsView() {
         <Field label="Sonido del metrónomo"><Seg label="Metrónomo" value={s.click} options={[['madera', 'Madera'], ['clic', 'Clic'], ['campana', 'Campana']]} onChange={(click) => set({ click })} /></Field>
       </>)}
       {section('Tus datos', <><p class="dim">Estás como <b>{userName()}</b>. Todo queda en este equipo: guarda una copia para llevar tus avances y partituras a otro.</p><div class="row"><a class="btn" href="#/usuarios"><Icon n="usuario" />Usuarios</a><button class="btn" onClick={save}><Icon n="bajar" />Guardar una copia</button><button class="btn" onClick={load}><Icon n="abrir" />Recuperar una copia</button></div></>)}
+      {section('Ayuda', <><p class="dim">Practica con una canción corta cómo pausar, avanzar, repetir una parte y empezar de nuevo.</p><div><a class="btn" href="#/tutorial"><Icon n="tocar" />Ver el tutorial</a></div></>)}
       {section('Acerca de', <>
         <p>Cuerdas Novatas {VERSION}. Software libre con licencia AGPL-3.0.</p>
         <p class="dim">Sin cuentas, anuncios ni rastreadores. El micrófono y las fotos se procesan en este equipo. Solo se conecta cuando abres el catálogo, traes un enlace o buscas actualizaciones.</p>

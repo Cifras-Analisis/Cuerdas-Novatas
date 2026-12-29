@@ -1,1 +1,5 @@
-La prueba inicial ahora se llama Test de nivel. El afinador muestra cómo volver a la pantalla de donde venías, también cuando lo abres desde el test.
+• Pantalla de tocar más sencilla: Reiniciar, Atrás, Tocar, Adelante y Repetir, siempre a la vista.
+• Tutorial de un minuto al crear el primer usuario. Se puede repetir desde Ajustes.
+• Toca una nota y la canción sigue desde ella, también mientras suena.
+• La prueba inicial ahora se llama Test de nivel.
+• El afinador muestra cómo volver a la pantalla de donde venías.

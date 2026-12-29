@@ -114,7 +114,12 @@ export function fingerScore(ins: Instrument, notes: FingerInput[], fixed: Record
       opts = (same.length ? same : p && !f ? (p.fret ? [1, 2, 3, 4].map((k) => ({ ...p, finger: k, pos: Math.max(1, p.fret - k + 1) })) : [{ ...p, finger: 0, pos: 0 }]) : all).map((o) => [o]);
     } else {
       const c = chordOption(ins, g, 0, given);
-      opts = c.length ? [c] : [];
+      const one = c.filter((x) => x.fret > 0);
+      // una sola nota pisada con cuerdas al aire: el dedo se elige como si fuera una nota suelta
+      if (one.length === 1 && !fixed[g[c.indexOf(one[0])].id]) {
+        const at = c.indexOf(one[0]), ways = options(ins, g[at].midi, g[at].sp).filter((o) => o.string === one[0].string && o.fret === one[0].fret);
+        opts = ways.length ? ways.map((o) => c.map((x, i) => (i === at ? o : { ...x, pos: 0 }))) : [c];
+      } else opts = c.length ? [c] : [];
     }
     const prev = cells[cells.length - 1];
     const rep = (o: Finger[]) => o.find((x) => x.finger > 0) ?? o[0];

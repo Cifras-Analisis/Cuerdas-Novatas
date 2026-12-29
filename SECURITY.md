@@ -7,7 +7,7 @@ Baja la app solo desde [Releases](https://github.com/Cifras-Analisis/Cuerdas-Nov
 Windows (PowerShell):
 
 ```powershell
-Get-FileHash .\Cuerdas-Novatas-1.1.1-Windows-instalador.exe
+Get-FileHash .\Cuerdas-Novatas-1.2.0-Windows-instalador.exe
 ```
 
 Linux:

@@ -71,6 +71,11 @@ describe('digitación', () => {
     expect(f.map((x) => x.fret)).toEqual([3, 0, 2, 3, 0, 2, 0, 1]);
     expect(f.map((x) => x.finger)).toEqual([3, 0, 2, 3, 0, 2, 0, 1]);
   });
+  it('una nota pisada lleva el mismo dedo sola o con un bajo al aire', () => {
+    // Romance: si agudo en el traste 7, primero con la sexta al aire y después solo
+    const at = (midi: number, on: number) => ({ id: `${midi}-${on}`, midi, sp: spell(midi), on }), f = fingerScore(instrument('guitarra'), [at(40, 0), at(71, 0), at(59, 1), at(55, 2), at(71, 3), at(59, 4), at(55, 5)]);
+    expect(f.get('71-0')).toMatchObject({ string: 5, fret: 7 }); expect(f.get('71-3')!.finger).toBe(f.get('71-0')!.finger); expect(f.get('40-0')!.finger).toBe(0);
+  });
   it('guitarra: acorde de Do', () => {
     const g = ['C3', 'E3', 'G3', 'C4', 'E4'].map((t, i) => ({ id: t, midi: midi(t), sp: parsePitch(t), on: 0, i }));
     const f = fingerScore(instrument('guitarra'), g);

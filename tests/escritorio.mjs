@@ -70,6 +70,14 @@ try {
     location.hash = '#/lecciones'; await wait(700); document.querySelector('a[href="#/prueba"]').click(); await wait(700); const title = document.querySelector('h1').textContent;
     document.querySelector('p.note a[href="#/afinador"]').click(); await wait(700); const text = back().textContent; back().click(); await wait(700); return [title, text, document.querySelector('h1').textContent].join(' / ')`);
   check('test de nivel y regreso desde el afinador', level === 'Test de nivel / Volver al test de nivel / Test de nivel', `(${level})`);
+  // una tablatura pegada se guarda, se pasa a partitura y se puede ver de las dos formas
+  const tab = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t || x.getAttribute('aria-label') === t);
+    location.hash = '#/tablatura'; await wait(600); const t = document.querySelector('textarea'); t.value = ['e|-0-1-3-1-|-0-------|', 'B|---------|---3-1---|', 'G|---------|---------|', 'D|---------|---------|', 'A|---------|---------|', 'E|---------|---------|'].join(String.fromCharCode(10)); t.dispatchEvent(new Event('input', { bubbles: true })); await wait(400);
+    [...document.querySelectorAll('button')].find((x) => /partitura/i.test(x.textContent)).click(); for (let i = 0; i < 80 && !document.querySelector('.score svg g.note'); i++) await wait(150); return document.querySelectorAll('.score svg g.note').length + ' ' + location.hash.split('/')[1]`);
+  check('pasa una tablatura a partitura', /^7 /.test(tab), `(${tab} de 7 notas)`);
+  const found = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)); location.hash = '#/tocar'; await wait(700); [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Internet').click(); await wait(400);
+    const i = document.querySelector('main input'); i.value = 'haydn'; i.dispatchEvent(new Event('input', { bubbles: true })); await wait(100); (i.form ? i.form.requestSubmit() : [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Buscar').click()); for (let k = 0; k < 150 && !/Haydn/.test(document.querySelector('main').innerText); k++) await wait(200); return (document.querySelector('main').innerText.match(/Haydn/g) ?? []).length`);
+  check('busca partituras libres en internet', found > 5, `(${found} de Haydn)`);
   check('no ejecuta código insertado', await js(`const s = document.createElement('script'); s.textContent = 'window.colado = 1'; document.body.append(s); await new Promise((r) => setTimeout(r, 200)); return window.colado === undefined`));
   // Tesseract cuenta su avance como error, y el bloqueo del código insertado es justo lo que se busca
   const real = errors.filter((e) => !/Estimating resolution|Detected \d+ diacritics|inline script violates/.test(e));

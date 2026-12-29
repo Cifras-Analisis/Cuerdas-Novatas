@@ -12,10 +12,10 @@ Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas
 
 | Sistema | Archivo | Cómo instalar |
 | --- | --- | --- |
-| Android 8 o superior | `Cuerdas-Novatas-1.1.1.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
-| Windows 10 y 11 | `Cuerdas-Novatas-1.1.1-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
-| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.1.1-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.1.1-Linux.deb` |
-| Otros Linux de 64 bits | `Cuerdas-Novatas-1.1.1-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+| Android 8 o superior | `Cuerdas-Novatas-1.2.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.2.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.2.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.2.0-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.2.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
 
 Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen partituras sin conexión. Cada versión trae `SHA256SUMS.txt`: en [SECURITY.md](SECURITY.md) se explica cómo comprobar que tu archivo es el original.
 
@@ -41,7 +41,7 @@ Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen part
 
 **Usuarios.** Cada persona guarda aparte sus avances, ajustes y grabaciones en el mismo equipo.
 
-**Lecciones.** 27 de violín, 40 de guitarra, 6 de piano y 6 de lectura musical. Van desde sostener el instrumento hasta la tercera posición en violín y las cejillas en guitarra. La app comprueba con el micrófono lo que tocas. En guitarra hay una unidad para acompañar canciones improvisando y otra para llevar una canción al tono de quien canta.
+**Lecciones.** 326 en total: 37 de violín, 50 de guitarra, 18 de piano, 16 de lectura musical y entre 16 y 25 para cada uno de los demás instrumentos. Van desde sostener el instrumento hasta la tercera posición, los dobles y el vibrato en violín, y las cejillas, los solos y los arreglos en guitarra. Cada instrumento tiene lo suyo: bajo que camina, trémolo de mandolina, pasillo y bambuco en tiple, golpe trancado en cuatro. La app comprueba con el micrófono lo que tocas. En guitarra hay una unidad para acompañar canciones improvisando y otra para llevar una canción al tono de quien canta.
 
 **Tono para la voz.** Mide hasta dónde llega una voz, compárala con la canción y la app te dice cuánto mover los acordes, cómo quedan y en qué traste poner el capo. Puedes pegar la letra con sus acordes y guardar varias voces.
 

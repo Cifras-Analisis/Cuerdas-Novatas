@@ -1,6 +1,6 @@
 Cuerdas Novatas teaches violin and guitar from scratch. It also works with piano, viola, cello, double bass, bass guitar, ukulele, tiple, cuatro, mandolin and voice. The interface is in Spanish.
 
-* Step-by-step lessons, with a placement test that measures your playing and theory to tell you where to start.
+* More than 300 step-by-step lessons, specific to each instrument, with a placement test that measures your playing and theory to tell you where to start.
 * Sheet music with the fingerboard or keyboard on screen: every finger has a colour and a number, every note its name, with sharps and flats according to the key.
 * Live pitch feedback while you play: green in tune, red flat, white sharp, without stopping the song. The app removes its own melody and metronome from the microphone.
 * Reads printed scores from photos or multi-page PDF files and picks up the title.

@@ -2,7 +2,7 @@
 // Uso: node tests/escritorio.mjs [ruta del ejecutable]   (sin ruta usa electron sobre este proyecto)
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -75,6 +75,13 @@ try {
     location.hash = '#/tablatura'; await wait(600); const t = document.querySelector('textarea'); t.value = ['e|-0-1-3-1-|-0-------|', 'B|---------|---3-1---|', 'G|---------|---------|', 'D|---------|---------|', 'A|---------|---------|', 'E|---------|---------|'].join(String.fromCharCode(10)); t.dispatchEvent(new Event('input', { bubbles: true })); await wait(400);
     [...document.querySelectorAll('button')].find((x) => /partitura/i.test(x.textContent)).click(); for (let i = 0; i < 80 && !document.querySelector('.score svg g.note'); i++) await wait(150); return document.querySelectorAll('.score svg g.note').length + ' ' + location.hash.split('/')[1]`);
   check('pasa una tablatura a partitura', /^7 /.test(tab), `(${tab} de 7 notas)`);
+  // Guitar Pro se lee en un proceso aparte, que la política de seguridad de la app empaquetada debe permitir
+  const gp = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raw = Uint8Array.from(atob('${readFileSync(new URL('./prueba.gp', import.meta.url)).toString('base64')}'), (c) => c.charCodeAt(0)), dt = new DataTransfer(); dt.items.add(new File([raw], 'prueba.gp'));
+    const b = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t), click = HTMLInputElement.prototype.click, until = async (f) => { for (let k = 0; k < 100 && !f(); k++) await wait(150); return f(); };
+    location.hash = '#/tablatura'; await until(() => b('Abrir un archivo')); HTMLInputElement.prototype.click = function () { if (this.type === 'file') { this.files = dt.files; this.onchange(); } else click.call(this); };
+    b('Abrir un archivo').click(); HTMLInputElement.prototype.click = click; const parts = document.querySelectorAll('.list .item').length || (await until(() => b('Abrir para tocar')), document.querySelectorAll('.list .item').length);
+    b('Abrir para tocar')?.click(); await until(() => location.hash.startsWith('#/practicar') && document.querySelector('.score svg g.note')); return document.querySelectorAll('.score svg g.note').length + ' notas dibujadas, ' + parts + ' pistas'`);
+  check('abre un archivo de Guitar Pro', parseInt(gp) > 0, `(${gp})`);
   const found = await js(`const wait = (ms) => new Promise((r) => setTimeout(r, ms)); location.hash = '#/tocar'; await wait(700); [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Internet').click(); await wait(400);
     const i = document.querySelector('main input'); i.value = 'haydn'; i.dispatchEvent(new Event('input', { bubbles: true })); await wait(100); (i.form ? i.form.requestSubmit() : [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Buscar').click()); for (let k = 0; k < 150 && !/Haydn/.test(document.querySelector('main').innerText); k++) await wait(200); return (document.querySelector('main').innerText.match(/Haydn/g) ?? []).length`);
   check('busca partituras libres en internet', found > 5, `(${found} de Haydn)`);

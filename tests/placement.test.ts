@@ -8,7 +8,7 @@ import { parseChord, shapes } from '../src/core/chords';
 import { midiOf, parsePitch } from '../src/core/music';
 import { readScore } from '../src/core/score';
 
-describe('prueba inicial', () => {
+describe('test de nivel', () => {
   for (const ins of INSTRUMENTS) it(`etapas de ${ins.name}`, () => {
     const l = lessonsOf(courseFor(ins.id)).map((x) => x.id), st = stagesFor(ins);
     expect(new Set(st.map((s) => s.id)).size).toBe(st.length);

@@ -12,10 +12,10 @@ Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas
 
 | Sistema | Archivo | Cómo instalar |
 | --- | --- | --- |
-| Android 8 o superior | `Cuerdas-Novatas-1.1.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
-| Windows 10 y 11 | `Cuerdas-Novatas-1.1.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
-| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.1.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.1.0-Linux.deb` |
-| Otros Linux de 64 bits | `Cuerdas-Novatas-1.1.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+| Android 8 o superior | `Cuerdas-Novatas-1.1.1.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.1.1-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.1.1-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.1.1-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.1.1-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
 
 Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen partituras sin conexión. Cada versión trae `SHA256SUMS.txt`: en [SECURITY.md](SECURITY.md) se explica cómo comprobar que tu archivo es el original.
 
@@ -31,7 +31,7 @@ Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen part
 
 **Practicar por partes.** Toca la partitura para marcar desde dónde y hasta dónde repetir, o divídela en partes A, B, C y D.
 
-**Prueba inicial.** Mide afinación, pulso, lectura, oído y teoría, y te dice en qué lección comenzar.
+**Test de nivel.** Mide afinación, pulso, lectura, oído y teoría, y te dice en qué lección comenzar.
 
 **Usuarios.** Cada persona guarda aparte sus avances, ajustes y grabaciones en el mismo equipo.
 

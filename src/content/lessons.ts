@@ -399,7 +399,7 @@ export const COURSES: Course[] = [violin, guitarra, piano, ...INSTRUMENTS.filter
 export const ALL = COURSES.flatMap((course) => course.units.flatMap((unit) => unit.lessons.map((lesson) => ({ course, unit, lesson }))));
 export const courseFor = (ins: string) => COURSES.find((c) => c.id === ins) ?? teoria;
 export const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons);
-/** Siguiente lección. `start` es donde la prueba inicial recomendó empezar; vacío, si ya domina el curso. */
+/** Siguiente lección. `start` es donde el test de nivel recomendó empezar; vacío, si ya domina el curso. */
 export function nextLesson(ins: string, done: Record<string, number>, start?: string) {
   const course = courseFor(ins), l = lessonsOf(course), from = start === '' ? l.length : Math.max(0, l.findIndex((x) => x.id === start)), lesson = l.slice(from).find((x) => !done[x.id]);
   return lesson ? { course, lesson, at: l.indexOf(lesson) + 1, done: l.filter((x) => done[x.id]).length, total: l.length } : null;

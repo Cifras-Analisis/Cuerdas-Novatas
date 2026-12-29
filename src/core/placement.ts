@@ -1,4 +1,4 @@
-// Prueba inicial: mide lo que alguien ya sabe tocar y leer, y dice en qué lección empezar.
+// Test de nivel: mide lo que alguien ya sabe tocar y leer, y dice en qué lección empezar.
 // Las etapas van de lo fácil a lo difícil. Cada una da por sabidas las lecciones hasta `upto`.
 import { firstNotes, homeScale, tok } from '../content/basics';
 import { courseFor, lessonsOf } from '../content/lessons';

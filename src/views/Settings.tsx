@@ -5,7 +5,7 @@ import { listen } from '../core/mic';
 import { openLink, pickFile, saveFile } from '../core/platform';
 import { backup, restore, set, settings, today, userName } from '../core/store';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const REPO = 'Cifras-Analisis/Cuerdas-Novatas';
 const CREDITS: [string, string, string][] = [
   ['homr', 'Uses homr, licensed under AGPL-3.0. Lectura de partituras desde fotos.', 'https://github.com/liebharc/homr'],

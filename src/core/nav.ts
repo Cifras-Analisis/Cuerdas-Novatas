@@ -5,7 +5,7 @@ import { signal } from '@preact/signals';
 const ROOTS = ['', 'lecciones', 'tocar', 'oido', 'herramientas', 'ajustes'];
 /** Sección de una pantalla cuando se abre sin venir de otra, o desde Inicio. */
 const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', diario: '', usuarios: '', afinador: 'herramientas' };
-const NAMES: Record<string, string> = { '': 'Inicio', lecciones: 'Lecciones', leccion: 'la lección', prueba: 'la prueba', practicar: 'la partitura', acordes: 'los acordes', editar: 'la corrección', foto: 'las hojas', tocar: 'Tocar', oido: 'Oído', herramientas: 'Herramientas', ajustes: 'Ajustes', diario: 'el diario', usuarios: 'Usuarios', afinador: 'el afinador' };
+const NAMES: Record<string, string> = { '': 'Inicio', lecciones: 'Lecciones', leccion: 'la lección', prueba: 'el test de nivel', practicar: 'la partitura', acordes: 'los acordes', editar: 'la corrección', foto: 'las hojas', tocar: 'Tocar', oido: 'Oído', herramientas: 'Herramientas', ajustes: 'Ajustes', diario: 'el diario', usuarios: 'Usuarios', afinador: 'el afinador' };
 
 export const clean = (hash: string) => hash.replace(/^#?\/?/, '');
 export const pageOf = (h: string) => { const i = h.indexOf('/'); return i < 0 ? h : h.slice(0, i); };

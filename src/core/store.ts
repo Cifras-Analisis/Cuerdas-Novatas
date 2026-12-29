@@ -50,7 +50,7 @@ export interface Take { at: number; song: string; title: string; instrument: str
 export interface Progress {
   days: Record<string, Record<string, number>>; // día -> actividad -> segundos
   takes: Take[]; lessons: Record<string, number>; ear: Record<string, { ok: number; total: number; level: number; streak: number }>;
-  /** prueba inicial de cada instrumento */ tests: Record<string, TestResult>;
+  /** test de nivel de cada instrumento */ tests: Record<string, TestResult>;
 }
 export interface TestResult {
   at: number; /** lección donde conviene empezar; vacío si ya domina el curso */ start: string;

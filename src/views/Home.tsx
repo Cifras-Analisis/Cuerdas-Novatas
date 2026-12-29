@@ -30,7 +30,7 @@ export function Home() {
       <div class="cap"><span class="dim sm">{ins.strings.length ? `Púlsalas: ${ins.strings.map((m) => nameOf(spell(m), { system: s.names })).join(', ')}` : 'Pulsa las líneas para oírlas'}</span>{ins.family !== 'teclado' && <a class="btn small" href="#/afinador"><Icon n="afinar" />{ins.family === 'voz' ? 'Ver mi nota' : 'Afinar'}</a>}</div>
     </section>
     <div class="stack" style="margin-top:18px;gap:18px">
-      {test ? <a class="feature" href="#/prueba"><div class="stack" style="gap:6px"><h2>¿Desde dónde empiezas?</h2><p>Una prueba corta de {ins.name.toLowerCase()} y teoría elige tu primera lección.</p></div><Med n="prueba" gold /></a>
+      {test ? <a class="feature" href="#/prueba"><div class="stack" style="gap:6px"><h2>¿Desde dónde empiezas?</h2><p>Un test de nivel corto, de {ins.name.toLowerCase()} y teoría, elige tu primera lección.</p></div><Med n="prueba" gold /></a>
         : next ? <a class="feature" href={`#/leccion/${next.lesson.id}`}><div class="stack" style="gap:6px"><span class="dim sm">{next.course.title}, lección {next.at} de {next.total}</span><h2>{next.lesson.title.replace(/[{}]/g, '')}</h2><p>{next.lesson.goal.replace(/[{}]/g, '')}</p></div><Med n="play" gold /></a>
         : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>{courseFor(ins.id).title}: completo</h2><p>Sigue con el repertorio.</p></div><Med n="tocar" gold /></a>}
       <div class="grid quick two">
@@ -60,7 +60,7 @@ function Welcome() {
       <div class="stack"><h2>¿Qué vas a tocar?</h2><p class="dim">Podrás cambiarlo desde Inicio.</p><Instruments value={ins} onPick={setIns} /></div>
       <div class="stack"><b>¿Cómo llamas a las notas?</b><Seg label="Nombre de las notas" value={s.names} options={[['letras', 'C D E F G A B'], ['solfeo', 'Do Re Mi Fa Sol']]} onChange={(names) => set({ names })} /></div>
       <p class="dim">Tus grabaciones, fotos y progreso se guardan solo en este equipo. El micrófono se usa cuando tú lo activas.</p>
-      <div class="row"><button class="btn main" onClick={() => go('#/prueba')}>Hacer la prueba inicial</button><button class="btn" onClick={() => go('#/')}>Entrar sin prueba</button></div>
+      <div class="row"><button class="btn main" onClick={() => go('#/prueba')}>Hacer el test de nivel</button><button class="btn" onClick={() => go('#/')}>Entrar sin test</button></div>
     </div>
   </div>;
 }

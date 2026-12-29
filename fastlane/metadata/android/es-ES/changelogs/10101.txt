@@ -1,0 +1,1 @@
+La prueba inicial ahora se llama Test de nivel. El afinador muestra cómo volver a la pantalla de donde venías, también cuando lo abres desde el test.

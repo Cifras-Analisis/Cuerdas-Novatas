@@ -44,8 +44,8 @@ export function Placement() {
   }
   if (step === 'fin' && progress.value.tests[ins.id]) return <Result ins={ins} r={progress.value.tests[ins.id]} again={() => begin('tocar')} />;
   if (step === 'teoria') return <Shell title="Teoría" text="Responde lo que sabes. Si no sabes, dilo: adivinar solo te manda más adelante de lo que te conviene."><Theory ins={ins} onDone={done} /></Shell>;
-  if (step === 'inicio' || step === 'fin') return <div class="view" style="max-width:760px"><Head title="Prueba inicial" back="#/lecciones">Para saber desde dónde empezar con {ins.family === 'voz' ? 'tu voz' : `tu ${ins.name.toLowerCase()}`}.</Head><div class="stack lg">
-    <div class="list">{[['mic', 'Tocas', 'Notas, escalas, lectura con pulso' + (ins.family === 'arco' || ins.family === 'voz' ? '' : ' y acordes') + '. La app mide cada nota y se detiene cuando encuentra tu nivel.'], ['leer', 'Respondes', 'Hasta seis temas de teoría. Las preguntas cambian cada vez.'], ['prueba', 'Recibes un punto de partida', 'Ves qué salió bien, qué falta y tu primera lección. Puedes repetirla cuando quieras.']].map(([i, t, d]) => <div class="item"><Med n={i} /><div class="t"><b>{t}</b><span>{d}</span></div></div>)}</div>
+  if (step === 'inicio' || step === 'fin') return <div class="view" style="max-width:760px"><Head title="Test de nivel" back="#/lecciones">Para saber desde dónde empezar con {ins.family === 'voz' ? 'tu voz' : `tu ${ins.name.toLowerCase()}`}.</Head><div class="stack lg">
+    <div class="list">{[['mic', 'Tocas', 'Notas, escalas, lectura con pulso' + (ins.family === 'arco' || ins.family === 'voz' ? '' : ' y acordes') + '. La app mide cada nota y se detiene cuando encuentra tu nivel.'], ['leer', 'Respondes', 'Hasta seis temas de teoría. Las preguntas cambian cada vez.'], ['prueba', 'Recibes un punto de partida', 'Ves qué salió bien, qué falta y tu primera lección. Puedes repetirlo cuando quieras.']].map(([i, t, d]) => <div class="item"><Med n={i} /><div class="t"><b>{t}</b><span>{d}</span></div></div>)}</div>
     <p class="note">Busca un lugar tranquilo{ins.strings.length ? <> y <a href="#/afinador">afina antes de empezar</a></> : ''}. Dura entre tres y ocho minutos.</p>
     <div class="row"><button class="btn main" onClick={() => begin('tocar')}><Icon n="play" />Empezar</button><button class="btn" onClick={() => begin('teoria')}>{ins.family === 'voz' ? 'Nunca he cantado' : 'Nunca he tocado'}: ir a la teoría</button></div></div></div>;
   const s = stages[k];
@@ -57,7 +57,7 @@ export function Placement() {
   </Shell>;
 }
 const Shell = ({ title, text, at, of, children }: { title: string; text: string; at?: number; of?: number; children: preact.ComponentChildren }) => <div class="view" style="max-width:760px"><div class="lesson">
-  <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label="Salir de la prueba"><Icon n="cerrar" /></a><div class="grow"><span class="sm dim">Prueba inicial{of ? `, etapa ${at! + 1} de ${of}` : ''}</span></div></div>
+  <div class="row"><a class="btn icon ghost" href="#/lecciones" aria-label="Salir del test de nivel"><Icon n="cerrar" /></a><div class="grow"><span class="sm dim">Test de nivel{of ? `, etapa ${at! + 1} de ${of}` : ''}</span></div></div>
   {of && <div class="steps">{Array.from({ length: of }, (_, i) => <i class={i < at! ? 'done' : i === at ? 'cur' : ''} />)}</div>}
   <div><h1>{rich(title)}</h1><p class="dim" style="margin-top:8px">{rich(text)}</p></div>{children}</div></div>;
 
@@ -186,5 +186,5 @@ function Result({ ins, r, again }: { ins: Instrument; r: TestResult; again: () =
     {r.start ? <a class="feature" href={`#/leccion/${r.start}`}><div class="stack" style="gap:6px"><span class="dim sm">{course.title}, lección {at + 1} de {l.length}</span><h2>{rich(l[at].title)}</h2><p>{rich(l[at].goal)}</p></div><Med n="play" gold /></a> : <a class="feature" href="#/tocar"><div class="stack" style="gap:6px"><h2>Ya dominas este curso</h2><p>Lo que sigue es repertorio. Busca las partituras avanzadas.</p></div><Med n="tocar" gold /></a>}
     {read.length > 0 && <section class="stack"><h2>Para reforzar en teoría</h2><div class="list">{read.map((id) => { const x = ALL.find((y) => y.lesson.id === id)!.lesson; return <a class="item" href={`#/leccion/${id}`}><Med n="leer" /><div class="t"><b>{rich(x.title)}</b><span>{rich(x.goal)}</span></div><Icon n="sigue" /></a>; })}</div></section>}
     <div class="split">{table(ins.family === 'voz' ? 'Voz' : 'Instrumento', r.skill)}{table('Teoría', r.theory)}</div>
-    <div><button class="btn" onClick={again}><Icon n="bucle" />Repetir la prueba</button></div></div></div>;
+    <div><button class="btn" onClick={again}><Icon n="bucle" />Repetir el test de nivel</button></div></div></div>;
 }

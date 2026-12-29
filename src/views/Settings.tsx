@@ -14,6 +14,10 @@ const CREDITS: [string, string, string][] = [
   ['Verovio', 'Dibuja las partituras. LGPL-3.0.', 'https://www.verovio.org'],
   ['Tesseract', 'Lee el título de las hojas. Apache-2.0, con tesseract.js.', 'https://github.com/naptha/tesseract.js'],
   ['PDF.js', 'Abre los PDF. Mozilla, Apache-2.0.', 'https://github.com/mozilla/pdf.js'],
+  ['alphaTab', 'Abre los archivos de Guitar Pro. MPL-2.0.', 'https://github.com/CoderLine/alphaTab'],
+  ['Keyframe y PDMX', 'Biblioteca en línea de piano, con piezas de dominio público de MuseScore. CC BY 4.0.', 'https://github.com/NobiDevs/keyframe-library'],
+  ['Segno y OpenScore', 'Catálogo en línea de cuartetos de cuerda y trompeta. CC0.', 'https://library.segno.band/'],
+  ['The Session', 'Melodías tradicionales en línea, escritas por su comunidad.', 'https://thesession.org/'],
   ['MuseTrainer Library', 'Transcripciones de piano clásico de dominio público.', 'https://github.com/musetrainer/library'],
   ['OpenEWLD', 'Melodías con acordes de dominio público, recopiladas por Federico Simonetta. MIT.', 'https://github.com/00sapo/OpenEWLD'],
   ['FluidR3 GM', 'Sonidos de los instrumentos, de Frank Wen. CC BY 3.0.', 'https://github.com/gleitz/midi-js-soundfonts'],
@@ -79,7 +83,7 @@ export function SettingsView() {
       {section('Ayuda', <><p class="dim">Practica con una canción corta cómo pausar, avanzar, repetir una parte y empezar de nuevo.</p><div><a class="btn" href="#/tutorial"><Icon n="tocar" />Ver el tutorial</a></div></>)}
       {section('Acerca de', <>
         <p>Cuerdas Novatas {VERSION}. Software libre con licencia AGPL-3.0.</p>
-        <p class="dim">Sin cuentas, anuncios ni rastreadores. El micrófono y las fotos se procesan en este equipo. Solo se conecta cuando abres el catálogo, traes un enlace o buscas actualizaciones.</p>
+        <p class="dim">Sin cuentas, anuncios ni rastreadores. El micrófono y las fotos se procesan en este equipo. Solo se conecta cuando buscas partituras en la pestaña Internet, traes un enlace o buscas actualizaciones. Las tablaturas que pegas se quedan aquí.</p>
         <div class="row"><button class="btn" onClick={() => openLink(`https://github.com/${REPO}`)}><Icon n="web" />Código fuente</button>{import.meta.env.VITE_TIENDA !== 'fdroid' && <button class="btn" onClick={check}>Buscar actualizaciones</button>}{ver.startsWith('Hay') && <button class="btn main" onClick={() => openLink(`https://github.com/${REPO}/releases/latest`)}>Descargar</button>}</div>{ver && <p class="dim" role="status">{ver}</p>}
         <h3>Hecho con</h3><div class="stack">{CREDITS.map(([n, t, u]) => <div><button class="btn small ghost" style="padding:0;min-height:0;color:var(--primary)" onClick={() => openLink(u)}>{n}</button><p class="sm dim">{t}</p></div>)}</div>
       </>)}

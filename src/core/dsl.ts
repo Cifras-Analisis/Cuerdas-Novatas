@@ -44,7 +44,7 @@ export function parseTokens(src: string): Tok[][] {
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
 const KIND: Record<string, string> = { '': 'major', m: 'minor', '7': 'dominant', maj7: 'major-seventh', m7: 'minor-seventh', dim: 'diminished', sus4: 'suspended-fourth', sus2: 'suspended-second' };
-function harmonyXml(name: string): string {
+export function harmonyXml(name: string): string {
   const c: Chord | null = readChord(name), m = /^([A-G])([#b]?)/.exec(name);
   if (!c || !m || KIND[c.suffix] === undefined) throw new Error(`No entiendo el acorde «${name}»`);
   return `<harmony><root><root-step>${m[1]}</root-step>${m[2] ? `<root-alter>${m[2] === '#' ? 1 : -1}</root-alter>` : ''}</root><kind${c.suffix ? ` text="${c.suffix}"` : ''}>${KIND[c.suffix]}</kind></harmony>`;

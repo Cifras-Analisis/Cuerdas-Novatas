@@ -1,5 +1,5 @@
 // Diferencias entre Android, escritorio y navegador.
-interface Bridge { save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void; theme(dark: boolean, color: string): void }
+interface Bridge { save(name: string, mime: string, base64: string): void; keepAwake(on: boolean): void; open(url: string): void; theme(dark: boolean, color: string): void; /** texto compartido desde otra app; falta en versiones anteriores */ shared?(): string }
 declare global { interface Window { Android?: Bridge; escritorio?: { plataforma: string } } }
 
 export const isAndroid = () => !!window.Android;
@@ -32,5 +32,11 @@ let lock: WakeLockSentinel | null = null;
 export async function keepAwake(on: boolean) {
   if (window.Android) { window.Android.keepAwake(on); return; }
   try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { /* sin soporte */ }
+}
+/** Avisa cuando otra app comparte un texto, como una tablatura elegida en el navegador. */
+export function onShared(fn: (text: string) => void) {
+  const take = () => { const t = window.Android?.shared?.(); if (t) fn(t.replace(/[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')); };
+  addEventListener('compartido', take);
+  take();
 }
 export const openLink = (url: string) => { if (window.Android) window.Android.open(url); else window.open(url, '_blank', 'noopener'); };

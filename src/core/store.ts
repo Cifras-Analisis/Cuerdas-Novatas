@@ -4,17 +4,18 @@ import type { AccMode, NameSystem, Spelling } from './music';
 import type { Finger } from './fingering';
 import type { ClickSound } from './audio';
 import { INSTRUMENTS } from './instruments';
+import type { Sheet } from './tabview';
 
 export interface Settings {
   instrument: string; theme: 'auto' | 'claro' | 'oscuro'; names: NameSystem; spelling: Spelling; acc: AccMode; octaves: boolean;
   a4: number; tolerance: number; /** ms que tarda el sonido en ir y volver */ latency: number; /** quitar del micrófono el sonido de la propia app */ ignore: boolean; micId: string; gate: number;
-  /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
+  /** dentro del punto del diapasón */ dot: 'dedo' | 'nota'; /** número bajo cada nota de la partitura */ under: 'dedo' | 'traste'; labels: boolean; /** cómo se ve la música en guitarra, bajo y parecidos */ sheet: Sheet; tapes: boolean; click: ClickSound; goal: number; leftHanded: boolean; scoreScale: number;
   /** pulso, volumen de la melodía (0 a 2) y cuenta previa al practicar */ metro: boolean; guide: number; countIn: boolean;
   onboarded: boolean; /** ya vio el tutorial de la partitura, o lo descartó */ toured: boolean; /** versión de los ajustes guardados */ v: number; /** alcance cómodo de quienes cantan, en notas MIDI */ voices: { name: string; lo: number; hi: number }[];
 }
 const DEFAULTS: Settings = {
   instrument: 'violin', theme: 'oscuro', names: 'letras', spelling: 'tonalidad', acc: 'siempre', octaves: false, a4: 440, tolerance: 15,
-  latency: 60, ignore: true, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
+  latency: 60, ignore: true, micId: '', gate: 0.006, dot: 'dedo', under: 'dedo', labels: true, sheet: 'partitura', tapes: true, click: 'madera', goal: 15, leftHanded: false, scoreScale: 46,
   metro: true, guide: 1, countIn: true, onboarded: false, toured: false, v: 2, voices: [],
 };
 const read = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
@@ -85,6 +86,8 @@ effect(() => write(keyOf('cn.partes'), cutsBySong.value));
 // ───── Biblioteca (IndexedDB) ─────
 export interface Piece {
   id: string; title: string; composer: string; xml: string; source: 'foto' | 'archivo' | 'internet' | 'copia' | 'nueva'; added: number;
+  /** tablatura o acordes tal como se pegaron; si `xml` está vacío, aún no se ha pasado a partitura */ text?: string;
+  /** de dónde salió y con qué licencia */ credit?: string;
   fingers?: Record<string, Finger>; octave?: number; /** una imagen por hoja */ photos?: Blob[]; /** foto única de las versiones anteriores */ photo?: Blob; /** aún no se ha revisado lo leído de la foto */ review?: boolean;
 }
 export const photosOf = (p: Piece): Blob[] => p.photos ?? (p.photo ? [p.photo] : []);
@@ -171,6 +174,6 @@ export async function restore(text: string, asNew = false): Promise<string> {
   cutsBySong.value = { ...cutsBySong.value, ...d.cuts };
   await refreshLibrary();
   const have = new Set(library.value.map((x) => x.id));
-  for (const x of Array.isArray(d.pieces) ? d.pieces : []) if (typeof x?.id === 'string' && typeof x.title === 'string' && typeof x.xml === 'string' && x.xml.includes('<score-partwise') && !have.has(x.id)) await savePiece({ ...x, composer: String(x.composer ?? ''), added: Number(x.added) || Date.now() });
+  for (const x of Array.isArray(d.pieces) ? d.pieces : []) if (typeof x?.id === 'string' && typeof x.title === 'string' && typeof x.xml === 'string' && (x.xml.includes('<score-partwise') || (!x.xml && typeof x.text === 'string' && x.text)) && !have.has(x.id)) await savePiece({ ...x, ...(x.text === undefined ? {} : { text: String(x.text).slice(0, 200000) }), composer: String(x.composer ?? ''), added: Number(x.added) || Date.now() });
   return d.user ?? '';
 }

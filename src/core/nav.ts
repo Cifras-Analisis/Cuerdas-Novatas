@@ -4,8 +4,8 @@ import { signal } from '@preact/signals';
 
 const ROOTS = ['', 'lecciones', 'tocar', 'oido', 'herramientas', 'ajustes'];
 /** Sección de una pantalla cuando se abre sin venir de otra, o desde Inicio. */
-const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', tutorial: 'tocar', diario: '', usuarios: '', afinador: 'herramientas' };
-const NAMES: Record<string, string> = { '': 'Inicio', lecciones: 'Lecciones', leccion: 'la lección', prueba: 'el test de nivel', practicar: 'la partitura', acordes: 'los acordes', editar: 'la corrección', foto: 'las hojas', tutorial: 'el tutorial', tocar: 'Tocar', oido: 'Oído', herramientas: 'Herramientas', ajustes: 'Ajustes', diario: 'el diario', usuarios: 'Usuarios', afinador: 'el afinador' };
+const PARENT: Record<string, string> = { leccion: 'lecciones', prueba: 'lecciones', practicar: 'tocar', acordes: 'tocar', editar: 'tocar', foto: 'tocar', tutorial: 'tocar', tablatura: 'tocar', leer: 'tocar', buscar: 'tocar', diario: '', usuarios: '', afinador: 'herramientas' };
+const NAMES: Record<string, string> = { '': 'Inicio', lecciones: 'Lecciones', leccion: 'la lección', prueba: 'el test de nivel', practicar: 'la partitura', acordes: 'los acordes', editar: 'la corrección', foto: 'las hojas', tablatura: 'las tablaturas', leer: 'el texto', buscar: 'la búsqueda', tutorial: 'el tutorial', tocar: 'Tocar', oido: 'Oído', herramientas: 'Herramientas', ajustes: 'Ajustes', diario: 'el diario', usuarios: 'Usuarios', afinador: 'el afinador' };
 
 export const clean = (hash: string) => hash.replace(/^#?\/?/, '');
 export const pageOf = (h: string) => { const i = h.indexOf('/'); return i < 0 ? h : h.slice(0, i); };
@@ -19,7 +19,7 @@ export function step(trail: string[], h: string): string[] {
   const last = trail[trail.length - 1], from = last === undefined ? '' : pageOf(last), page = pageOf(h);
   if (last === undefined) return [PARENT[page] ?? page, h];
   // la siguiente lección ocupa el lugar de la anterior, la hoja ya leída el de la cámara, y al tutorial terminado no se vuelve
-  const swap = !isRoot(last) && (from === page || (from === 'prueba' && page === 'leccion') || (from === 'foto' && page === 'editar') || from === 'tutorial');
+  const swap = !isRoot(last) && (from === page || (from === 'prueba' && page === 'leccion') || (from === 'foto' && page === 'editar') || (from === 'tablatura' && (page === 'practicar' || page === 'leer')) || from === 'tutorial');
   return [...(swap ? trail.slice(0, -1) : trail), h];
 }
 /** Sección que se marca en la barra. Desde Inicio, cada pantalla cuenta en la suya. */

@@ -5,8 +5,9 @@ import type { Instrument } from '../core/instruments';
 import { nameOf } from '../core/music';
 import { engrave } from '../core/engrave';
 import type { Timeline } from '../core/player';
-import { xmlOf, type NoteEv, type Score } from '../core/score';
+import { type NoteEv, type Score } from '../core/score';
 import { PARTS } from '../core/sections';
+import { plainXml, sheetXml, TWIN, type Sheet } from '../core/tabview';
 import { settings } from '../core/store';
 import type { Verdict } from '../core/judge';
 
@@ -17,7 +18,7 @@ export interface ScoreHandle {
   clear(): void;
 }
 interface Props {
-  score: Score; line: Timeline; ins: Instrument; fingers: Map<string, Finger>; names: boolean; scale: number; selected?: string | null;
+  score: Score; line: Timeline; ins: Instrument; fingers: Map<string, Finger>; sheet?: Sheet; names: boolean; scale: number; selected?: string | null;
   /** compases elegidos para practicar */ range?: [number, number] | null; /** compás donde empieza cada parte */ cuts?: number[];
   /** si se dan, los límites se pueden arrastrar */ onRange?: (r: [number, number]) => void; onCut?: (i: number, bar: number) => void; onPart?: (i: number) => void;
   onNote?: (n: NoteEv, el: Element) => void; scroller?: { current: HTMLElement | null };
@@ -26,7 +27,7 @@ interface Props {
 interface Box { x0: number; x1: number; top: number; height: number }
 interface Spot { q: number; x: number; top: number; height: number; sys: number }
 
-export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ score, line, ins, fingers, names, scale, selected, range, cuts, onRange, onCut, onPart, onNote, scroller }, ref) {
+export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ score, line, ins, fingers, sheet = 'partitura', names, scale, selected, range, cuts, onRange, onCut, onPart, onNote, scroller }, ref) {
   const box = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), cur = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
   const spots = useRef<Spot[]>([]);
   const [width, setWidth] = useState(0);
@@ -46,12 +47,14 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
     return () => ro.disconnect();
   }, []);
 
+  // la tablatura depende de la digitación; la partitura no, y así no se redibuja al cambiar un dedo
+  const placed = sheet === 'partitura' ? null : fingers, two = sheet === 'partitura' && score.notes.some((n) => n.staff > 1);
   useEffect(() => {
     if (!width) return;
     let live = true;
-    engrave(xmlOf(score), { width, scale, below: tagged ? 40 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 0 }).then((svg) => { if (live) { page.current!.innerHTML = svg; setError(''); setDrawn((d) => d + 1); } }).catch((e: Error) => live && setError(e.message));
+    engrave(placed ? sheetXml(score, ins, placed, sheet) : plainXml(score), { width, scale, below: tagged ? 40 + (two ? 32 : 0) : 0 }).then((svg) => { if (live) { page.current!.innerHTML = svg; setError(''); setDrawn((d) => d + 1); } }).catch((e: Error) => live && setError(e.message));
     return () => { live = false; };
-  }, [score, width, scale, tagged]);
+  }, [score, width, scale, tagged, sheet, placed, ins]);
 
   // Mapa de posiciones: dónde está cada nota en la hoja ya dibujada
   useLayoutEffect(() => {
@@ -92,7 +95,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
   function drawTags(b?: number[]) {
     if (b) bottoms.current = b;
     const top = new Map<string, NoteEv>();
-    for (const n of score.notes) if (!n.grace) { const k = `${n.on.toFixed(3)}/${n.part}/${n.staff}`; const e = top.get(k); if (!e || n.midi > e.midi) top.set(k, n); }
+    for (const n of score.notes) if (!n.grace && (two || n.staff === 1)) { const k = `${n.on.toFixed(3)}/${n.part}/${n.staff}`; const e = top.get(k); if (!e || n.midi > e.midi) top.set(k, n); }
     setTags([...top.values()].flatMap((n) => {
       const a = place.current.get(n.id);
       if (!a) return [];
@@ -105,7 +108,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
 
   useEffect(() => {
     page.current?.querySelectorAll('.sel').forEach((e) => e.classList.remove('sel'));
-    if (selected) page.current?.querySelector(`[id="${CSS.escape(selected)}"]`)?.classList.add('sel');
+    if (selected) for (const i of [selected, TWIN + selected]) page.current?.querySelector(`[id="${CSS.escape(i)}"]`)?.classList.add('sel');
   }, [selected, drawn]);
 
   // Franjas del tramo elegido, una por sistema
@@ -164,7 +167,7 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
       }
     },
     mark(ids, v, cents) {
-      for (const id of ids) {
+      for (const id of ids.flatMap((i) => [i, TWIN + i])) {
         const g = page.current?.querySelector(`[id="${CSS.escape(id)}"]`);
         g?.classList.remove('v-bien', 'v-alto', 'v-bajo', 'v-otra', 'v-falta');
         if (v) g?.classList.add(`v-${v}`);
@@ -197,10 +200,10 @@ export const ScoreView = forwardRef<ScoreHandle, Props>(function ScoreView({ sco
 
   const click = (e: MouseEvent) => {
     const g = (e.target as Element).closest('g.note');
-    const n = g && score.notes.find((x) => x.ids.includes(g.id));
+    const n = g && score.notes.find((x) => x.ids.includes(g.id.replace(TWIN, '')));
     if (g && n) onNote?.(n, g);
   };
-  const extra = tagged ? 42 + (score.notes.some((n) => n.staff > 1) ? 32 : 0) : 8;
+  const extra = tagged ? 42 + (two ? 32 : 0) : 8;
   below.current = extra;
   return <div class="score" ref={box} onClick={click} style={`padding-bottom:${extra}px`}>
     {bands.map((b) => <div class="loopband" style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`} />)}

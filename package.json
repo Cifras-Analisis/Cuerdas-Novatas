@@ -27,6 +27,7 @@
     "dist:linux": "electron-builder --linux dir --x64 && node tools/pack-linux.mjs"
   },
   "dependencies": {
+    "@coderline/alphatab": "1.10.0",
     "@fontsource-variable/albert-sans": "^6.0.0",
     "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@preact/signals": "^2.12.0",

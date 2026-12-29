@@ -9,4 +9,5 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">#e9c46a</item>
     </style>
+    <string name="compartir">Leer tablatura</string>
 </resources>

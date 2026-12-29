@@ -4,6 +4,8 @@ Cuerdas Novatas enseña a tocar violín y guitarra desde cero, y también sirve 
 * Partituras con el diapasón o el teclado en pantalla: cada dedo tiene su color y su número, y cada nota su nombre, con sostenidos y bemoles según la tonalidad.
 * Afinación en vivo mientras tocas: verde si estás afinado, rojo si estás bajo y blanco si estás alto, sin detener la canción. La app quita del micrófono su propia melodía y el metrónomo.
 * Lee partituras impresas desde fotos o PDF de varias hojas y toma el título.
+* Lee tablaturas y acordes que pegues o compartas desde el navegador, abre archivos de Guitar Pro y los pasa a partitura.
+* Busca partituras libres en bibliotecas abiertas de piano, cuartetos de cuerda y música celta.
 * Practica por partes A, B, C y D, con inicio, final y repetición.
 * Entrenamiento de oído: eco, dictados, intervalos, acordes y afinación fina.
 * Afinador, metrónomo, nota pedal, escalas, diccionario de acordes, grabadora y buscador del tono para tu voz.

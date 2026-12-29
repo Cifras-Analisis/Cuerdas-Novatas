@@ -11,9 +11,12 @@ La app se conecta a internet solo en estos casos, y siempre porque tú lo pides:
 
 | Acción | Se conecta a |
 | --- | --- |
-| Abrir la pestaña Internet del catálogo | `raw.githubusercontent.com` |
+| Abrir la pestaña Internet, en Tocar | `raw.githubusercontent.com` |
+| Pulsar Buscar en esa pestaña | `raw.githubusercontent.com`, `library.segno.band` y `thesession.org` |
 | Buscar actualizaciones | `api.github.com` |
 | Traer una partitura desde un enlace | La dirección que escribas |
-| Buscar en otra página | Se abre en tu navegador |
+| Buscar en otra página, como MuseScore, LaCuerda o Ultimate Guitar | Se abre en tu navegador |
 
-Esos sitios ven tu dirección IP, como con cualquier página web. La app no les envía nombres, avances ni sonido.
+Esos sitios ven tu dirección IP, como con cualquier página web. The Session recibe además las palabras que buscas; en los otros dos catálogos la búsqueda se hace en tu equipo. La app no envía nombres, avances ni sonido.
+
+Las tablaturas, los acordes y los archivos que pegas, abres o compartes con la app se quedan en tu equipo. La app nunca te pide la contraseña de otra página.

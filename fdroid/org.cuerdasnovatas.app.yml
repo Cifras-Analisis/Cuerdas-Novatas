@@ -44,10 +44,10 @@ Builds:
       - export ANDROID_HOME=$$SDK$$ JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac)))) VITE_TIENDA=fdroid
       - npm run apk -- --sin-firma
 
-# Se abren en el navegador, solo si la persona los toca: accesos de búsqueda a MuseScore, Musicnotes y Sheet Music Plus.
+# Se abren en el navegador, solo si la persona los toca: accesos de búsqueda a MuseScore, Musicnotes, Sheet Music Plus, LaCuerda y Ultimate Guitar.
 AntiFeatures:
   NonFreeNet:
-    en-US: Optional search links open non-free sheet music shops in the browser.
+    en-US: Optional search links open non-free sheet music and tablature sites in the browser.
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[\d.]+$

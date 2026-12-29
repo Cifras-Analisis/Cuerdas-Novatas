@@ -27,6 +27,10 @@ Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen part
 
 **Partitura desde fotos o PDF.** Fotografía las hojas impresas o abre un PDF y la app las convierte en una sola partitura que se puede tocar y corregir. Puedes mezclar fotos, imágenes y PDF, cambiar el orden, girar cada hoja y agregar más después. Toma el título y el autor de la hoja. Al tocar una nota, te señala en qué hoja y dónde la leyó. También abre MusicXML, MXL y MIDI.
 
+**Tablaturas y acordes.** Pega una tablatura, compártela desde el navegador en Android o abre un archivo de Guitar Pro (`.gp3` a `.gp`), de texto o ABC. Puedes leerla tal cual, ajustada al ancho de la pantalla y con desplazamiento automático, o pasarla a partitura para tocarla con la app. Entiende la cejilla y las afinaciones distintas. En guitarra, bajo y parecidos, cualquier partitura se puede ver como partitura, como tablatura o las dos juntas.
+
+**Buscar partituras libres.** En Tocar, Internet, la app busca en tres bibliotecas abiertas y trae la partitura directamente: 1602 piezas de piano de dominio público publicadas en MuseScore, casi 200 cuartetos de cuerda y miles de melodías celtas. También abre en tu navegador la búsqueda de MuseScore, LaCuerda, Ultimate Guitar, IMSLP, Mutopia y ABCnotation.
+
 **Dónde poner los dedos.** Cada nota lleva un punto con el color y el número del dedo, y debajo su letra. En el diapasón, los trastes se numeran abajo y las próximas notas se ven más transparentes. Puedes elegir C D E o Do Re Mi, y mostrar los sostenidos y bemoles siempre, solo cuando se salen de la tonalidad, o nunca.
 
 **Controles sencillos.** Reiniciar, Atrás, Tocar o Pausar, Adelante y Repetir, siempre a la vista. Toca una nota y la canción sigue desde ella. Al crear el primer usuario, un tutorial de un minuto enseña a usarlos con una canción corta; se puede repetir desde Ajustes.
@@ -70,8 +74,10 @@ Hay que leer estas cifras con cuidado. El violín y el piano son grabaciones que
 
 Límites conocidos:
 
-- La escritura a mano y los números de tablatura no se leen.
-- La música con derechos de autor, como la de películas, videojuegos o rock en español, no viene con la app. En la pestaña Internet hay accesos para buscar cada partitura en tiendas y luego abrir el PDF aquí.
+- En las fotos no se leen la escritura a mano ni los números de tablatura. Las tablaturas entran como texto o Guitar Pro.
+- Una tablatura de texto casi nunca dice cuánto dura cada nota. La app lo calcula por la separación entre los números, así que hay que compararla con la canción. Los archivos de Guitar Pro sí traen el ritmo.
+- MuseScore y Ultimate Guitar no permiten que otras apps descarguen de ellos, y LaCuerda no publica una vía para hacerlo. Los tres se abren en el navegador y tú traes el archivo o el texto.
+- La música con derechos de autor, como la de películas, videojuegos o rock en español, no viene con la app. En la pestaña Internet hay accesos para buscar cada partitura en su página o en tiendas y luego abrirla aquí.
 - Con varias notas a la vez, la app comprueba que suenen, pero no mide la afinación de cada una. Tampoco distingue siempre una nota de su octava.
 - Restar el sonido de la app se midió con un altavoz simulado, no en teléfonos reales. Necesita un par de segundos para aprender cómo suena tu equipo, y si tocas mucho más bajo que el altavoz puede no oírte. Con audífonos mide mejor.
 - En un teléfono, leer una foto tarda más que en un computador.
@@ -117,6 +123,8 @@ El código es [AGPL-3.0](LICENSE). Las piezas incluidas son de dominio público,
 - [Verovio](https://www.verovio.org), LGPL-3.0, dibuja las partituras.
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) y [tesseract.js](https://github.com/naptha/tesseract.js), Apache-2.0, leen el título de las hojas.
 - [PDF.js](https://github.com/mozilla/pdf.js) de Mozilla, Apache-2.0, abre los PDF.
+- [alphaTab](https://github.com/CoderLine/alphaTab), MPL-2.0, abre los archivos de Guitar Pro.
+- Buscadores en línea: [Keyframe library](https://github.com/NobiDevs/keyframe-library), con piezas de [PDMX](https://zenodo.org/records/15571083) (Long y otros, 2024), CC BY 4.0; [Segno](https://library.segno.band/) con cuartetos de OpenScore, CC0; y [The Session](https://thesession.org/).
 - Partituras de piano de [MuseTrainer Library](https://github.com/musetrainer/library), dominio público. Melodías con acordes de [OpenEWLD](https://github.com/00sapo/OpenEWLD), licencia MIT, de Federico Simonetta.
 - Sonidos FluidR3 GM de Frank Wen, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), a través de [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 - Tipografías Bodoni Moda y Albert Sans, SIL Open Font License.

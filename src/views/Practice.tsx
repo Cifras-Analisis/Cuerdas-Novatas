@@ -22,10 +22,13 @@ import { Player, timeline, type State } from '../core/player';
 import { openMxl } from '../core/files';
 import { chordText, onlyPart, readScore, tidy, type NoteEv, type Score } from '../core/score';
 import { PARTS, partsOf, rangeOf, suggest } from '../core/sections';
+import { placesIn, tuned, tuningIn, type Sheet } from '../core/tabview';
 import { addTake, addTime, cutsBySong, progress, getPiece, savePiece, set, settings, type Piece } from '../core/store';
 import { SCORES, SONGS } from '../content/songs';
 import { exercise, fitting } from './exercise';
 
+const PART_NAME: Record<string, RegExp> = { violin: /viol[ií]n(?!c)/i, viola: /\bviola\b/i, violonchelo: /cello|violonc/i, contrabajo: /contrab|double ?bass|kontrab/i, guitarra: /guit/i, bajo: /\bbass\b|\bbajo\b/i, ukelele: /ukel|ukul/i, mandolina: /mandol/i, piano: /piano/i, voz: /voice|voz|voc|canto|soprano|tenor/i };
+const SHEETS: [Sheet, string][] = [['partitura', 'Partitura'], ['tablatura', 'Tablatura'], ['ambas', 'Las dos']];
 interface Loaded { score: Score; piece?: Piece }
 interface Lap { n: number; score: number | null }
 
@@ -34,6 +37,7 @@ async function load(ref: string): Promise<Loaded> {
   if (kind === 'pieza') {
     const piece = await getPiece(id);
     if (!piece) throw new Error('Esa partitura ya no está en la biblioteca.');
+    if (!piece.xml) throw new Error('Esta tablatura aún no se ha pasado a partitura.');
     return { score: readScore(piece.xml), piece };
   }
   if (kind === 'obra') {
@@ -57,8 +61,9 @@ export function Practice({ id, tour }: { id: string; tour?: boolean }) {
 const LEVELS = [0, 0.35, 0.8];
 
 function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tour?: boolean }) {
-  const s = settings.value, ins = instrument(s.instrument), { guide, metro, countIn } = s;
-  const [part, setPart] = useState(0);
+  const s = settings.value, base = instrument(s.instrument), { guide, metro, countIn } = s;
+  // de un cuarteto se abre la parte del instrumento de quien toca
+  const [part, setPart] = useState(() => Math.max(0, original.parts.findIndex((p) => PART_NAME[s.instrument]?.test(p.name))));
   const [octave, setOctave] = useState<number | null>(piece?.octave ?? null);
   const [speed, setSpeed] = useState(1), [mic, setMic] = useState(false), [waitMode, setWaitMode] = useState(false);
   const [range, setRange] = useState<[number, number] | null>(null), [again, setAgain] = useState(false), [parts, setParts] = useState(false), [lap, setLap] = useState<Lap | null>(null);
@@ -69,11 +74,14 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
   const view = useRef<ScoreHandle>(null), scroller = useRef<HTMLDivElement>(null);
 
   const single = useMemo(() => (original.parts.length > 1 ? readScore(onlyPart(original, part)) : original), [original, part]);
-  const shift = useMemo(() => octave ?? bestShift(single, ins), [single, ins.id, octave]);
-  const score = useMemo(() => adapt(single, ins, shift), [single, ins.id, shift]);
+  // una tablatura puede traer otra afinación o cejilla: el diapasón y los trastes se acomodan a ella
+  const tuning = useMemo(() => tuningIn(single, base), [single, base]), ins = useMemo(() => tuned(base, tuning), [base, tuning]);
+  const shift = useMemo(() => octave ?? (tuning ? 0 : bestShift(single, ins)), [single, ins, octave, tuning]);
+  const score = useMemo(() => adapt(single, ins, shift), [single, ins, shift]);
+  const given = useMemo(() => placesIn(score, ins), [score, ins]), tabs = ins.family === 'traste' || !!tuning, sheet = tabs ? s.sheet : 'partitura';
   const line = useMemo(() => timeline(score, score === single ? shift : 0), [score]);
   const mine = useMemo(() => (ins.family === 'teclado' ? line.plays : line.plays.filter((p) => p.note.staff === 1)), [line, ins.family]);
-  const fingers = useMemo(() => fingerScore(ins, score.notes.filter((n) => ins.family === 'teclado' || n.staff === 1).map((n) => ({ id: n.id, midi: n.midi + (score === single ? shift : 0), sp: n.written, on: n.on, staff: n.staff })), fixed), [score, ins, fixed]);
+  const fingers = useMemo(() => fingerScore(ins, score.notes.filter((n) => ins.family === 'teclado' || n.staff === 1).map((n) => ({ id: n.id, midi: n.midi + (score === single ? shift : 0), sp: n.written, on: n.on, staff: n.staff })), fixed, given), [score, ins, fixed, given]);
   const last = score.measures.length - 1, cuts = (cutsBySong.value[id] ?? []).filter((c) => c <= last);
   const loop = useMemo(() => (range ? rangeOf(line, range[0], Math.min(range[1], last)) : null), [line, range]);
   const fifths = score.measures[0]?.fifths ?? 0, chords = useMemo(() => chordText(single), [single]);
@@ -260,13 +268,15 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
     <div class="phead"><header class="ptop">
       <BackIcon to="tocar" />
       <div class="grow" style="min-width:0"><h2>{score.title}</h2><p class="sm dim hide-sm">{[score.composer, keyName(fifths, s.names, score.measures[0]?.mode), `${score.measures[0]?.beats}/${score.measures[0]?.beatType}`, `${Math.round(score.tempo * speed)} negras por minuto`].filter(Boolean).join(', ')}</p></div>
+      {tabs && !tour && <button class={`btn small ${sheet !== 'partitura' ? 'on' : ''}`} title="Cambiar entre partitura y tablatura" aria-label={`Se ve como: ${SHEETS.find(([k]) => k === sheet)![1]}. Cambiar`} onClick={() => { const [k, t] = SHEETS[(SHEETS.findIndex((x) => x[0] === sheet) + 1) % 3]; set({ sheet: k }); toast(t); }}><b>TAB</b></button>}
       {piece && <a class="btn small" href={`#/editar/${piece.id}`}><Icon n="editar" /><span class="hide-sm">Corregir</span></a>}
       <button class="btn small" onClick={() => setPanel(true)}><Icon n="ajustes" /><span class="hide-sm">Opciones</span></button>
     </header>
     {lesson && <div class="ctx"><span class="one">Lección: <b>{rich(lesson.title)}</b></span><button class="btn main small" onClick={leave}>Seguir con la lección<Icon n="sigue" /></button></div>}
     {!tour && !lesson && !s.toured && <div class="ctx"><span class="one">¿Primera vez aquí?</span><a class="btn main small" href="#/tutorial" onClick={pause}>Ver el tutorial</a><button class="btn icon ghost small" aria-label="No mostrar más" onClick={() => set({ toured: true })}><Icon n="cerrar" /></button></div>}
+    {tuning && (tuning.odd || tuning.capo > 0) && <p class="tuned sm">{tuning.odd && <>Afina así, de grave a aguda: <b>{tuning.strings.map((m) => nameOf(spell(m - tuning.capo), { system: s.names })).join(' ')}</b>. </>}{tuning.capo > 0 && <>Pon la cejilla en el traste <b>{tuning.capo}</b>.</>}</p>}
     {parts && <Parts cuts={cuts} labels={score.measures.map((m) => m.label)} range={range} again={again} lap={running ? lap : null} aim={!!aim('parts')} onRange={(r) => choose(r, r ? true : again)} onAgain={setAgain} onSplit={(k) => { saveCuts(suggest(score, k)); choose(null); }} onClose={closeParts} />}</div>
-    <div class={`pscore ${aim('score')}`} ref={scroller}><ScoreView ref={view} score={score} line={line} ins={ins} fingers={fingers} names={s.labels} scale={s.scoreScale} range={range} cuts={cuts} onRange={parts ? (r) => choose(r, true) : undefined} onCut={parts ? moveCut : undefined} onPart={(i) => choose(partsOf(cuts, last + 1)[i], true)} selected={note?.id} onNote={tapNote} scroller={scroller} /></div>
+    <div class={`pscore ${aim('score')}`} ref={scroller}><ScoreView ref={view} score={score} line={line} ins={ins} fingers={fingers} sheet={sheet} names={s.labels} scale={s.scoreScale} range={range} cuts={cuts} onRange={parts ? (r) => choose(r, true) : undefined} onCut={parts ? moveCut : undefined} onPart={(i) => choose(partsOf(cuts, last + 1)[i], true)} selected={note?.id} onNote={tapNote} scroller={scroller} /></div>
     {note && !tour && <div class="pnote" role="group" aria-label="Nota elegida"><span class="one">Compás {score.measures[note.measure]?.label}</span>
       <button class="btn small" onClick={() => { const n = note; if (!parts) openParts(); choose([n.measure, Math.max(n.measure, range?.[1] ?? last)], true); }}>Repetir desde aquí</button>
       <button class="btn small ghost" onClick={() => setDetail(true)}>Más</button><button class="btn icon ghost small hide-sm" aria-label="Cerrar" onClick={() => setNote(null)}><Icon n="cerrar" /></button></div>}
@@ -275,7 +285,7 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
         {mic ? <div class={`live ${say?.c ?? 'dim'}`} aria-live="off">{say?.t ?? (running ? deaf ? 'No te oigo: revisa el micrófono en Herramientas' : 'Te escucho…' : 'Pulsa tocar y sigue la partitura')}</div> : <div class="live dim" style="font-weight:500">Activa el micrófono para ver tu afinación</div>}</div>}
       <div class={`board ${tone}`}>
         <div class="now">{main ? <><b class="big">{nameOf(main.note.written, { system: s.names, acc: s.acc, fifths })}</b>{mf && mf.string >= 0 && <><span class={`dot f${mf.finger}`}>{mf.finger}</span><span class="where">{mf.finger ? <>dedo {mf.finger}<span class="hide-sm"> ({FINGER_NAMES[mf.finger]}), {ins.family === 'arco' ? 'semitono' : 'traste'} {mf.fret}</span></> : 'al aire'}, cuerda {nameOf(spell(ins.strings[mf.string]), { system: s.names })}{ins.family === 'arco' && mf.pos > 1 ? `, ${mf.pos}.ª posición` : ''}</span></>}{mf?.hand && <span>dedo {mf.finger}, mano {mf.hand === 'der' ? 'derecha' : 'izquierda'}</span>}</> : <span class="dim">Silencio</span>}{tone && <b class="tone num" aria-live="off">{how}</b>}</div>
-        {ins.strings.length ? <Fingerboard ins={ins} marks={marks} frets={Math.min(frets, ins.frets)} fifths={fifths} live={liveMark} /> : <Piano from={Math.min(lo, 60) - 1} to={Math.max(hi, 72) + 1} marks={keys} fifths={fifths} height={110} />}
+        {ins.strings.length ? <Fingerboard ins={ins} marks={marks} frets={Math.min(frets, Math.max(ins.frets, ...[...given.values()].map((p) => p.fret)))} fifths={fifths} live={liveMark} /> : <Piano from={Math.min(lo, 60) - 1} to={Math.max(hi, 72) + 1} marks={keys} fifths={fifths} height={110} />}
         <div class="hide-sm"><FingerLegend ins={ins} /></div>
       </div>
     </div>
@@ -294,6 +304,7 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
     </footer>
 
     {panel && <Modal title="Opciones de práctica" onClose={() => setPanel(false)}>
+      {tabs && <Field label="Ver la música como"><Seg label="Ver la música como" value={sheet} options={SHEETS} onChange={(v) => set({ sheet: v })} /></Field>}
       <Switch on={metro} onChange={(v) => set({ metro: v })}>Metrónomo</Switch>
       <Field label="La app toca la melodía"><Seg label="La app toca la melodía" value={guide} options={[[0, 'No'], [1, 'Suave'], [2, 'Fuerte']]} onChange={(v) => set({ guide: v })} /></Field>
       <Switch on={countIn} onChange={(v) => set({ countIn: v })}>Contar un compás antes de empezar</Switch>
@@ -310,6 +321,8 @@ function Studio({ score: original, piece, id, tour }: Loaded & { id: string; tou
       <Field label={`Margen para contar como afinado: ${s.tolerance} cents`}><input type="range" min="5" max="40" step="1" value={s.tolerance} onInput={(e) => set({ tolerance: Number(e.currentTarget.value) })} /></Field>
       <Field label="Tamaño de la partitura"><input type="range" min="28" max="80" value={s.scoreScale} onChange={(e) => set({ scoreScale: Number(e.currentTarget.value) })} /></Field>
       </div></details>
+      {piece?.credit && <p class="sm dim">{piece.credit}</p>}
+      {piece?.text && <div><a class="btn small" href={`#/leer/${piece.id}`}><Icon n="leer" />Ver el texto original</a></div>}
       {!tour && <div><a class="btn small" href="#/tutorial"><Icon n="tocar" />Ver el tutorial</a></div>}
     </Modal>}
 

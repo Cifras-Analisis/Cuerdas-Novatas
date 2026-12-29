@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Field, Head, Icon, Med, Modal, Seg, toast, useAsync } from '../components/ui';
 import { songXml, type SongDef } from '../core/dsl';
 import { cleanXml, importFile } from '../core/files';
@@ -6,11 +6,13 @@ import { instrument, strums } from '../core/instruments';
 import { keyName } from '../core/music';
 import { isPdf } from '../core/pdf';
 import { openLink, pickFiles, saveFile } from '../core/platform';
+import { download, searchAll, SOURCES, type Found, type Source } from '../core/sources';
 import { deletePiece, library, newId, refreshLibrary, savePiece, settings, type Piece } from '../core/store';
 import { PROGRESSIONS } from '../content/progressions';
 import { GENRES, genreOf, SCORES, SONGS, type Genre } from '../content/songs';
 import { SHOPS, WANTED } from '../content/wanted';
 import { incoming } from './Scan';
+import { TAB_FILES, TAB_SITES, takeTab } from './Tabs';
 
 const REMOTE = 'https://raw.githubusercontent.com/Cifras-Analisis/Cuerdas-Novatas/main/catalogo/index.json';
 const SRC: Record<Piece['source'], string> = { foto: 'Desde foto', archivo: 'Importada', internet: 'De internet', copia: 'Copia', nueva: 'Escrita aquí' };
@@ -21,12 +23,12 @@ export function Library() {
   const s = settings.value, ins = instrument(s.instrument);
   useEffect(() => { void refreshLibrary().then(() => { if (library.value.length) setTab('mias'); }); }, []);
   async function open() {
-    const files = await pickFiles('.xml,.musicxml,.mxl,.mid,.midi,.pdf,application/vnd.recordare.musicxml+xml,audio/midi,application/pdf,image/*'), f = files[0];
+    const files = await pickFiles(`.xml,.musicxml,.mxl,.mid,.midi,.pdf,${TAB_FILES},application/vnd.recordare.musicxml+xml,audio/midi,application/pdf,image/*`), f = files[0];
     if (!f) return;
     // las fotos y los PDF pasan al lector
     if (f.type.startsWith('image/') || await isPdf(f)) { incoming.files = files; location.hash = '#/foto'; return; }
     setBusy(true);
-    try { const r = await importFile(f); const id = newId(); await savePiece({ id, ...r, source: 'archivo', added: Date.now() }); toast(`«${r.title}» quedó en tu biblioteca.`); setTab('mias'); }
+    try { if (await takeTab(f)) return; const r = await importFile(f); const id = newId(); await savePiece({ id, ...r, source: 'archivo', added: Date.now() }); toast(`«${r.title}» quedó en tu biblioteca.`); setTab('mias'); }
     catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
   async function blank() {
@@ -45,39 +47,59 @@ export function Library() {
   const songs = shown.filter((x) => (q ? has(x.title + x.composer) : !genre || x.genre === genre)).sort((a, b) => rank(a) - rank(b)), chords = PROGRESSIONS.filter((x) => has(x.title + x.artist));
   return <div class="view">
     <Head title="Tocar">Elige una partitura. La app te muestra dónde poner los dedos y escucha si estás afinado.</Head>
-    <div class="grid quick" style="margin-bottom:26px">
-      <a class="tile" href="#/foto"><Med n="camara" /><h3>Partitura desde fotos o PDF</h3><p>Agrega todas las hojas de la canción. Se leen en tu equipo, sin internet.</p></a>
-      <button class="tile" onClick={open} disabled={busy}><Med n="abrir" /><h3>{busy ? 'Abriendo…' : 'Abrir un archivo'}</h3><p>MusicXML, MXL, MIDI, PDF o imágenes.</p></button>
+    <div class="grid quick four" style="margin-bottom:26px">
+      <a class="tile" href="#/foto"><Med n="camara" /><h3>Desde fotos o PDF</h3><p>Agrega todas las hojas de la canción. Se leen en tu equipo, sin internet.</p></a>
+      <button class="tile" onClick={open} disabled={busy}><Med n="abrir" /><h3>{busy ? 'Abriendo…' : 'Abrir un archivo'}</h3><p>MusicXML, MIDI, Guitar Pro, PDF o imágenes.</p></button>
+      <a class="tile" href="#/tablatura"><Med n="leer" /><h3>Tablaturas y acordes</h3><p>Pega una tablatura para leerla o pasarla a partitura.</p></a>
       <button class="tile" onClick={blank}><Med n="editar" /><h3>Escribir una nueva</h3><p>Empieza con un compás y añade notas.</p></button>
     </div>
-    <div class="row" style="margin-bottom:14px"><Seg label="Origen" value={tab} options={[['mias', `Mías${library.value.length ? ` (${library.value.length})` : ''}`], ['incluidas', 'Incluidas'], ...(strums(ins) || ins.family === 'voz' || ins.family === 'teclado' ? [['acordes', 'Acordes'] as ['acordes', string]] : []), ['internet', 'Internet']]} onChange={setTab} /><input type="search" class="grow" style="min-width:170px;flex:1" placeholder="Buscar" aria-label="Buscar partituras" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></div>
-    {tab === 'mias' && (library.value.length ? <div class="list">{library.value.filter((p) => has(p.title + p.composer)).map((p) => <div class="item"><a class="t" href={`#/practicar/pieza:${p.id}`} style="color:inherit;text-decoration:none"><b>{p.title}</b><span>{[p.composer, SRC[p.source], p.review ? 'por revisar' : ''].filter(Boolean).join(', ')}</span></a>
-      <a class="btn icon ghost" href={`#/editar/${p.id}`} aria-label={`Corregir ${p.title}`}><Icon n="editar" /></a><button class="btn icon ghost" aria-label={`Guardar ${p.title} como archivo`} onClick={() => void saveFile(`${p.title.replace(/[\\/:*?"<>|]/g, '')}.musicxml`, new Blob([p.xml], { type: 'application/vnd.recordare.musicxml+xml' })).then(() => toast('Archivo guardado.'))}><Icon n="bajar" /></button><button class="btn icon ghost" aria-label={`Borrar ${p.title}`} onClick={() => setDel(p)}><Icon n="borrar" /></button></div>)}</div>
+    <div class="row" style="margin-bottom:14px"><Seg label="Origen" value={tab} options={[['mias', `Mías${library.value.length ? ` (${library.value.length})` : ''}`], ['incluidas', 'Incluidas'], ...(strums(ins) || ins.family === 'voz' || ins.family === 'teclado' ? [['acordes', 'Acordes'] as ['acordes', string]] : []), ['internet', 'Internet']]} onChange={setTab} />{tab !== 'internet' && <input type="search" class="grow" style="min-width:170px;flex:1" placeholder="Buscar" aria-label="Buscar partituras" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}</div>
+    {tab === 'mias' && (library.value.length ? <div class="list">{library.value.filter((p) => has(p.title + p.composer)).map((p) => <div class="item"><a class="t" href={p.xml ? `#/practicar/pieza:${p.id}` : `#/leer/${p.id}`} style="color:inherit;text-decoration:none"><b>{p.title}</b><span>{[p.composer, p.xml ? SRC[p.source] : 'Texto para leer', p.review ? 'por revisar' : ''].filter(Boolean).join(', ')}</span></a>
+      {p.xml ? <a class="btn icon ghost" href={`#/editar/${p.id}`} aria-label={`Corregir ${p.title}`}><Icon n="editar" /></a> : null}<button class="btn icon ghost" aria-label={`Guardar ${p.title} como archivo`} onClick={() => void saveFile(`${p.title.replace(/[\\/:*?"<>|]/g, '')}.${p.xml ? 'musicxml' : 'txt'}`, p.xml ? new Blob([p.xml], { type: 'application/vnd.recordare.musicxml+xml' }) : new Blob([p.text ?? ''], { type: 'text/plain' })).then(() => toast('Archivo guardado.'))}><Icon n="bajar" /></button><button class="btn icon ghost" aria-label={`Borrar ${p.title}`} onClick={() => setDel(p)}><Icon n="borrar" /></button></div>)}</div>
       : <div class="card stack"><h3>Tu biblioteca está vacía</h3><p class="dim">Las partituras que fotografíes, importes o escribas aparecerán aquí.</p><div><a class="btn main" href="#/foto"><Icon n="camara" />Fotografiar una partitura</a></div></div>)}
     {tab === 'incluidas' && !q && <div class="genres" role="group" aria-label="Género">{([['', `Todas (${shown.length})`], ...GENRES.filter(([g]) => shown.some((x) => x.genre === g))] as [Genre | '', string][]).map(([g, t]) => <button class={`btn small ${genre === g ? 'on' : ''}`} aria-pressed={genre === g} onClick={() => setGenre(g)}>{t}</button>)}</div>}
     {tab === 'incluidas' && <div class="list">{songs.map((x) => <a class="item" href={`#/practicar/${x.ref}`}><div class="t"><b>{x.title}</b><span>{x.composer}</span></div><span class="sm dim hide-sm">{keyName(x.fifths, s.names, x.mode)}</span><span class="sm dim">{['', 'Fácil', 'Intermedia', 'Avanzada'][x.level]}</span></a>)}{!songs.length && <p class="item dim">No hay partituras con ese nombre.</p>}{rest > 0 && <button class="item" onClick={() => { setOthers(!others); setGenre(''); }}><span class="t"><b>{others ? `Ver solo las de ${ins.name.toLowerCase()}` : `Ver también ${rest} de otros instrumentos`}</b></span><Icon n={others ? 'menos' : 'mas'} /></button>}</div>}
     {tab === 'acordes' && <div class="stack"><p class="dim">Solo los acordes, para acompañar con guitarra y cambiar el tono según la voz.</p>{(['español', 'internacional'] as const).map((g) => { const l = chords.filter((x) => x.group === g); return l.length > 0 && <><h3>{g === 'español' ? 'En español' : 'Internacional'}</h3><div class="list">{l.map((x) => <a class="item" href={`#/acordes/${x.id}`}><div class="t"><b>{x.title}</b><span>{x.artist}</span></div><span class="sm dim">{[...new Set(x.parts[0][1].split(' '))].slice(0, 5).join(' ')}</span></a>)}</div></>; })}<a class="btn" href="#/herramientas/tono"><Icon n="mic" />Usar mis propios acordes</a></div>}
-    {tab === 'internet' && <Online q={q} onSaved={() => setTab('mias')} />}
+    {tab === 'internet' && <Online q={q} onQuery={setQ} onSaved={() => setTab('mias')} />}
     {del && <Modal title="Borrar partitura" onClose={() => setDel(null)}><p>«{del.title}» se borrará de este equipo, con su foto y tus digitaciones. No se puede deshacer.</p><div class="row end"><button class="btn" onClick={() => setDel(null)}>Conservar</button><button class="btn danger" onClick={() => { void deletePiece(del.id); setDel(null); }}>Borrar</button></div></Modal>}
   </div>;
 }
 
 interface Remote { title: string; composer: string; url: string; note?: string; dsl?: Omit<SongDef, 'id' | 'title' | 'composer'> }
-function Online({ q, onSaved }: { q: string; onSaved: () => void }) {
-  const [err, setErr] = useState(''), [url, setUrl] = useState(''), [busy, setBusy] = useState('');
-  const list = useAsync<Remote[]>(async () => { try { const r = await fetch(REMOTE); if (!r.ok) throw new Error(); return (await r.json()) as Remote[]; } catch { setErr('No pude abrir el catálogo. Revisa tu conexión; lo demás de la app funciona sin internet.'); return []; } }, []);
-  async function take(title: string, composer: string, get: () => Promise<string>) {
-    setBusy(title);
-    try { const r = cleanXml(await get()); await savePiece({ id: newId(), title: title || r.title, composer: composer || r.composer, xml: r.xml, source: 'internet', added: Date.now() }); toast('Quedó en tu biblioteca.'); onSaved(); }
-    catch (e) { toast((e as Error).message === 'Failed to fetch' ? 'No pude descargarla. Algunas páginas bloquean la descarga directa: bájala y ábrela como archivo.' : (e as Error).message); } finally { setBusy(''); }
+const order = (ins: { family: string }): Source[] => (ins.family === 'teclado' ? ['keyframe', 'session', 'segno'] : ins.family === 'arco' ? ['segno', 'session', 'keyframe'] : ['session', 'keyframe', 'segno']);
+function Online({ q, onQuery, onSaved }: { q: string; onQuery: (q: string) => void; onSaved: () => void }) {
+  const ins = instrument(settings.value.instrument), [url, setUrl] = useState(''), [busy, setBusy] = useState(''), [asked, setAsked] = useState('');
+  const [found, setFound] = useState<Partial<Record<Source, Found[] | string>>>({}), turn = useRef(0);
+  const list = useAsync<Remote[]>(async () => { const r = JSON.parse(new TextDecoder().decode(await download(REMOTE, 4e6))) as unknown; return (Array.isArray(r) ? r : []) as Remote[]; }, [], () => {});
+  function search() {
+    const t = q.trim(), n = ++turn.current;
+    if (t.length < 2) { toast('Escribe al menos dos letras.'); return; }
+    setAsked(t); setFound({});
+    for (const [k, p] of Object.entries(searchAll(t)) as [Source, Promise<Found[]>][]) p.then((r) => r, (e: Error) => e.message).then((r) => { if (turn.current === n) setFound((o) => ({ ...o, [k]: r })); });
   }
-  const fetchFile = async (u: string) => { const r = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error(`La página respondió con el error ${r.status}.`); const b = await r.blob(); return (await importFile(new File([b], decodeURIComponent(u.split('/').pop() ?? 'partitura')))).xml; };
-  const sites = [['IMSLP, partituras de dominio público', `https://imslp.org/index.php?search=${encodeURIComponent(q)}`], ['MuseScore', `https://musescore.com/sheetmusic?text=${encodeURIComponent(q)}`], ['Mutopia', 'https://www.mutopiaproject.org/'], ['The Session, música irlandesa', `https://thesession.org/tunes/search?q=${encodeURIComponent(q)}`]];
+  async function take(id: string, get: () => Promise<{ xml: string; title: string; composer: string; credit?: string }>) {
+    setBusy(id);
+    try { const r = await get(); await savePiece({ id: newId(), title: r.title, composer: r.composer, xml: r.xml, ...(r.credit ? { credit: r.credit } : {}), source: 'internet', added: Date.now() }); toast(`«${r.title}» quedó en tu biblioteca.`); onSaved(); }
+    catch (e) { toast((e as Error).message); } finally { setBusy(''); }
+  }
+  const fetchFile = async (u: string, any = false) => importFile(new File([await download(u, 40e6, any) as BlobPart], decodeURIComponent(new URL(u).pathname.split('/').pop() || 'partitura')));
+  const e = encodeURIComponent(q.trim()), sites: [string, string][] = [['MuseScore', `https://musescore.com/sheetmusic?text=${e}`], ...TAB_SITES.map(([n, u]) => [n, u(e)] as [string, string]), ['IMSLP', `https://imslp.org/index.php?search=${e}`], ['Mutopia', q.trim() ? `https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=${e}` : 'https://www.mutopiaproject.org/'], ['ABCnotation', `https://abcnotation.com/searchTunes?q=${e}&f=c&o=a&s=0`]];
+  const mine = (list ?? []).filter((x) => typeof x?.title === 'string' && (x.title + (x.composer ?? '')).toLowerCase().includes(q.trim().toLowerCase()));
   return <div class="stack lg">
-    <div class="stack"><h3>Catálogo de Cuerdas Novatas</h3>{err ? <p class="note">{err}</p> : !list ? <p class="dim">Buscando…</p> : <div class="list">{list.filter((x) => (x.title + x.composer).toLowerCase().includes(q.toLowerCase())).map((x) => <button class="item" disabled={!!busy} onClick={() => void take(x.title, x.composer, () => (x.dsl ? Promise.resolve(songXml({ id: 'x', title: x.title, composer: x.composer, ...x.dsl })) : fetchFile(new URL(x.url, REMOTE).href)))}><div class="t"><b>{x.title}</b><span>{x.composer}</span></div><Icon n="bajar" /></button>)}</div>}</div>
-    <div class="card stack"><Field label="Traer desde un enlace" hint="Dirección directa, con https, a un archivo MusicXML, MXL o MIDI."><input type="url" placeholder="https://…" value={url} onInput={(e) => setUrl(e.currentTarget.value)} /></Field><div><button class="btn main" disabled={!/^https:\/\/.+/.test(url) || !!busy} onClick={() => void take('', '', () => fetchFile(url))}>Descargar</button></div></div>
+    <form class="card stack" onSubmit={(ev) => { ev.preventDefault(); search(); }}><h3>Buscar partituras libres</h3>
+      <div class="row"><input type="search" class="grow" style="flex:1;min-width:150px" placeholder="Canción, obra o compositor" aria-label="Buscar partituras en internet" maxLength={80} value={q} onInput={(ev) => onQuery(ev.currentTarget.value)} /><button class="btn main" type="submit">Buscar</button></div>
+      <p class="sm dim">Busca en tres bibliotecas abiertas y trae la partitura directamente. No pide cuenta. Solo se envía lo que escribes aquí.</p></form>
+    {asked && order(ins).map((k) => { const r = found[k], x = SOURCES[k]; return <div class="stack"><h3>{x.name}</h3>
+      {r === undefined ? <p class="dim">Buscando…</p> : typeof r === 'string' ? <p class="note">{r}</p> : !r.length ? <p class="dim">Nada con «{asked}».</p>
+        : <div class="list">{r.map((f) => <button class="item" disabled={!!busy} onClick={() => void take(f.id, f.get)}><div class="t"><b>{f.title}</b><span>{[f.by, f.info].filter(Boolean).join(', ')}</span></div>{busy === f.id ? <span class="sm dim">Trayendo…</span> : <Icon n="bajar" />}</button>)}</div>}
+      <p class="sm dim">{x.text} <button class="link" onClick={() => openLink(x.url)}>Ver el sitio</button></p></div>; })}
+    <div class="stack"><h3>En otras páginas</h3><p class="dim">Se abren en tu navegador, con lo que escribiste arriba. Descarga la partitura allí y tráela con «Abrir un archivo»: sirve MusicXML, MIDI, PDF, Guitar Pro o una imagen. Las tablaturas y los acordes se copian y se pegan.</p>
+      <div class="row">{sites.map(([t, u]) => <button class="btn" onClick={() => openLink(u)}><Icon n="web" />{t}</button>)}</div>
+      <div class="row"><a class="btn" href="#/tablatura"><Icon n="leer" />Pegar una tablatura o acordes</a></div>
+      <p class="sm dim">MuseScore pide su propia cuenta para muchas descargas. Escribe esa contraseña solo en su página: Cuerdas Novatas nunca te la pedirá.</p></div>
+    {mine.length > 0 && <div class="stack"><h3>Catálogo de Cuerdas Novatas</h3><div class="list">{mine.map((x) => <button class="item" disabled={!!busy} onClick={() => void take(x.title, async () => { const r = x.dsl ? cleanXml(songXml({ id: 'x', title: x.title, composer: x.composer, ...x.dsl })) : await fetchFile(new URL(x.url, REMOTE).href); return { ...r, title: x.title, composer: x.composer || r.composer }; })}><div class="t"><b>{x.title}</b><span>{x.composer}</span></div><Icon n="bajar" /></button>)}</div></div>}
     <Wanted q={q} />
-    <div class="stack"><h3>Buscar en otras páginas</h3><p class="dim">Se abren en tu navegador. Descarga el MusicXML, el MIDI o una imagen y ábrelo aquí.</p><div class="row">{sites.map(([t, u]) => <button class="btn" onClick={() => openLink(u)}><Icon n="web" />{t}</button>)}</div></div>
+    <div class="card stack"><Field label="Traer desde un enlace" hint="Dirección directa, con https, a un archivo MusicXML, MXL o MIDI. Úsalo solo con páginas en las que confíes."><input type="url" placeholder="https://…" value={url} onInput={(ev) => setUrl(ev.currentTarget.value)} /></Field><div><button class="btn main" disabled={!/^https:\/\/.+/.test(url) || !!busy} onClick={() => void take(url, () => fetchFile(url, true))}>Descargar</button></div></div>
   </div>;
 }
 

@@ -59,9 +59,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private PermissionRequest asking;
     private byte[] saving;
+    private String shared;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) receive(getIntent());
         if (state == null) PhotoProvider.file(this).delete(); // la última foto de la cámara no se queda guardada
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
@@ -82,6 +84,21 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Actualizar", (d, w) -> { update(pack); finish(); })
                 .setNegativeButton("Intentar así", (d, w) -> start(null)).setCancelable(false).show();
         } else start(state);
+    }
+
+    /** Guarda el texto compartido hasta que la página lo pida. Solo se acepta texto, y con límite. */
+    private void receive(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || !"text/plain".equals(i.getType())) return;
+        try {
+            CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if (t != null && t.length() > 0) synchronized (this) { shared = t.subSequence(0, Math.min(t.length(), 200000)).toString(); }
+        } catch (RuntimeException e) { /* otra app mandó algo que no es texto */ }
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        receive(i);
+        // la página recoge el texto con shared(): aquí nunca se mezcla con código
+        if (web != null && shared != null) web.evaluateJavascript("dispatchEvent(new Event('compartido'))", null);
     }
 
     private void start(Bundle state) {
@@ -233,6 +250,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(boolean on) {
             runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
+        /** Entrega una sola vez el texto que otra app compartió. */
+        @JavascriptInterface public String shared() { synchronized (MainActivity.this) { String t = shared; shared = null; return t == null ? "" : t; } }
         @JavascriptInterface public void open(String url) { if (url.startsWith("https://")) runOnUiThread(() -> browse(url)); }
         /** Pone las barras del sistema del color de la app. */
         @JavascriptInterface public void theme(boolean dark, String color) {

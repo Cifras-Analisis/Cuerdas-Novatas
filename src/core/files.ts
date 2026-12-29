@@ -1,6 +1,7 @@
 // Importar MusicXML, MXL y MIDI.
 import { unzipSync, strFromU8 } from 'fflate';
 import { DIV } from './dsl';
+import { isGuitarPro, openGuitarPro, type GpFile } from './gp';
 import { LETTERS, spell } from './music';
 import { parseXml, readScore, setComposer, setTitle, tidy, xmlOf, type Score } from './score';
 
@@ -19,6 +20,24 @@ export function cleanXml(xml: string, o: { photo?: boolean; tidy?: boolean; name
   return { xml: xmlOf(s), title, composer };
 }
 
+/** Partitura escrita como texto o de Guitar Pro: necesita que se elija qué hacer con ella. */
+export interface TabSource { name: string; text?: string; gp?: GpFile }
+/** Devuelve la tablatura del archivo, o null si es una partitura normal. */
+export async function openTab(f: File): Promise<TabSource | null> {
+  if (f.size > MAX) throw new Error('El archivo es demasiado grande para ser una partitura.');
+  const b = new Uint8Array(await f.arrayBuffer()), name = f.name.replace(/\.[^.]+$/, '');
+  if (isGuitarPro(b)) return { name, gp: await openGuitarPro(b) };
+  if (/\.(txt|tab|crd|abc)$/i.test(f.name) || f.type === 'text/plain') {
+    // los textos antiguos no suelen venir en UTF-8
+    let text = new TextDecoder('utf-8').decode(b.subarray(0, 400000));
+    if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(b.subarray(0, 400000));
+    // sin caracteres de control: el texto es solo texto
+    text = text.replace(/[\0-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+    if (!text.includes('<score-partwise')) return { name, text };
+  }
+  return null;
+}
+
 export async function importFile(f: File): Promise<{ xml: string; title: string; composer: string }> {
   if (f.size > MAX) throw new Error('El archivo es demasiado grande para ser una partitura.');
   const b = new Uint8Array(await f.arrayBuffer());
@@ -27,7 +46,7 @@ export async function importFile(f: File): Promise<{ xml: string; title: string;
   if (strFromU8(b.subarray(0, 4)) === 'MThd') return cleanXml(midiToXml(b, name), { name });
   const utf16 = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff);
   const t = new TextDecoder(utf16 ? (b[0] === 0xff ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(b);
-  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), PDF o una imagen.');
+  if (!t.includes('<score-partwise')) throw new Error('Formato no reconocido. Usa MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), Guitar Pro, ABC, una tablatura de texto, PDF o una imagen.');
   return cleanXml(t, { name });
 }
 /** Abre una partitura incluida en la app, que ya viene limpia. */
@@ -43,7 +62,7 @@ function unpackMxl(b: Uint8Array): string {
   const c = z['META-INF/container.xml'];
   const path = c && /full-path="([^"]+)"/.exec(strFromU8(c))?.[1];
   const key = path && z[path] ? path : Object.keys(z).find((k) => /\.(musicxml|xml)$/i.test(k) && !k.startsWith('META-INF'));
-  if (!key) throw new Error('El archivo comprimido no contiene una partitura.');
+  if (!key) throw new Error('El archivo comprimido no contiene una partitura. Si es de MuseScore (.mscz), ábrelo en ese programa, que es gratuito, y expórtalo como MusicXML.');
   return strFromU8(z[key]);
 }
 

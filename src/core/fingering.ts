@@ -5,6 +5,8 @@ import type { Spelled } from './music';
 import { STEP_PC, mod, spell } from './music';
 
 export interface Finger { string: number; fret: number; finger: number; pos: number; hand?: 'izq' | 'der' }
+/** Lugar escrito en una tablatura. */
+export interface Place { string: number; fret: number }
 export interface FingerInput { id: string; midi: number; sp: Spelled; on: number; staff?: number }
 
 /** Todas las formas razonables de tocar una nota. */
@@ -49,8 +51,9 @@ function moveCost(a: Finger, b: Finger): number {
   return str + (shift ? 1.6 + shift * 0.8 : 0) + hop;
 }
 
-function chordOption(ins: Instrument, notes: FingerInput[], near: number): Finger[] {
-  const cands = notes.map((n) => ins.strings.map((o, s) => ({ s, f: n.midi - o })).filter((x) => x.f >= 0 && x.f <= ins.frets));
+function chordOption(ins: Instrument, notes: FingerInput[], near: number, given?: Map<string, Place>): Finger[] {
+  // con tablatura no hay nada que elegir salvo los dedos
+  const cands = given && notes.every((n) => given.has(n.id)) && new Set(notes.map((n) => given.get(n.id)!.string)).size === notes.length ? notes.map((n) => { const p = given.get(n.id)!; return [{ s: p.string, f: p.fret }]; }) : notes.map((n) => ins.strings.map((o, s) => ({ s, f: n.midi - o })).filter((x) => x.f >= 0 && x.f <= ins.frets));
   let best: { s: number; f: number }[] = [];
   let bestCost = Infinity;
   const pick: { s: number; f: number }[] = [];
@@ -84,8 +87,8 @@ function chordOption(ins: Instrument, notes: FingerInput[], near: number): Finge
   return res;
 }
 
-/** Digita toda la partitura. `fixed` son las elecciones del usuario (id -> opción). */
-export function fingerScore(ins: Instrument, notes: FingerInput[], fixed: Record<string, Finger> = {}): Map<string, Finger> {
+/** Digita toda la partitura. `fixed` son las elecciones del usuario (id -> opción); `given`, la cuerda y el traste que ya trae la partitura. */
+export function fingerScore(ins: Instrument, notes: FingerInput[], fixed: Record<string, Finger> = {}, given?: Map<string, Place>): Map<string, Finger> {
   const out = new Map<string, Finger>();
   if (ins.family === 'voz') return out;
   const groups: FingerInput[][] = [];
@@ -106,9 +109,11 @@ export function fingerScore(ins: Instrument, notes: FingerInput[], fixed: Record
     let opts: Finger[][];
     if (g.length === 1) {
       const f = fixed[g[0].id];
-      opts = (f ? [f] : options(ins, g[0].midi, g[0].sp)).map((o) => [o]);
+      const p = given?.get(g[0].id), all = f ? [f] : options(ins, g[0].midi, g[0].sp), same = p && !f ? all.filter((o) => o.string === p.string && o.fret === p.fret) : [];
+      // un traste más allá de los que dibuja la app también se respeta
+      opts = (same.length ? same : p && !f ? (p.fret ? [1, 2, 3, 4].map((k) => ({ ...p, finger: k, pos: Math.max(1, p.fret - k + 1) })) : [{ ...p, finger: 0, pos: 0 }]) : all).map((o) => [o]);
     } else {
-      const c = chordOption(ins, g, 0);
+      const c = chordOption(ins, g, 0, given);
       opts = c.length ? [c] : [];
     }
     const prev = cells[cells.length - 1];

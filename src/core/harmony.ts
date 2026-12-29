@@ -86,7 +86,7 @@ export function guessKey(list: Chord[]): Key {
 // ───── Texto con letra y acordes ─────
 const MARK = /^(\||\|\||\|:|:\||[-–—.,:/%*]+|\(?[x×]\d+\)?|\d+[x×]|N\.?C\.?|\(|\)|[^\s:]{2,}:)$/i;
 const strip = (t: string) => /^(\(*)(.*?)([).,|]*)$/.exec(t)!;
-const lineChords = (line: string) => {
+export const lineChords = (line: string) => {
   const words = line.match(/\S+/g) ?? [];
   let n = 0;
   for (const w of words) { const m = strip(w); if (readChord(w) || (m[2] && readChord(m[2])) || w.split(/[-–|]/).filter(Boolean).every((x) => readChord(x))) n++; else if (!MARK.test(w)) return false; }
@@ -108,6 +108,11 @@ function eachChord(text: string, fn: (c: Chord) => string): string {
     }
     return out + line.slice(at);
   }).join('\n');
+}
+export interface ChordSpan { at: number; text: string; chord: Chord }
+/** Acordes de una línea, con su columna. */
+export function spans(line: string): ChordSpan[] {
+  return [...line.matchAll(TOKEN)].flatMap((m) => { const chord = readChord(m[0]); return chord ? [{ at: m.index, text: m[0], chord }] : []; });
 }
 export function chordsIn(text: string): Chord[] { const out: Chord[] = []; eachChord(text, (c) => { out.push(c); return ''; }); return out; }
 export const moveText = (text: string, semis: number, key: Key, system: NameSystem) => { const k = { ...key, root: mod(key.root + semis, 12) }; return eachChord(text, (c) => writeChord(moveChord(c, semis), k, system)); };

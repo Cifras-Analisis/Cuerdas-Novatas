@@ -17,9 +17,12 @@ import { Lessons } from './views/Lessons';
 import { Lesson } from './views/Lesson';
 import { Library } from './views/Library';
 import { Placement } from './views/Placement';
+import { onShared } from './core/platform';
+import { tabSource } from './views/exercise';
 import { Practice } from './views/Practice';
 import { Scan } from './views/Scan';
 import { SettingsView } from './views/Settings';
+import { TabImport, TabReader } from './views/Tabs';
 import { Tool, Tools } from './views/Tools';
 import { Tuner } from './views/Tuner';
 import { Users } from './views/Users';
@@ -44,6 +47,8 @@ function Route({ page, arg }: { page: string; arg: string }) {
     case 'leccion': return <Lesson key={arg} id={arg} />;
     case 'tocar': return <Library />;
     case 'foto': return <Scan key={arg} to={arg} />;
+    case 'tablatura': return <TabImport />;
+    case 'leer': return <TabReader key={arg} id={arg} />;
     case 'editar': return <Editor key={arg} id={arg} />;
     case 'practicar': return <Practice key={arg} id={arg} />;
     case 'tutorial': return <Practice id="incluida:estrellita" tour />;
@@ -80,6 +85,8 @@ function App() {
     <Toast />
   </div>;
 }
+// lo compartido se abre en la pantalla de tablaturas y allí el usuario decide qué hacer
+onShared((text) => { tabSource.value = { name: '', text }; if (location.hash === '#/tablatura') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/tablatura'; });
 moved();
 render(<App />, document.getElementById('app')!);
 // El dibujante de partituras tarda unos segundos en cargar: se adelanta para que ya esté listo al usarlo.

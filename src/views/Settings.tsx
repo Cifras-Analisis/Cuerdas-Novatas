@@ -9,7 +9,7 @@ import { Languages } from '../components/Flags';
 import { cleanTime } from '../core/remind';
 import { planText } from './Plan';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 const REPO = 'Cifras-Analisis/Cuerdas-Novatas';
 const CREDITS: [string, string, string][] = [
   ['homr', tr('Uses homr, licensed under AGPL-3.0. Lectura de partituras desde fotos.'), 'https://github.com/liebharc/homr'],

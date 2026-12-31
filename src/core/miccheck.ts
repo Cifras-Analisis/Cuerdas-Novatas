@@ -1,6 +1,6 @@
 // Dice si lo que llega del micrófono alcanza para reconocer notas, y qué cambiar si no.
 import type { Frame } from './pitch';
-import { median } from './judge';
+import { heard as pitched, median } from './judge';
 import { tr } from '../i18n';
 
 export interface Sound { /** lectura del cuarto en silencio */ quiet: Frame[]; /** lectura mientras se toca una nota larga */ note: Frame[]; info: MicInfo }
@@ -32,7 +32,7 @@ export function assess({ quiet, note, info }: Sound): Report {
   if (cut > 0.05) put('tope', 'aviso', tr('El sonido llega saturado'), tr('Aléjate un poco o baja el volumen de entrada: las notas fuertes se están deformando.'));
   else if (peak > 0) put('tope', 'bien', tr('El sonido llega sin deformarse'), tr('Las notas fuertes caben enteras.'));
   if (gap >= 6) {
-    const heard = note.filter((f) => f.rms > loud * 0.35), clear = heard.filter((f) => f.f > 0 && f.clarity > 0.86), mid = median(clear.map((f) => Math.log2(f.f)));
+    const heard = note.filter((f) => f.rms > loud * 0.35), clear = heard.filter((f) => pitched(f, 0, 0.86)), mid = median(clear.map((f) => Math.log2(f.f)));
     const steady = clear.filter((f) => Math.abs(Math.log2(f.f) - mid) < 1 / 24).length / Math.max(1, heard.length);
     if (steady > 0.7) put('altura', 'bien', tr('Reconozco la nota con claridad'), tr('La altura se lee estable, que es lo que hace falta para calificar tu afinación.'));
     else if (steady > 0.35) put('altura', 'aviso', tr('La nota se lee a ratos'), tr('Toca una sola cuerda o tecla, sin acordes, y deja que suene parejo.'));

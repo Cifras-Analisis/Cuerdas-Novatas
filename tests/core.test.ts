@@ -31,24 +31,22 @@ function tone(f: number, rate: number, n: number, amps = [0.4, 1, 0.7, 0.5, 0.35
 }
 
 describe('detector de altura', () => {
-  const run = (f: number, min: number, max: number, quarter: boolean) => {
-    let x = new Halver().run(tone(f, 48000, 24000));
-    if (quarter) x = new Halver().run(x);
-    const d = new PitchDetector(quarter ? 12000 : 24000, min, max);
+  const run = (f: number, min: number, max: number) => {
+    const x = new Halver().run(tone(f, 48000, 24000)), d = new PitchDetector(24000, min, max);
     for (let i = 0; i + 64 <= x.length; i += 64) d.push(x.subarray(i, i + 64));
     return d.detect();
   };
   it('acierta con menos de 2 cents en todo el violín', () => {
     for (let m = 55; m <= 98; m += 1) for (const off of [-0.23, 0, 0.17]) {
       const f = 440 * 2 ** ((m + off - 69) / 12);
-      const c = 1200 * Math.log2(run(f, 150, 3200, false).f / f);
+      const c = 1200 * Math.log2(run(f, 60, 3200).f / f);
       expect(Math.abs(c), `MIDI ${m + off}`).toBeLessThan(2);
     }
   });
   it('acierta en guitarra, chelo y contrabajo', () => {
-    for (const [m, min, max] of [[40, 70, 1200], [52, 70, 1200], [79, 70, 1200], [36, 55, 1200], [28, 36, 600], [43, 36, 600]]) {
+    for (const [m, min, max] of [[40, 60, 1200], [52, 60, 1200], [79, 60, 1200], [36, 45, 1200], [28, 30, 600], [43, 30, 600]]) {
       const f = 440 * 2 ** ((m - 69) / 12);
-      expect(Math.abs(1200 * Math.log2(run(f, min, max, true).f / f)), `MIDI ${m}`).toBeLessThan(3);
+      expect(Math.abs(1200 * Math.log2(run(f, min, max).f / f)), `MIDI ${m}`).toBeLessThan(3);
     }
   });
 });

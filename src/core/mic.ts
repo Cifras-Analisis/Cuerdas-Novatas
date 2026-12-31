@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { audio, played } from './audio';
 import type { MicInfo } from './miccheck';
-import type { Frame } from './pitch';
+import { Gate, type Frame } from './pitch';
 import { presence, spectrum, WINDOW } from './poly';
 import { settings } from './store';
 import { tr } from '../i18n';
@@ -77,13 +77,11 @@ function drop() {
   mic.src.disconnect(); played().disconnect(mic.node); mic.node.disconnect();
   mic = null;
 }
-/** Volumen mínimo para tomar algo por una nota. Sigue al ruido del cuarto, porque una guitarra a medio metro de un teléfono
- *  llega muy débil; el ajuste de sensibilidad lo escala y pone el máximo. */
-let floor = 1;
-export const threshold = () => { const g = settings.value.gate, k = g / 0.006; return Math.min(g, k * Math.max(0.0004, floor * 3)); };
+/** Volumen mínimo para tomar algo por una nota, según el ruido del cuarto y el ajuste de sensibilidad. */
+const gate = new Gate();
+export const threshold = () => gate.at(settings.value.gate);
 function hear(f: Frame) {
-  if (!f.alone) floor = Math.min(floor * 1.002, Math.max(f.rms, 1e-5));
-  f.gate = threshold();
+  f.gate = gate.next(f, settings.value.gate);
   listeners.forEach((l) => l(f));
 }
 export const micStream = () => mic?.stream ?? null;

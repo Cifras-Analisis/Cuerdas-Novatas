@@ -3,7 +3,7 @@
 import { loadSound } from '../src/core/audio';
 import { INSTRUMENTS, instrument } from '../src/core/instruments';
 import { Judge, median } from '../src/core/judge';
-import { Halver, PitchDetector } from '../src/core/pitch';
+import { Gate, Halver, PitchDetector } from '../src/core/pitch';
 
 const R = 48000, STEP = 0.8;
 type Mix = (c: OfflineAudioContext, src: AudioNode) => AudioNode;
@@ -24,7 +24,7 @@ export const CASES: Record<string, { gain: number; noise: number; mix?: Mix; hum
 };
 export async function run(id: string, only?: string[]) {
   const ins = instrument(id), bank = await loadSound(ins.sound), [lo, hi] = ins.range, notes: number[] = [], out: Record<string, string> = {};
-  for (let m = lo; m <= hi; m += Math.max(2, Math.round((hi - lo) / 11))) if (440 * 2 ** ((m - 69) / 12) >= ins.detect[0]) notes.push(m);
+  for (let m = lo; m <= hi; m += Math.max(2, Math.round((hi - lo) / 11))) notes.push(m);
   for (const [name, k] of Object.entries(CASES)) {
     if (only && !only.includes(name)) continue;
     const n = Math.ceil((notes.length * STEP + 1) * R), c = new OfflineAudioContext(1, n, R), bus = new GainNode(c);
@@ -38,14 +38,13 @@ export async function run(id: string, only?: string[]) {
     (k.mix?.(c, bus) ?? bus).connect(c.destination);
     const x = (await c.startRendering()).getChannelData(0), z = pink(n);
     for (let i = 0; i < n; i++) { let v = x[i] * k.gain + z[i] * k.noise; if (k.hum) for (const h of [1, 2, 3, 5]) v += (k.hum / h) * Math.sin((2 * Math.PI * 60 * h * i) / R); x[i] = k.clip ? Math.max(-k.clip, Math.min(k.clip, v)) : v; }
-    const low = ins.detect[1] < 1300, a = new Halver(), b = new Halver(), det = new PitchDetector(low ? 12000 : 24000, ...ins.detect), j = new Judge(440, 15, 0.006);
-    const got: { t: number; m: number }[] = [], ghost: number[] = []; let floor = 1;
-    for (let i = 0, odd = false; i + 512 <= n; i += 512, odd = !odd) {
-      const y = a.run(x.subarray(i, i + 512)); det.push(low ? b.run(y) : y);
-      if (!det.ready || odd) continue;
+    const a = new Halver(), gate = new Gate(), det = new PitchDetector(24000, ...ins.detect), j = new Judge(440, 15, 0.006);
+    const got: { t: number; m: number }[] = [], ghost: number[] = [];
+    for (let i = 0; i + 512 <= n; i += 512) {
+      det.push(a.run(x.subarray(i, i + 512)));
+      if (!det.ready) continue;
       const f = det.detect(), t = (i + 512) / R - det.size / det.rate / 2;
-      floor = Math.min(floor * 1.002, Math.max(f.rms, 1e-5));
-      const m = j.accept({ t, ...f, gate: Math.min(0.006, Math.max(0.0004, floor * 3)) });
+      const m = j.accept({ t, ...f, gate: gate.next(f, 0.006) });
       if (m === null) continue;
       const at = (t - 0.5) / STEP, i0 = Math.floor(at);
       if (i0 >= 0 && i0 < notes.length && (at - i0) * STEP < 0.7) got.push({ t, m }); else if (t < 0.45) ghost.push(m);

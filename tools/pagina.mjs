@@ -37,8 +37,9 @@ const TEXTS = {
       tar: ['Otros Linux de 64 bits', 'Descomprime y ejecuta <code>./cuerdas-novatas</code>'],
       note: `Descarga la app solo desde aquí o desde <a href="${REPO}/releases/latest">su página en GitHub</a>. Cada versión trae un archivo de comprobación, y en <a href="${REPO}/blob/main/SECURITY.md">SECURITY.md</a> se explica cómo usarlo para saber que tu descarga es la original.` },
     facts: { h: 'Qué tan bien oye y qué tan bien lee', p: 'Medido con las pruebas del proyecto, con grabaciones por un micrófono simulado y fotos generadas por computador.', rows: [
-      ['Violín, 126 notas del Minueto en sol con desafinaciones a propósito', '126 calificadas bien, con un error medio de 2,3 cents'],
-      ['Lo mismo, con la canción y el metrónomo sonando por el altavoz', '123 de 126 calificadas bien'],
+      ['Violín, 126 notas del Minueto en sol con desafinaciones a propósito', '125 calificadas bien, con un error medio de 1,9 cents'],
+      ['Lo mismo, con la canción y el metrónomo sonando por el altavoz', '126 de 126 calificadas bien'],
+      ['Bajo, contrabajo y violonchelo, 42 notas cada uno, también desafinadas a propósito', '126 calificadas bien, con un error medio de 0,7 cents'],
       ['Fotos de cuatro partituras impresas', '309 de 309 notas leídas bien, entre 31 y 39 segundos por hoja'],
     ], limits: ['En una sala ruidosa o con una foto borrosa, los resultados bajan.', 'No lee partituras escritas a mano.', 'Con acordes, comprueba que suenen las notas, pero no mide la afinación de cada una.', 'En un teléfono, leer una foto tarda más que en un computador.', 'La versión de Linux y los recordatorios de Android aún no se han probado en equipos reales.'] },
     faq: { h: 'Preguntas', rows: [
@@ -82,8 +83,9 @@ const TEXTS = {
       tar: ['Other 64-bit Linux', 'Unpack it and run <code>./cuerdas-novatas</code>'],
       note: `Only download the app from here or from <a href="${REPO}/releases/latest">its GitHub page</a>. Each version comes with a checksum file, and <a href="${REPO}/blob/main/SECURITY.md">SECURITY.md</a> (in Spanish) explains how to use it to know your download is the original.` },
     facts: { h: 'How well it hears and how well it reads', p: 'Measured with the project’s own tests, using recordings through a simulated microphone and computer-generated photos.', rows: [
-      ['Violin, 126 notes of the Minuet in G, out of tune on purpose', '126 marked correctly, with an average error of 2.3 cents'],
-      ['The same, with the song and the metronome coming out of the speaker', '123 of 126 marked correctly'],
+      ['Violin, 126 notes of the Minuet in G, out of tune on purpose', '125 marked correctly, with an average error of 1.9 cents'],
+      ['The same, with the song and the metronome coming out of the speaker', '126 of 126 marked correctly'],
+      ['Bass, double bass and cello, 42 notes each, also out of tune on purpose', '126 marked correctly, with an average error of 0.7 cents'],
       ['Photos of four printed scores', '309 of 309 notes read correctly, in 31 to 39 seconds per page'],
     ], limits: ['In a noisy room or with a blurry photo, results drop.', 'It does not read handwritten scores.', 'With chords, it checks that the notes sound but does not measure the tuning of each one.', 'On a phone, reading a photo takes longer than on a computer.', 'The Linux version and the Android reminders have not been tested on real devices yet.'] },
     faq: { h: 'Questions', rows: [

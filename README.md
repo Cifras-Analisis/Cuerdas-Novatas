@@ -16,10 +16,10 @@ Los instaladores están en [Releases](https://github.com/Cifras-Analisis/Cuerdas
 
 | Sistema | Archivo | Cómo instalar |
 | --- | --- | --- |
-| Android 8 o superior | `Cuerdas-Novatas-1.3.0.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
-| Windows 10 y 11 | `Cuerdas-Novatas-1.3.0-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
-| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.3.0-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.3.0-Linux.deb` |
-| Otros Linux de 64 bits | `Cuerdas-Novatas-1.3.0-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
+| Android 8 o superior | `Cuerdas-Novatas-1.3.1.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente. |
+| Windows 10 y 11 | `Cuerdas-Novatas-1.3.1-Windows-instalador.exe` | Ejecútalo. No está firmado: si aparece SmartScreen, elige «Más información» y «Ejecutar de todas formas». |
+| Debian, Ubuntu, Mint | `Cuerdas-Novatas-1.3.1-Linux.deb` | `sudo apt install ./Cuerdas-Novatas-1.3.1-Linux.deb` |
+| Otros Linux de 64 bits | `Cuerdas-Novatas-1.3.1-Linux.tar.gz` | Descomprime y ejecuta `./cuerdas-novatas`. |
 
 Las descargas pesan entre 160 y 280 MB porque incluyen los modelos que leen partituras sin conexión. Cada versión trae `SHA256SUMS.txt`: en [SECURITY.md](SECURITY.md) se explica cómo comprobar que tu archivo es el original.
 
@@ -73,17 +73,21 @@ Medido con las pruebas de este repositorio, en un computador de 12 hilos:
 
 | Prueba | Resultado |
 | --- | --- |
-| Violín, 126 notas del Minueto en sol con desafinaciones de −26 a +33 cents | 126 calificadas bien, error medio de 2,3 cents |
-| Lo mismo, con la melodía y el metrónomo entrando por el micrófono | 123 de 126 calificadas bien, error medio de 2,9 cents |
+| Violín, 126 notas del Minueto en sol con desafinaciones de −26 a +33 cents | 125 calificadas bien, error medio de 1,9 cents |
+| Lo mismo, con la melodía y el metrónomo entrando por el micrófono | 126 de 126 calificadas bien, error medio de 3,1 cents |
+| Bajo, contrabajo y violonchelo, 42 notas cada uno con desafinaciones de −40 a +40 cents | 126 calificadas bien, error medio de 0,7 cents |
+| Voz grave, de Mi 2 a Do 4, con el violín elegido | Todas las notas reconocidas, también con un micrófono de teléfono que recorta los graves |
 | La app suena y nadie toca, 42 notas | 42 marcadas como no tocadas |
 | Piano a dos manos, 46 notas | 46 reconocidas; 45 con la app sonando |
 | Lectura de foto: Minueto en sol, Greensleeves, Himno a la alegría y Minueto a dos manos | 309 de 309 notas con altura y duración correctas, entre 31 y 39 segundos por hoja |
 | PDF de dos hojas: Gimnopedia n.º 1 a dos manos | 455 de 455 notas y 78 de 78 compases, 136 segundos |
 
-Hay que leer estas cifras con cuidado. El violín y el piano son grabaciones que entran por un micrófono simulado, y las fotos se generaron por computador con perspectiva, curvatura, sombra y ruido. Con un instrumento en una sala ruidosa o una foto borrosa los resultados bajan.
+Hay que leer estas cifras con cuidado. Los instrumentos son grabaciones que entran por un micrófono simulado, y tanto la voz grave como las fotos se generaron por computador, estas últimas con perspectiva, curvatura, sombra y ruido. Con un instrumento en una sala ruidosa o una foto borrosa los resultados bajan.
 
 Límites conocidos:
 
+- Si la app toca la melodía por el altavoz a la vez que tú, con guitarra y bajo se le pueden escapar partes de las primeras notas, mientras aprende a separar su propio sonido del tuyo. Con audífonos no pasa.
+- Las teclas más graves del piano, tocadas muy suave, se pierden en los teléfonos que recortan mucho los graves.
 - En las fotos no se leen la escritura a mano ni los números de tablatura. Las tablaturas entran como texto o Guitar Pro.
 - Una tablatura de texto casi nunca dice cuánto dura cada nota. La app lo calcula por la separación entre los números, así que hay que compararla con la canción. Los archivos de Guitar Pro sí traen el ritmo.
 - MuseScore y Ultimate Guitar no permiten que otras apps descarguen de ellos, y LaCuerda no publica una vía para hacerlo. Los tres se abren en el navegador y tú traes el archivo o el texto.

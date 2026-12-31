@@ -3,14 +3,17 @@ import { Gauge } from '../components/Gauge';
 import { Head, Icon, Seg, toast, useFrame } from '../components/ui';
 import { now, playNote, type Voice } from '../core/audio';
 import { instrument } from '../core/instruments';
-import { median } from '../core/judge';
+import { heard, median } from '../core/judge';
 import { listen } from '../core/mic';
 import { freqOf, midiOfFreq, nameOf, spell } from '../core/music';
 import { set, settings } from '../core/store';
 import { low, tr } from '../i18n';
 
+/** La altura, bajada una octava cuando el detector duda y así cae en una cuerda: los teléfonos recortan los graves y dejan más fuerte la octava. */
+export const settle = (m: number, low: boolean | undefined, strings: number[]) => { const far = (x: number) => Math.min(...strings.map((s) => Math.abs(s - x))); return low && strings.length && far(m - 12) < Math.min(1.5, far(m)) ? m - 12 : m; };
+
 /** Lectura estable del micrófono: mediana corta más suavizado. */
-export function usePitch(on: boolean, detect: [number, number]) {
+export function usePitch(on: boolean, detect: [number, number], strings: number[] = []) {
   const st = useRef({ buf: [] as { t: number; m: number }[], m: null as number | null, last: 0 });
   const [error, setError] = useState('');
   useEffect(() => {
@@ -18,8 +21,8 @@ export function usePitch(on: boolean, detect: [number, number]) {
     let off: (() => void) | undefined, dead = false;
     listen((f) => {
       const s = st.current;
-      if (f.f && f.clarity > 0.86 && f.rms > (f.gate ?? settings.value.gate) * 0.5) {
-        s.buf.push({ t: f.t, m: midiOfFreq(f.f, settings.value.a4) });
+      if (heard(f, (f.gate ?? settings.value.gate) * 0.5, 0.86)) {
+        s.buf.push({ t: f.t, m: settle(midiOfFreq(f.f, settings.value.a4), f.low, strings) });
         s.buf = s.buf.filter((x) => x.t > f.t - 0.14);
         const m = median(s.buf.map((x) => x.m));
         s.m = s.m === null || Math.abs(m - s.m) > 0.6 ? m : s.m + (m - s.m) * 0.22;
@@ -27,7 +30,7 @@ export function usePitch(on: boolean, detect: [number, number]) {
       } else if (f.t - s.last > 0.35) { s.m = null; s.buf = []; }
     }, detect).then((o) => { if (dead) o(); else off = o; }).catch((e: Error) => setError(e.message));
     return () => { dead = true; off?.(); st.current.m = null; };
-  }, [on, detect[0], detect[1]]);
+  }, [on, detect[0], detect[1], strings.join()]);
   return { read: () => st.current.m, error };
 }
 
@@ -36,7 +39,7 @@ export function Tuner() {
   const [on, setOn] = useState(false), [target, setTarget] = useState<number | null>(null);
   const [view, setView] = useState<{ m: number | null; near: number; cents: number }>({ m: null, near: 69, cents: 0 });
   const [done, setDone] = useState<Set<number>>(new Set());
-  const { read, error } = usePitch(on, ins.detect);
+  const { read, error } = usePitch(on, ins.detect, ins.strings);
   const held = useRef({ midi: 0, since: 0 });
   const tone = useRef<Voice | null>(null);
   useEffect(() => { setTarget(null); setDone(new Set()); }, [ins.id]);

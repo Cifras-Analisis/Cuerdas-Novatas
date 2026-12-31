@@ -1,5 +1,5 @@
 // Compara lo que se toca con lo que pide la partitura.
-import type { Frame } from './pitch';
+import { THICK, type Frame } from './pitch';
 import { midiOfFreq } from './music';
 
 export type Verdict = 'bien' | 'alto' | 'bajo' | 'otra' | 'falta';
@@ -50,6 +50,9 @@ export class Steady {
   clear() { this.xs = []; this.off = null; this.tone = ''; }
 }
 
+/** ¿Es una nota y no ruido? A los graves se les pide menos nitidez, y a cambio `Gate` les pide más volumen. */
+export const heard = (f: Frame, gate: number, clear = 0.8) => f.f > 0 && f.rms >= gate && f.clarity >= (f.f < THICK ? Math.min(clear, 0.66) : clear);
+
 export class Judge {
   private frames: { t: number; m: number; low: boolean }[] = [];
   /** la última altura aceptada podría estar una octava más abajo */
@@ -58,7 +61,7 @@ export class Judge {
 
   /** Filtra ruido. Devuelve la altura MIDI (con decimales) o null. */
   accept(f: Frame, clear = 0.8): number | null {
-    if (!f.f || f.clarity < clear || f.rms < (f.gate ?? this.gate)) return null;
+    if (!heard(f, f.gate ?? this.gate, clear)) return null;
     const m = midiOfFreq(f.f, this.a4);
     this.low = !!f.low;
     this.frames.push({ t: f.t, m, low: this.low });

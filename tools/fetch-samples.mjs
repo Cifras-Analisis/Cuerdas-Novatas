@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'sounds');
 const BASE = 'https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/gh-pages/FluidR3_GM/';
-const WANT = {
-  violin: [55, 100], viola: [48, 90], cello: [36, 78], contrabass: [26, 60], acoustic_guitar_nylon: [40, 84],
+const WANT = { // la muestra 60 del contrabajo viene en silencio
+  violin: [55, 100], viola: [48, 90], cello: [36, 78], contrabass: [26, 57], acoustic_guitar_nylon: [40, 84],
   acoustic_guitar_steel: [40, 92], electric_bass_finger: [26, 62], acoustic_grand_piano: [21, 108],
 };
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
